@@ -32,6 +32,7 @@ targets:
     sources:
       - App/Sources
       - App/Shared
+      - App/Persistence
       - App/Resources
     dependencies:
       - package: BudgetCore
