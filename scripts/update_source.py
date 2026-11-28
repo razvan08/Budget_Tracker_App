@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adaugă o versiune nouă în sursa SideStore (format AltStore source v2). Doar stdlib."""
+"""Adaugă o versiune nouă în sursa AltStore (format AltStore source v2). Doar stdlib."""
 import argparse
 import json
 import os

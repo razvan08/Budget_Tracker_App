@@ -2,7 +2,7 @@
   "name": "Buget (privat)",
   "identifier": "com.razvan08.budgettracker.source",
   "subtitle": "Tracking local al bugetului",
-  "description": "Sursă SideStore pentru aplicația Buget. Toate datele rămân pe telefon.",
+  "description": "Sursă AltStore pentru aplicația Buget. Toate datele rămân pe telefon.",
   "tintColor": "00E5FF",
   "apps": [
     {

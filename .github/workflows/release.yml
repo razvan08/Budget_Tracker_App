@@ -1,7 +1,7 @@
 name: Release
 
-# Construiește IPA nesemnat pentru SideStore, îl publică în GitHub Releases
-# și actualizează sursa SideStore (gh-pages/source.json).
+# Construiește IPA nesemnat pentru AltStore, îl publică în GitHub Releases
+# și actualizează sursa AltStore (gh-pages/source.json).
 on:
   push:
     tags: ["v*"]
@@ -14,7 +14,7 @@ on:
         description: "Versiune (ex. 0.2.0). Gol = patch bump față de ultimul tag."
         required: false
       notes:
-        description: "Ce e nou (apare în SideStore)"
+        description: "Ce e nou (apare în AltStore)"
         required: false
 
 concurrency:
@@ -105,7 +105,7 @@ jobs:
             gh release upload "$TAG" build/Budget.ipa --clobber
           fi
 
-      - name: Update SideStore source (gh-pages)
+      - name: Update AltStore source (gh-pages)
         env:
           VERSION: ${{ steps.ver.outputs.version }}
           BUILD: ${{ steps.ver.outputs.build }}
@@ -140,5 +140,5 @@ jobs:
           {
             echo "### Buget v${{ steps.ver.outputs.version }} (${{ steps.ver.outputs.build }})"
             echo "- IPA: GitHub Releases → v${{ steps.ver.outputs.version }}"
-            echo "- Sursă SideStore: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/source.json"
+            echo "- Sursă AltStore: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/source.json"
           } >> "$GITHUB_STEP_SUMMARY"

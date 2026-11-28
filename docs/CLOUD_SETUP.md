@@ -26,4 +26,4 @@ Dacă domeniul `download.swift.org` e blocat de politica de rețea a environment
   - „vreau ca graficul lunar să arate și media”;
   - „fă un release”.
 - Orchestratorul lucrează pe un branch, deschide PR-ul și așteaptă CI-ul. Te întreabă doar la decizii importante.
-- Update pe telefon: SideStore → My Apps → Update (vezi `docs/RELEASE.md`).
+- Update pe telefon: AltStore → My Apps → Update (vezi `docs/RELEASE.md`).

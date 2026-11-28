@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Împachetează un .xcarchive nesemnat într-un .ipa pentru SideStore.
-# Aplică entitlements (App Group) cu `ldid -S` ca SideStore să le vadă și să le înregistreze la semnare.
+# Împachetează un .xcarchive nesemnat într-un .ipa pentru AltStore.
+# Aplică entitlements (App Group) cu `ldid -S` ca AltStore să le vadă și să le înregistreze la semnare.
 # Usage: scripts/package-ipa.sh <archive> <output.ipa>
 set -euo pipefail
 ARCHIVE="$1"; OUT="$2"

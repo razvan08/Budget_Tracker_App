@@ -1,6 +1,6 @@
 # ADR-0001: Local-only, SideStore, BudgetCore separat
 
-- **Status:** acceptat
+- **Status:** acceptat; tool-ul de instalare e înlocuit de ADR-0002 (AltStore Classic)
 - **Data:** 2026-11-28
 
 ## Context

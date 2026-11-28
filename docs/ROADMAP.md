@@ -7,10 +7,11 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] Agenți, skill-uri, hooks (guard-uri)
 - [x] XcodeGen `project.yml`, app „hello” cu contor persistent în App Group, widget gol
 - [x] `BudgetCore` cu `Money` + `AmountParser` + teste
-- [x] `ci.yml`, `release.yml`, sursa SideStore
-- [ ] **(utilizator)** repo public, GitHub Pages pe `gh-pages`, SideStore instalat + sursă adăugată
-- [ ] Primul CI verde pe macOS (ajustări de build)
-- [ ] **Test critic:** contor incrementat → release nou → update din SideStore → contorul a rămas
+- [x] `ci.yml`, `release.yml`, sursa AltStore (`source.json` pe gh-pages)
+- [x] **(utilizator)** repo public, GitHub Pages pe `gh-pages`
+- [x] Primul CI verde pe macOS; release v0.1.0 publicat
+- [ ] **(utilizator)** AltServer pe PC + AltStore pe iPhone + sursă adăugată (SideStore abandonat, ADR-0002)
+- [ ] **Test critic:** contor incrementat → release nou → update din AltStore → contorul a rămas
 
 ## M1 — Date · `todo`
 - BudgetCore: MerchantNormalizer, RulesEngine, Deduplicator, BudgetMath (+ teste)
