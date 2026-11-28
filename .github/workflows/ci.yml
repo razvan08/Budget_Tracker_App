@@ -1,5 +1,8 @@
 name: CI
 
+# Joburile Linux (ieftine, < 1 min) rulează la fiecare PR.
+# Jobul iOS (macOS, lent) rulează doar pe PR-uri care ating cod/proiect/CI;
+# la push pe main nu se mai repetă (release.yml compilează oricum din main).
 on:
   pull_request:
   push:
@@ -12,14 +15,39 @@ concurrency:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      ios: ${{ steps.filter.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            ios:
+              - 'App/**'
+              - 'Widgets/**'
+              - 'Packages/**'
+              - 'project.yml'
+              - 'scripts/pick-simulator.sh'
+              - '.github/workflows/ci.yml'
+
   core-linux:
     name: BudgetCore tests (Linux)
     runs-on: ubuntu-latest
     container: swift:6.1-noble
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Packages/BudgetCore/.build
+          key: spm-linux-${{ hashFiles('Packages/BudgetCore/Package.swift', 'Packages/BudgetCore/Sources/**', 'Packages/BudgetCore/Tests/**') }}
+          restore-keys: spm-linux-
       - name: swift test
         run: swift test --package-path Packages/BudgetCore
 
@@ -48,34 +76,78 @@ jobs:
 
   ios:
     name: iOS build & tests (simulator)
+    # Rulează în paralel cu joburile Linux (repo public → minute macOS nelimitate).
+    needs: changes
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && needs.changes.outputs.ios == 'true')
     runs-on: macos-26
-    needs: [core-linux, guards]
     timeout-minutes: 40
+    env:
+      DERIVED_DATA: ${{ github.workspace }}/build/DerivedData
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1
+        id: xcode
         with:
           xcode-version: latest-stable
+
+      - name: Pick & pre-boot simulator (în paralel cu build-ul)
+        id: sim
+        run: |
+          DEST="$(bash scripts/pick-simulator.sh)"
+          UDID="${DEST##*id=}"
+          echo "dest=$DEST" >> "$GITHUB_OUTPUT"
+          echo "Destination: $DEST"
+          xcrun simctl boot "$UDID" >/dev/null 2>&1 &
+
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate project
         run: xcodegen generate
-      - name: Build & test
+
+      # Cache pentru modulele precompilate ale SDK-ului și artefactele SPM.
+      # Build-ul propriu-zis al surselor se reface (checkout nou = mtimes noi), dar
+      # ModuleCache + SourcePackages scutesc câteva minute bune.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            build/DerivedData/ModuleCache.noindex
+            build/DerivedData/SourcePackages
+          key: dd-${{ runner.os }}-${{ steps.xcode.outputs.version }}-${{ hashFiles('project.yml', 'Packages/BudgetCore/Package.swift') }}
+          restore-keys: |
+            dd-${{ runner.os }}-${{ steps.xcode.outputs.version }}-
+
+      - name: Build for testing
         run: |
           mkdir -p build
-          DEST="$(bash scripts/pick-simulator.sh)"
-          echo "Destination: $DEST"
-          if ! xcodebuild test \
+          if ! xcodebuild build-for-testing \
             -project Budget.xcodeproj -scheme Budget \
-            -destination "$DEST" \
-            -resultBundlePath build/TestResults.xcresult \
+            -destination "${{ steps.sim.outputs.dest }}" \
+            -derivedDataPath "$DERIVED_DATA" \
             CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO \
-            > build/xcodebuild.log 2>&1; then
-            echo "::group::Erori"; grep -E "error:|✘|failed" build/xcodebuild.log | head -100; echo "::endgroup::"
-            tail -80 build/xcodebuild.log
+            COMPILER_INDEX_STORE_ENABLE=NO ONLY_ACTIVE_ARCH=YES \
+            > build/build.log 2>&1; then
+            echo "::group::Erori"; grep -E "error:" build/build.log | head -100; echo "::endgroup::"
+            tail -80 build/build.log
             exit 1
           fi
-          grep -E "✔|Test run|\*\* TEST" build/xcodebuild.log | tail -40
+          grep -E "\*\* TEST BUILD" build/build.log || true
+
+      - name: Run tests
+        run: |
+          if ! xcodebuild test-without-building \
+            -project Budget.xcodeproj -scheme Budget \
+            -destination "${{ steps.sim.outputs.dest }}" \
+            -derivedDataPath "$DERIVED_DATA" \
+            -resultBundlePath build/TestResults.xcresult \
+            > build/test.log 2>&1; then
+            echo "::group::Eșecuri"; grep -E "error:|✘|failed" build/test.log | head -100; echo "::endgroup::"
+            tail -80 build/test.log
+            exit 1
+          fi
+          grep -E "✔|✘|Test run|\*\* TEST" build/test.log | tail -40
+
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v4
@@ -83,5 +155,5 @@ jobs:
           name: ios-test-results
           path: |
             build/TestResults.xcresult
-            build/xcodebuild.log
+            build/*.log
           retention-days: 7
