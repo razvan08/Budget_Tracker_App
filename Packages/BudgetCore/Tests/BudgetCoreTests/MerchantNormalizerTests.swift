@@ -14,13 +14,37 @@ struct MerchantNormalizerTests {
         ("Glovo*Order", "glovo order"),
         ("UBER *TRIP", "uber trip"),
         ("Șapte Ţară Îngheţată S.R.L. Cluj-Napoca", "sapte tara inghetata"),
-        ("Farmacia Dona S.A. IASI", "farmacia dona"),
+        ("Farmacia Exemplu S.A. IASI", "farmacia exemplu"),
+        ("SC Exemplu Market SRL", "exemplu market"),
+        ("Banca Exemplu SA", "banca exemplu"),
+        ("S&A Group", "s a group"),
+        ("MCDONALD’S 123", "mcdonalds"),
+        ("Domino's Pizza", "dominos pizza"),
+        ("3M", "3m"),
+        ("O2 0123", "o2 0123"),
         ("ZETTLE_*Frizerie Ăla", "frizerie ala"),
         ("  eMAG.ro   ", "emag"),
         ("", ""),
     ])
     func normalizes(raw: String, expected: String) {
         #expect(MerchantNormalizer.normalize(raw) == expected)
+    }
+
+    @Test func apostropheVariantsShareKey() {
+        let keys = ["McDonald's", "McDonalds", "MCDONALD’S 123", "McDonald`s"].map(MerchantNormalizer.normalize)
+        #expect(Set(keys) == ["mcdonalds"])
+        #expect(MerchantNormalizer.normalize("Domino's") == "dominos")
+    }
+
+    @Test func legalSequencesOnlyAtEnd() {
+        #expect(MerchantNormalizer.normalize("S&A Group") != "group")
+        #expect(MerchantNormalizer.normalize("Sa Mi Place") == "sa mi place")
+    }
+
+    @Test(arguments: ["3M", "O2", "7 Eleven 12"])
+    func digitOnlyTokensKept(raw: String) {
+        #expect(!MerchantNormalizer.normalize(raw).isEmpty)
+        #expect(!MerchantNormalizer.displayName(raw).isEmpty)
     }
 
     @Test func idempotent() {

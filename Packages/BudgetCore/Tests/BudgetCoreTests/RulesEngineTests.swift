@@ -64,10 +64,28 @@ struct RulesEngineTests {
         #expect(engine.categorize(merchant: "Lidl", amount: Money(minorUnits: 20_000))?.categoryID == fuel)
     }
 
-    @Test func learnedRule() {
-        let learned = RulesEngine.learnedRule(merchant: "SumUp *Cafeneaua Mea", categoryID: other)
+    @Test func learnedRule() throws {
+        let learned = try #require(RulesEngine.learnedRule(merchant: "SumUp *Cafeneaua Mea", categoryID: other))
         #expect(learned.kind == .exact && learned.priority == 0 && learned.pattern == "cafeneaua mea")
         #expect(RulesEngine(rules: [learned]).categorize(merchant: "CAFENEAUA MEA 12", amount: nil)?.categoryID == other)
+    }
+
+    @Test func learnedRuleNilForEmptyKey() {
+        #expect(RulesEngine.learnedRule(merchant: "", categoryID: other) == nil)
+        #expect(RulesEngine.learnedRule(merchant: "  *** ", categoryID: other) == nil)
+    }
+
+    @Test func isValidRegexFlag() {
+        #expect(rule("([", .regex, other).isValidRegex == false)
+        #expect(rule("", .regex, other).isValidRegex == false)
+        #expect(rule("^lidl", .regex, other).isValidRegex == true)
+        #expect(rule("([", .contains, other).isValidRegex == true)
+    }
+
+    @Test func regexRunsOnNormalizedKey() {
+        // cheia normalizată e fără diacritice și lowercase
+        let engine = RulesEngine(rules: [rule("^frizerie ala$", .regex, other)])
+        #expect(engine.categorize(merchant: "ZETTLE_*Frizerie Ăla", amount: nil)?.categoryID == other)
     }
 
     @Test func codableRoundTrip() throws {

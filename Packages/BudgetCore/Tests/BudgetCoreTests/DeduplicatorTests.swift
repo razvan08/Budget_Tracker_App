@@ -52,4 +52,19 @@ struct DeduplicatorTests {
     @Test func emptyListHasNoDuplicate() {
         #expect(dedup.duplicate(of: cand(1), among: []) == nil)
     }
+
+    @Test func zeroOrNegativeWindowMatchesOnlyExactTimestamp() {
+        for w in [0, -5] as [TimeInterval] {
+            let d = Deduplicator(window: w)
+            #expect(d.window == 0)
+            #expect(d.duplicate(of: cand(1), among: [cand(2, dt: 0)]) != nil)
+            #expect(d.duplicate(of: cand(1), among: [cand(2, dt: 1)]) == nil)
+            #expect(d.duplicate(of: cand(1), among: [cand(2, dt: -1)]) == nil)
+        }
+    }
+
+    @Test func amountsComparedExactlyRefundIsNotDuplicate() {
+        #expect(dedup.duplicate(of: cand(1, minor: 4599), among: [cand(2, minor: -4599)]) == nil)
+        #expect(dedup.duplicate(of: cand(1, minor: -4599), among: [cand(2, minor: -4599)]) != nil)
+    }
 }

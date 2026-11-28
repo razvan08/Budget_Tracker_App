@@ -24,18 +24,23 @@ public struct DedupCandidate: Sendable, Hashable {
 }
 
 /// Detectează dubluri (ex. Apple Pay trimis de două ori sau introdus și manual).
+///
+/// Rezultatul este o *sugestie*: UI-ul cere confirmarea utilizatorului și nu șterge niciodată
+/// automat o tranzacție. Sumele se compară exact (un refund, cu semn opus, nu e dublură).
 public struct Deduplicator: Sendable {
     /// Fereastra maximă (secunde, inclusiv) dintre două tranzacții considerate dubluri.
     public let window: TimeInterval
 
+    /// - Parameter window: fereastra în secunde; o valoare ≤ 0 (sau NaN) devine 0, adică se
+    ///   potrivesc doar tranzacțiile cu exact același timestamp.
     public init(window: TimeInterval = 600) {
-        self.window = window
+        self.window = window > 0 ? window : 0
     }
 
     /// Returnează cea mai apropiată în timp tranzacție existentă care e dublură a lui `new`.
     ///
     /// Dublură = aceeași monedă și sumă exactă, |Δt| ≤ `window`, id diferit și
-    /// merchant egal sau necunoscut (nil/gol) la cel puțin una dintre părți.
+    /// merchant egal sau necunoscut (nil/gol) la cel puțin una dintre părți (nil/gol e compatibil cu orice).
     /// La egalitate de distanță câștigă id-ul mai mic (determinist).
     public func duplicate(of new: DedupCandidate, among existing: [DedupCandidate]) -> DedupCandidate? {
         var best: (candidate: DedupCandidate, distance: TimeInterval)?

@@ -64,7 +64,7 @@ struct BudgetMathTests {
     }
 
     @Test func thresholdsWithZeroLimit() {
-        #expect(BudgetMath.crossedThresholds(spent: ron(100), limit: ron(0), thresholds: [80, 100]).isEmpty)
+        #expect(BudgetMath.crossedThresholds(spent: ron(100), limit: ron(0), thresholds: [80, 100]) == [])
     }
 
     @Test func remainingCanBeNegative() {
@@ -77,27 +77,57 @@ struct BudgetMathTests {
     @Test func safeToSpendFloorsAndClamps() {
         let p = MonthPeriod(containing: date(2026, 1, 21), calendar: cal)
         // 60000 / 11 zile = 5454,54 -> 5454
-        #expect(BudgetMath.safeToSpendToday(spent: ron(40000), limit: ron(100000), today: date(2026, 1, 21), period: p, calendar: cal) == ron(5454))
-        #expect(BudgetMath.safeToSpendToday(spent: ron(150000), limit: ron(100000), today: date(2026, 1, 21), period: p, calendar: cal) == ron(0))
-        #expect(BudgetMath.safeToSpendToday(spent: ron(0), limit: ron(0), today: date(2026, 1, 21), period: p, calendar: cal) == ron(0))
+        #expect(BudgetMath.safeToSpendToday(spent: ron(40000), limit: ron(100000), today: date(2026, 1, 21), period: p) == ron(5454))
+        #expect(BudgetMath.safeToSpendToday(spent: ron(150000), limit: ron(100000), today: date(2026, 1, 21), period: p) == ron(0))
+        #expect(BudgetMath.safeToSpendToday(spent: ron(0), limit: ron(0), today: date(2026, 1, 21), period: p) == ron(0))
         // ultima zi: tot restul
-        #expect(BudgetMath.safeToSpendToday(spent: ron(40000), limit: ron(100000), today: date(2026, 1, 31), period: p, calendar: cal) == ron(60000))
+        #expect(BudgetMath.safeToSpendToday(spent: ron(40000), limit: ron(100000), today: date(2026, 1, 31), period: p) == ron(60000))
     }
 
     @Test func projectionLinearAndBankersRounding() {
         let june = MonthPeriod(containing: date(2026, 6, 10), calendar: cal)
-        #expect(BudgetMath.projectedMonthEnd(spent: ron(10000), asOf: date(2026, 6, 10), period: june, calendar: cal) == ron(30000))
+        #expect(BudgetMath.projectedMonthEnd(spent: ron(10000), asOf: date(2026, 6, 10), period: june) == ron(30000))
         let jan = MonthPeriod(containing: date(2026, 1, 2), calendar: cal)  // 31 zile, 2 scurse
-        #expect(BudgetMath.projectedMonthEnd(spent: ron(5), asOf: date(2026, 1, 2), period: jan, calendar: cal) == ron(78))  // 77,5 -> 78
-        #expect(BudgetMath.projectedMonthEnd(spent: ron(3), asOf: date(2026, 1, 2), period: jan, calendar: cal) == ron(46))  // 46,5 -> 46
+        #expect(BudgetMath.projectedMonthEnd(spent: ron(5), asOf: date(2026, 1, 2), period: jan) == ron(78))  // 77,5 -> 78
+        #expect(BudgetMath.projectedMonthEnd(spent: ron(3), asOf: date(2026, 1, 2), period: jan) == ron(46))  // 46,5 -> 46
     }
 
     @Test func projectionEdgeDays() {
         let feb = MonthPeriod(containing: date(2028, 2, 1), calendar: cal)
-        #expect(BudgetMath.projectedMonthEnd(spent: ron(1000), asOf: date(2028, 2, 1, 0), period: feb, calendar: cal) == ron(29000))
-        #expect(BudgetMath.projectedMonthEnd(spent: ron(29000), asOf: date(2028, 2, 29, 23), period: feb, calendar: cal) == ron(29000))
-        #expect(BudgetMath.projectedMonthEnd(spent: ron(0), asOf: date(2028, 2, 10), period: feb, calendar: cal) == ron(0))
+        #expect(BudgetMath.projectedMonthEnd(spent: ron(1000), asOf: date(2028, 2, 1, 0), period: feb) == ron(29000))
+        #expect(BudgetMath.projectedMonthEnd(spent: ron(29000), asOf: date(2028, 2, 29, 23), period: feb) == ron(29000))
+        #expect(BudgetMath.projectedMonthEnd(spent: ron(0), asOf: date(2028, 2, 10), period: feb) == ron(0))
         let march = MonthPeriod(containing: date(2026, 3, 1), calendar: cal)  // DST: 29 martie = ziua 29
-        #expect(BudgetMath.projectedMonthEnd(spent: ron(2900), asOf: date(2026, 3, 29), period: march, calendar: cal) == ron(3100))
+        #expect(BudgetMath.projectedMonthEnd(spent: ron(2900), asOf: date(2026, 3, 29), period: march) == ron(3100))
+    }
+
+    // MARK: monede diferite, overflow, chei
+
+    @Test func differentCurrenciesReturnNil() {
+        let eur = Money(minorUnits: 100, currency: .eur)
+        let p = MonthPeriod(containing: date(2026, 1, 21), calendar: cal)
+        #expect(BudgetMath.progress(spent: eur, limit: ron(1000)) == nil)
+        #expect(BudgetMath.crossedThresholds(spent: eur, limit: ron(1000), thresholds: [80]) == nil)
+        #expect(BudgetMath.remaining(spent: eur, limit: ron(1000)) == nil)
+        #expect(BudgetMath.safeToSpendToday(spent: eur, limit: ron(1000), today: date(2026, 1, 21), period: p) == nil)
+    }
+
+    @Test func hugeValuesDoNotCrash() {
+        let big = ron(Int64.max)
+        #expect(BudgetMath.crossedThresholds(spent: big, limit: big, thresholds: [80, 100]) == [80, 100])
+        #expect(BudgetMath.crossedThresholds(spent: ron(1), limit: big, thresholds: [100]) == [])
+        #expect(BudgetMath.remaining(spent: ron(Int64.min), limit: big) == big)
+        #expect(BudgetMath.remaining(spent: big, limit: ron(Int64.min)) == ron(Int64.min))
+        let jan = MonthPeriod(containing: date(2026, 1, 2), calendar: cal)
+        #expect(BudgetMath.projectedMonthEnd(spent: big, asOf: date(2026, 1, 2), period: jan) == big)
+        #expect(BudgetMath.projectedMonthEnd(spent: ron(Int64.min), asOf: date(2026, 1, 2), period: jan) == ron(Int64.min))
+        let p = MonthPeriod(containing: date(2026, 1, 21), calendar: cal)
+        #expect(BudgetMath.safeToSpendToday(spent: ron(Int64.min), limit: big, today: date(2026, 1, 21), period: p) != nil)
+    }
+
+    @Test func keyIsGregorianEvenWithOtherCalendar() {
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = cal.timeZone
+        #expect(MonthPeriod(containing: date(2026, 3, 15), calendar: buddhist).key == "2026-03")
     }
 }
