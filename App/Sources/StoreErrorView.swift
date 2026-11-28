@@ -13,10 +13,13 @@ struct StoreErrorView: View {
             Text("Datele nu au putut fi deschise")
                 .font(.title2.bold())
                 .multilineTextAlignment(.center)
+            #if DEBUG
+            // Detaliul tehnic (poate conține căi de fișier) doar în build-urile de dezvoltare.
             Text(message)
-                .font(.body)
+                .font(.caption.monospaced())
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+            #endif
             Text("Datele tale nu au fost șterse. Încearcă din nou sau repornește aplicația.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
