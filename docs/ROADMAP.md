@@ -14,7 +14,7 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] **Test critic:** contor 10 → v0.1.1 → update din AltStore → contorul a rămas 10 (2026-11-29)
 
 ## M1 — Date · `in-progress`
-- [ ] BudgetCore: MerchantNormalizer, RulesEngine, Deduplicator, BudgetMath (+ teste)
+- [x] BudgetCore: MerchantNormalizer, RulesEngine, Deduplicator, BudgetMath (+ teste)
 - [ ] `SchemaV1` complet (model din ARCHITECTURE.md), seed categorii românești ierarhice
 - [ ] StoreSnapshot + MigrationPlan + infrastructura de teste de migrare
 - [ ] Backup criptat (export/import) + export CSV
