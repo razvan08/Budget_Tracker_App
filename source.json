@@ -16,6 +16,15 @@
       "category": "utilities",
       "versions": [
         {
+          "version": "0.1.1",
+          "buildVersion": "4",
+          "date": "2026-11-28T22:22:55Z",
+          "localizedDescription": "Test de update: contorul trebuie să rămână la valoarea de dinainte.",
+          "downloadURL": "https://github.com/razvan08/Budget_Tracker_App/releases/download/v0.1.1/Budget.ipa",
+          "size": 655368,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.1.0",
           "buildVersion": "2",
           "date": "2026-11-28T21:40:23Z",
