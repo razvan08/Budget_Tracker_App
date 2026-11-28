@@ -2,7 +2,7 @@
 
 Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestratorul actualizează acest fișier la finalul fiecărui task.
 
-## M0 — Fundație · `in-progress`
+## M0 — Fundație · `done`
 - [x] CLAUDE.md, docs, ADR-0001
 - [x] Agenți, skill-uri, hooks (guard-uri)
 - [x] XcodeGen `project.yml`, app „hello” cu contor persistent în App Group, widget gol
@@ -10,14 +10,14 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] `ci.yml`, `release.yml`, sursa AltStore (`source.json` pe gh-pages)
 - [x] **(utilizator)** repo public, GitHub Pages pe `gh-pages`
 - [x] Primul CI verde pe macOS; release v0.1.0 publicat
-- [ ] **(utilizator)** AltServer pe PC + AltStore pe iPhone + sursă adăugată (SideStore abandonat, ADR-0002)
-- [ ] **Test critic:** contor incrementat → release nou → update din AltStore → contorul a rămas
+- [x] **(utilizator)** AltServer pe PC + AltStore pe iPhone + sursă adăugată (SideStore abandonat, ADR-0002)
+- [x] **Test critic:** contor 10 → v0.1.1 → update din AltStore → contorul a rămas 10 (2026-11-29)
 
-## M1 — Date · `todo`
-- BudgetCore: MerchantNormalizer, RulesEngine, Deduplicator, BudgetMath (+ teste)
-- `SchemaV1` complet (model din ARCHITECTURE.md), seed categorii românești ierarhice
-- StoreSnapshot + MigrationPlan + infrastructura de teste de migrare
-- Backup criptat (export/import) + export CSV
+## M1 — Date · `in-progress`
+- [ ] BudgetCore: MerchantNormalizer, RulesEngine, Deduplicator, BudgetMath (+ teste)
+- [ ] `SchemaV1` complet (model din ARCHITECTURE.md), seed categorii românești ierarhice
+- [ ] StoreSnapshot + MigrationPlan + infrastructura de teste de migrare
+- [ ] Backup criptat (export/import) + export CSV
 
 ## M2 — Design system + introducere manuală · `todo`
 - Tokens Liquid Glass + neon, GlassCard, MeshGradient animat, haptics
