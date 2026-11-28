@@ -6,12 +6,14 @@ import Testing
 
 @Suite("SchemaV1")
 struct SchemaV1Tests {
-    private func makeContext() throws -> ModelContext {
-        ModelContext(try PersistenceController.makeContainer(inMemory: true))
+    private func makeStack() throws -> (container: ModelContainer, context: ModelContext) {
+        let container = try PersistenceController.makeContainer(inMemory: true)
+        return (container, ModelContext(container))
     }
 
     @Test func insertFetchEachModel() throws {
-        let ctx = try makeContext()
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
         let cat = BudgetCategory(name: "Mâncare")
         let merchant = BudgetMerchant(canonicalName: "Kaufland", aliases: ["KAUFLAND 123"])
         merchant.defaultCategory = cat
@@ -55,7 +57,8 @@ struct SchemaV1Tests {
     }
 
     @Test func defaultsAndBudgetThresholds() throws {
-        let ctx = try makeContext()
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
         let b = BudgetLimit(limitMinor: 1)
         ctx.insert(b)
         try ctx.save()
@@ -65,7 +68,8 @@ struct SchemaV1Tests {
     }
 
     @Test func largeInt64RoundTrip() throws {
-        let ctx = try makeContext()
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
         let big = Int64.max - 7
         ctx.insert(BudgetTransaction(amountMinor: big, amountBaseMinor: Int64.min + 3))
         try ctx.save()
@@ -75,7 +79,8 @@ struct SchemaV1Tests {
     }
 
     @Test func deletingParentNullifiesChildren() throws {
-        let ctx = try makeContext()
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
         let parent = BudgetCategory(name: "Transport")
         let child = BudgetCategory(name: "Benzină")
         child.parent = parent
@@ -91,7 +96,8 @@ struct SchemaV1Tests {
     }
 
     @Test func deletingTransactionCascadesSplitsButKeepsReceipt() throws {
-        let ctx = try makeContext()
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
         let tx = BudgetTransaction(amountMinor: 1000)
         let receipt = BudgetReceipt()
         tx.receipt = receipt
@@ -112,7 +118,8 @@ struct SchemaV1Tests {
     }
 
     @Test func deletingReceiptCascadesItemsAndProductCascadesPricePoints() throws {
-        let ctx = try makeContext()
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
         let receipt = BudgetReceipt()
         let item = BudgetReceiptItem(rawText: "pâine")
         item.receipt = receipt
@@ -134,7 +141,8 @@ struct SchemaV1Tests {
     }
 
     @Test func deletingCategoryNullifiesTransactions() throws {
-        let ctx = try makeContext()
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
         let cat = BudgetCategory(name: "Altele")
         let tx = BudgetTransaction(amountMinor: 1)
         tx.category = cat
@@ -147,7 +155,8 @@ struct SchemaV1Tests {
     }
 
     @Test func storedRuleConvertsToCore() throws {
-        let ctx = try makeContext()
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
         let cat = BudgetCategory(name: "Mâncare")
         let rule = StoredCategorizationRule(pattern: "lidl", kindRaw: "prefix", priority: 3,
                                             minAmountMinor: 100, maxAmountMinor: 9_999, currency: "RON")
@@ -171,11 +180,50 @@ struct SchemaV1Tests {
         defer { try? FileManager.default.removeItem(at: dir) }
         let url = StoreLocator.storeURL(in: dir)
         do {
-            let ctx = ModelContext(try PersistenceController.makeContainer(url: url))
+            let container = try PersistenceController.makeContainer(url: url)
+            let ctx = ModelContext(container)
             ctx.insert(BudgetTransaction(amountMinor: 4242))
             try ctx.save()
+            withExtendedLifetime(container) {}
         }
-        let ctx2 = ModelContext(try PersistenceController.makeContainer(url: url))
+        let container2 = try PersistenceController.makeContainer(url: url)
+        defer { withExtendedLifetime(container2) {} }
+        let ctx2 = ModelContext(container2)
         #expect(try ctx2.fetch(FetchDescriptor<BudgetTransaction>()).first?.amountMinor == 4242)
+    }
+
+    @Test func deletingCategoryCascadesItsBudgetsOnly() throws {
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let cat = BudgetCategory(name: "Mâncare")
+        let catBudget = BudgetLimit(scope: .category, limitMinor: 50_000)
+        catBudget.category = cat
+        let total = BudgetLimit(scope: .total, limitMinor: 200_000)
+        ctx.insert(cat); ctx.insert(catBudget); ctx.insert(total)
+        try ctx.save()
+
+        ctx.delete(cat)
+        try ctx.save()
+        let left = try ctx.fetch(FetchDescriptor<BudgetLimit>())
+        #expect(left.count == 1)
+        #expect(left.first?.scope == .total)
+    }
+
+    @Test func deletingMerchantCascadesItsBudgets() throws {
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let m = BudgetMerchant(canonicalName: "Lidl")
+        let b = BudgetLimit(scope: .merchant, limitMinor: 10_000)
+        b.merchant = m
+        ctx.insert(m); ctx.insert(b)
+        try ctx.save()
+        ctx.delete(m)
+        try ctx.save()
+        #expect(try ctx.fetchCount(FetchDescriptor<BudgetLimit>()) == 0)
+    }
+
+    @Test func sourceRawValuesMatchBudgetCore() {
+        #expect(Set(Budget.TransactionSource.allCases.map(\.rawValue)) == Set(BudgetCore.TransactionSource.allCases.map(\.rawValue)))
+        for s in Budget.TransactionSource.allCases { #expect(Budget.TransactionSource(core: s.core) == s) }
     }
 }

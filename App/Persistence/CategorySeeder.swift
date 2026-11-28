@@ -21,30 +21,43 @@ struct CategorySeeder {
     @discardableResult
     func seedIfNeeded(in context: ModelContext) throws -> Int {
         let existing = try context.fetch(FetchDescriptor<BudgetCategory>())
-        var byID = Dictionary(uniqueKeysWithValues: existing.map { ($0.id, $0) })
+        var byID = Dictionary(existing.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let storeIsEmpty = existing.isEmpty
 
         if !storeIsEmpty, defaults.integer(forKey: Self.versionKey) >= CategorySeed.version { return 0 }
 
-        var seen = storeIsEmpty ? Set<UUID>() : Set((defaults.stringArray(forKey: Self.seededIDsKey) ?? []).compactMap(UUID.init))
         let flat = CategorySeed.flattened
-        var created: [(BudgetCategory, UUID?)] = []
+        // Store gol = instalare nouă (nimic de respectat). Store ne-gol fără marker de ID-uri
+        // (defaults pierdute/restaurare) = tratăm tot seed-ul ca deja văzut, ca să nu re-adăugăm nimic.
+        var seen: Set<UUID>
+        if storeIsEmpty {
+            seen = []
+        } else if let stored = defaults.stringArray(forKey: Self.seededIDsKey) {
+            seen = Set(stored.compactMap(UUID.init))
+        } else {
+            seen = Set(flat.map { $0.category.id })
+        }
 
+        var created = 0
         for (seed, parentID) in flat where byID[seed.id] == nil && !seen.contains(seed.id) {
+            var parent: BudgetCategory?
+            if let parentID {
+                // Părintele de sistem a fost șters de utilizator: nu creăm copilul orfan.
+                guard let found = byID[parentID] else { continue }
+                parent = found
+            }
             let category = BudgetCategory(id: seed.id, name: seed.name, icon: seed.icon,
                                           colorHex: seed.colorHex, sortOrder: seed.sortOrder, isSystem: true)
             context.insert(category)
+            category.parent = parent
             byID[seed.id] = category
-            created.append((category, parentID))
-        }
-        for (category, parentID) in created {
-            if let parentID, let parent = byID[parentID] { category.parent = parent }
+            created += 1
         }
         try context.save()
 
         seen.formUnion(flat.map { $0.category.id })
         defaults.set(seen.map(\.uuidString).sorted(), forKey: Self.seededIDsKey)
         defaults.set(CategorySeed.version, forKey: Self.versionKey)
-        return created.count
+        return created
     }
 }

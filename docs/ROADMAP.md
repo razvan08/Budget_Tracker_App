@@ -15,7 +15,7 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 
 ## M1 — Date · `in-progress`
 - [x] BudgetCore: MerchantNormalizer, RulesEngine, Deduplicator, BudgetMath (+ teste)
-- [ ] `SchemaV1` complet (model din ARCHITECTURE.md), seed categorii românești ierarhice
+- [x] `SchemaV1` complet (model din ARCHITECTURE.md), seed categorii românești ierarhice
 - [ ] StoreSnapshot + MigrationPlan + infrastructura de teste de migrare
 - [ ] Backup criptat (export/import) + export CSV
 

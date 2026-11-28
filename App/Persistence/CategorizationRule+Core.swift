@@ -14,3 +14,14 @@ extension SchemaV1.CategorizationRule {
             maxAmount: maxAmountMinor.map { Money(minorUnits: $0, currency: cur) })
     }
 }
+
+extension TransactionSource {
+    /// Mapare spre `BudgetCore.TransactionSource` (raw values identice; verificat în teste).
+    var core: BudgetCore.TransactionSource {
+        BudgetCore.TransactionSource(rawValue: rawValue) ?? .manual
+    }
+
+    init(core: BudgetCore.TransactionSource) {
+        self = TransactionSource(rawValue: core.rawValue) ?? .manual
+    }
+}

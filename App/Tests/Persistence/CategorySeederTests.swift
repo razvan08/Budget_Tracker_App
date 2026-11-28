@@ -13,12 +13,14 @@ struct CategorySeederTests {
         return d
     }
 
-    private func makeContext() throws -> ModelContext {
-        ModelContext(try PersistenceController.makeContainer(inMemory: true))
+    private func makeStack() throws -> (container: ModelContainer, context: ModelContext) {
+        let container = try PersistenceController.makeContainer(inMemory: true)
+        return (container, ModelContext(container))
     }
 
     @Test func seedsAllCategoriesWithHierarchy() throws {
-        let ctx = try makeContext()
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
         let inserted = try CategorySeeder(defaults: makeDefaults()).seedIfNeeded(in: ctx)
         let all = try ctx.fetch(FetchDescriptor<BudgetCategory>())
         #expect(inserted == CategorySeed.flattened.count)
@@ -33,7 +35,8 @@ struct CategorySeederTests {
     }
 
     @Test func seedingTwiceIsIdempotent() throws {
-        let ctx = try makeContext()
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
         let seeder = CategorySeeder(defaults: makeDefaults())
         try seeder.seedIfNeeded(in: ctx)
         let first = try ctx.fetchCount(FetchDescriptor<BudgetCategory>())
@@ -42,7 +45,8 @@ struct CategorySeederTests {
     }
 
     @Test func idempotentEvenWithoutVersionMarker() throws {
-        let ctx = try makeContext()
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
         let defaults = makeDefaults()
         try CategorySeeder(defaults: defaults).seedIfNeeded(in: ctx)
         let first = try ctx.fetchCount(FetchDescriptor<BudgetCategory>())
@@ -52,7 +56,8 @@ struct CategorySeederTests {
     }
 
     @Test func doesNotOverwriteRenamedCategory() throws {
-        let ctx = try makeContext()
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
         let defaults = makeDefaults()
         try CategorySeeder(defaults: defaults).seedIfNeeded(in: ctx)
         let target = try #require(CategorySeed.flattened.first).category.id
@@ -66,7 +71,8 @@ struct CategorySeederTests {
     }
 
     @Test func doesNotReaddDeletedCategory() throws {
-        let ctx = try makeContext()
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
         let defaults = makeDefaults()
         try CategorySeeder(defaults: defaults).seedIfNeeded(in: ctx)
         let all = try ctx.fetch(FetchDescriptor<BudgetCategory>())
@@ -86,9 +92,49 @@ struct CategorySeederTests {
 
     @Test func emptyStoreIgnoresStaleDefaults() throws {
         let defaults = makeDefaults()
-        try CategorySeeder(defaults: defaults).seedIfNeeded(in: try makeContext())
-        let freshStore = try makeContext()
-        let inserted = try CategorySeeder(defaults: defaults).seedIfNeeded(in: freshStore)
+        let (c1, ctx1) = try makeStack()
+        try CategorySeeder(defaults: defaults).seedIfNeeded(in: ctx1)
+        let (c2, fresh) = try makeStack()
+        defer { withExtendedLifetime((c1, c2)) {} }
+        let inserted = try CategorySeeder(defaults: defaults).seedIfNeeded(in: fresh)
         #expect(inserted == CategorySeed.flattened.count)
+    }
+
+    @Test func missingSeededIDsMarkerReaddsNothing() throws {
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let defaults = makeDefaults()
+        try CategorySeeder(defaults: defaults).seedIfNeeded(in: ctx)
+        let all = try ctx.fetch(FetchDescriptor<BudgetCategory>())
+        ctx.delete(try #require(all.first { $0.parent != nil }))
+        try ctx.save()
+        let count = try ctx.fetchCount(FetchDescriptor<BudgetCategory>())
+
+        defaults.removeObject(forKey: CategorySeeder.seededIDsKey)
+        defaults.removeObject(forKey: CategorySeeder.versionKey)
+        #expect(try CategorySeeder(defaults: defaults).seedIfNeeded(in: ctx) == 0)
+        #expect(try ctx.fetchCount(FetchDescriptor<BudgetCategory>()) == count)
+    }
+
+    @Test func newChildOfDeletedParentIsNotCreated() throws {
+        let (container, ctx) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let defaults = makeDefaults()
+        try CategorySeeder(defaults: defaults).seedIfNeeded(in: ctx)
+
+        // Simulăm un seed nou: copilul nu e „văzut”, iar părintele lui a fost șters de utilizator.
+        let flat = CategorySeed.flattened
+        let child = try #require(flat.first { $0.parentID != nil })
+        let parentID = try #require(child.parentID)
+        let all = try ctx.fetch(FetchDescriptor<BudgetCategory>())
+        for c in all where c.id == child.category.id || c.id == parentID { ctx.delete(c) }
+        try ctx.save()
+        let count = try ctx.fetchCount(FetchDescriptor<BudgetCategory>())
+
+        defaults.set(flat.map(\.category.id).filter { $0 != child.category.id }.map(\.uuidString),
+                     forKey: CategorySeeder.seededIDsKey)
+        defaults.removeObject(forKey: CategorySeeder.versionKey)
+        #expect(try CategorySeeder(defaults: defaults).seedIfNeeded(in: ctx) == 0)
+        #expect(try ctx.fetchCount(FetchDescriptor<BudgetCategory>()) == count)
     }
 }

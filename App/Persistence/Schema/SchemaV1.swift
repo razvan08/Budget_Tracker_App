@@ -31,7 +31,7 @@ enum SchemaV1: VersionedSchema {
         @Relationship(deleteRule: .nullify, inverse: \ReceiptItem.category) var receiptItems: [ReceiptItem] = []
         @Relationship(deleteRule: .nullify, inverse: \Product.category) var products: [Product] = []
         @Relationship(deleteRule: .nullify, inverse: \Merchant.defaultCategory) var merchants: [Merchant] = []
-        @Relationship(deleteRule: .nullify, inverse: \Budget.category) var budgets: [Budget] = []
+        @Relationship(deleteRule: .cascade, inverse: \Budget.category) var budgets: [Budget] = []
         @Relationship(deleteRule: .nullify, inverse: \CategorizationRule.category) var rules: [CategorizationRule] = []
 
         init(id: UUID = UUID(), name: String, icon: String = "questionmark.circle",
@@ -50,7 +50,7 @@ enum SchemaV1: VersionedSchema {
         var defaultCategory: Category?
 
         @Relationship(deleteRule: .nullify, inverse: \Transaction.merchant) var transactions: [Transaction] = []
-        @Relationship(deleteRule: .nullify, inverse: \Budget.merchant) var budgets: [Budget] = []
+        @Relationship(deleteRule: .cascade, inverse: \Budget.merchant) var budgets: [Budget] = []
         @Relationship(deleteRule: .nullify, inverse: \RecurringRule.merchant) var recurringRules: [RecurringRule] = []
         @Relationship(deleteRule: .nullify, inverse: \PricePoint.merchant) var pricePoints: [PricePoint] = []
 
@@ -173,6 +173,7 @@ enum SchemaV1: VersionedSchema {
     }
 
     @Model final class Budget {
+        #Index<Budget>([\.month], [\.scopeRaw])
         @Attribute(.unique) var id: UUID = UUID()
         /// "yyyy-MM" pentru o lună anume; `nil` = buget recurent (în fiecare lună).
         var month: String?
@@ -196,6 +197,7 @@ enum SchemaV1: VersionedSchema {
     }
 
     @Model final class RecurringRule {
+        #Index<RecurringRule>([\.nextDate])
         @Attribute(.unique) var id: UUID = UUID()
         var expectedAmountMinor: Int64 = 0
         var currency: String = "RON"
