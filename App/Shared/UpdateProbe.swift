@@ -1,6 +1,6 @@
 import Foundation
 
-/// M0: probă care demonstrează că datele din App Group supraviețuiesc update-urilor prin SideStore.
+/// M0: probă care demonstrează că datele din App Group supraviețuiesc update-urilor prin AltStore.
 /// Va fi înlocuită de store-ul SwiftData în M1 (fișierul poate rămâne ca diagnostic).
 struct UpdateProbe: Codable, Equatable, Sendable {
     var counter: Int

@@ -1,6 +1,6 @@
 ---
 name: devops-engineer
-description: "Responsabil de build și livrare: project.yml (XcodeGen), GitHub Actions (ci.yml, release.yml), scripturi de împachetare IPA/ldid, sursa SideStore, setările Info.plist/entitlements."
+description: "Responsabil de build și livrare: project.yml (XcodeGen), GitHub Actions (ci.yml, release.yml), scripturi de împachetare IPA/ldid, sursa AltStore, setările Info.plist/entitlements."
 model: sonnet
 color: red
 disallowedTools: Agent

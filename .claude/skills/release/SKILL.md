@@ -1,6 +1,6 @@
 ---
 name: release
-description: Publică o versiune nouă a aplicației pe telefonul utilizatorului prin SideStore (tag → release.yml → IPA + source.json). Folosește-l la finalul unui milestone sau când utilizatorul cere un build nou.
+description: Publică o versiune nouă a aplicației pe telefonul utilizatorului prin AltStore (tag → release.yml → IPA + source.json). Folosește-l la finalul unui milestone sau când utilizatorul cere un build nou.
 ---
 
 # Release
@@ -30,7 +30,7 @@ Alternativă: `gh workflow run release.yml -f version=X.Y.Z -f notes="..."`. Sau
   - `gh release view vX.Y.Z` conține `Budget.ipa`;
   - `source.json` de pe gh-pages are versiunea nouă.
 - Spune utilizatorului:
-  > „v X.Y.Z e gata: deschide SideStore → My Apps → Update. Verifică <1–3 puncte din docs/QA.md>.”
+  > „v X.Y.Z e gata: deschide AltStore → My Apps → Update. Verifică <1–3 puncte din docs/QA.md>.”
 
 ## Interzis
 - Ștergerea sau re-crearea unui tag ori release existent (guard `bash`).

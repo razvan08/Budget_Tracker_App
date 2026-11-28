@@ -1,6 +1,6 @@
 # Budget Tracker (iOS) — instrucțiuni pentru Claude
 
-Aplicație iOS 26 de tracking al bugetului, **100% locală** (zero rețea, zero analytics), distribuită prin **SideStore** (IPA nesemnat construit în GitHub Actions). Proprietarul lucrează de pe Windows și de pe telefon (Claude Code web), deci **nimeni nu are Xcode local**: validarea iOS se face doar în CI.
+Aplicație iOS 26 de tracking al bugetului, **100% locală** (zero rețea, zero analytics), distribuită prin **AltStore** (AltStore Classic + AltServer pe Windows, ADR-0002; IPA nesemnat construit în GitHub Actions). Proprietarul lucrează de pe Windows și de pe telefon (Claude Code web), deci **nimeni nu are Xcode local**: validarea iOS se face doar în CI.
 
 ## Citește întâi
 - `docs/ARCHITECTURE.md` — arhitectura, modelul de date, reguli de persistență.
@@ -21,7 +21,7 @@ Aplicație iOS 26 de tracking al bugetului, **100% locală** (zero rețea, zero 
 ## Flux de lucru
 - Sesiunea principală rulează ca agentul `orchestrator` (vezi `.claude/settings.json`).
 - Un task = un branch `feat/<milestone>-<slug>` → PR → CI verde → `code-reviewer` + `privacy-guardian` → merge.
-- Release: skill-ul `release` (tag `vX.Y.Z` → `release.yml` → IPA + sursă SideStore).
+- Release: skill-ul `release` (tag `vX.Y.Z` → `release.yml` → IPA + sursă AltStore).
 
 ## Comenzi
 - Teste logică (Linux/macOS, dacă există Swift): `swift test --package-path Packages/BudgetCore`

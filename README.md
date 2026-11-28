@@ -13,7 +13,7 @@ Aplicație iOS pentru bugetul lunar:
 | Arhitectură | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Roadmap | [docs/ROADMAP.md](docs/ROADMAP.md) |
 | Agenți Claude | [docs/AGENTS.md](docs/AGENTS.md) |
-| Instalare pe iPhone (SideStore) | [docs/RELEASE.md](docs/RELEASE.md) |
+| Instalare pe iPhone (AltStore) | [docs/RELEASE.md](docs/RELEASE.md) |
 | Lucru de pe telefon | [docs/CLOUD_SETUP.md](docs/CLOUD_SETUP.md) |
 | QA manual | [docs/QA.md](docs/QA.md) |
 
@@ -24,7 +24,7 @@ Widgets/             widget-uri + Live Activities
 Packages/BudgetCore  logică pură, testabilă pe Linux
 project.yml          proiect Xcode (XcodeGen)
 .claude/             agenți, skill-uri, guard-uri
-.github/workflows/   CI (teste) + Release (IPA → SideStore)
+.github/workflows/   CI (teste) + Release (IPA → AltStore)
 ```
 
 ## Comenzi

@@ -6,7 +6,7 @@ enum AppGroup {
     /// ID-ul declarat în project.yml. FROZEN — nu se schimbă.
     static let declaredIdentifier = "group.com.razvan08.budgettracker"
 
-    /// SideStore rescrie ID-ul la semnare (ex. adaugă Team ID) și actualizează `ALTAppGroups` în Info.plist.
+    /// AltStore/SideStore rescriu ID-ul la semnare (ex. adaugă Team ID) și actualizează `ALTAppGroups` în Info.plist.
     static var identifier: String {
         if let groups = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String],
            let first = groups.first(where: { $0.hasPrefix(declaredIdentifier) }) ?? groups.first {

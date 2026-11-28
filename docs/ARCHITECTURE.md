@@ -62,4 +62,4 @@ Sumele se stochează în **unități minore** (`Int64`, bani), cu moneda ISO sep
 5. `Product` + `PricePoint`.
 
 ## Distribuție
-Vezi `docs/RELEASE.md`. Pe scurt: CI construiește un IPA nesemnat (cu entitlements aplicate prin `ldid`), îl publică în GitHub Releases și actualizează `source.json` pe GitHub Pages. SideStore pe telefon vede update-ul și îl instalează peste versiunea existentă, cu datele păstrate.
+Vezi `docs/RELEASE.md`. Pe scurt: CI construiește un IPA nesemnat (cu entitlements aplicate prin `ldid`), îl publică în GitHub Releases și actualizează `source.json` pe GitHub Pages. AltStore pe telefon vede update-ul și îl instalează peste versiunea existentă, cu datele păstrate.
