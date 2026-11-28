@@ -1,0 +1,15 @@
+# Fișiere și valori înghețate — guard-ul `frozen` blochează modificarea lor.
+# Schimbarea lor după ce aplicația are date pe telefon = date pierdute.
+#
+#   file:<glob>                 → fișierul nu mai poate fi editat (ex. schemă SwiftData lansată)
+#   literal:<cale>:<text>       → textul trebuie să rămână în fișier
+#
+# Doar utilizatorul (sau orchestratorul, cu aprobarea lui explicită) adaugă linii aici.
+# NU se șterg linii.
+
+literal:project.yml:PRODUCT_BUNDLE_IDENTIFIER: com.razvan08.budgettracker
+literal:project.yml:group.com.razvan08.budgettracker
+literal:App/Shared/AppGroup.swift:static let declaredIdentifier = "group.com.razvan08.budgettracker"
+
+# După primul release cu SwiftData (M1), adaugă:
+# file:App/Persistence/Schema/SchemaV1.swift

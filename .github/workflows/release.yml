@@ -1,0 +1,144 @@
+name: Release
+
+# Construiește IPA nesemnat pentru SideStore, îl publică în GitHub Releases
+# și actualizează sursa SideStore (gh-pages/source.json).
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versiune (ex. 0.2.0). Gol = patch bump față de ultimul tag."
+        required: false
+      notes:
+        description: "Ce e nou (apare în SideStore)"
+        required: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: >
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.merged == true &&
+       contains(github.event.pull_request.labels.*.name, 'release'))
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # La merge de PR construim main-ul de după merge, nu ref-ul PR-ului.
+          ref: ${{ github.event_name == 'pull_request' && 'main' || github.ref }}
+
+      - name: Resolve version
+        id: ver
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          INPUT_NOTES: ${{ github.event.inputs.notes }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/v}"
+          elif [[ -n "$INPUT_VERSION" ]]; then
+            VERSION="${INPUT_VERSION#v}"
+          else
+            LAST="$(git tag --list 'v*' --sort=-v:refname | head -1)"
+            LAST="${LAST#v}"; LAST="${LAST:-0.0.0}"
+            IFS=. read -r MA MI PA <<< "$LAST"
+            VERSION="$MA.$MI.$((PA + 1))"
+          fi
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Versiune invalidă: $VERSION"; exit 1; }
+          NOTES="${INPUT_NOTES:-${PR_TITLE:-Release v$VERSION}}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          { echo "notes<<EOF"; echo "$NOTES"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Install tools
+        run: brew install xcodegen ldid
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Archive (unsigned)
+        run: |
+          mkdir -p build
+          if ! xcodebuild archive \
+            -project Budget.xcodeproj -scheme Budget \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/Budget.xcarchive \
+            MARKETING_VERSION="${{ steps.ver.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ steps.ver.outputs.build }}" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            > build/archive.log 2>&1; then
+            grep -E "error:" build/archive.log | head -100
+            tail -80 build/archive.log
+            exit 1
+          fi
+
+      - name: Package IPA (fake-sign entitlements with ldid)
+        run: bash scripts/package-ipa.sh build/Budget.xcarchive build/Budget.ipa
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.ver.outputs.version }}
+          NOTES: ${{ steps.ver.outputs.notes }}
+        run: |
+          TAG="v$VERSION"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" build/Budget.ipa --title "Buget $TAG" --notes "$NOTES" --target "$(git rev-parse HEAD)"
+          else
+            gh release upload "$TAG" build/Budget.ipa --clobber
+          fi
+
+      - name: Update SideStore source (gh-pages)
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          BUILD: ${{ steps.ver.outputs.build }}
+          NOTES: ${{ steps.ver.outputs.notes }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
+            git worktree add pages origin/gh-pages
+            git -C pages checkout -B gh-pages
+          else
+            git worktree add --detach pages
+            git -C pages checkout --orphan gh-pages
+            git -C pages rm -rf --quiet . || true
+          fi
+          cp App/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png pages/icon.png
+          python3 scripts/update_source.py \
+            --source pages/source.json \
+            --template sidestore/source.template.json \
+            --version "$VERSION" --build "$BUILD" \
+            --notes "$NOTES" \
+            --ipa build/Budget.ipa \
+            --download-url "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VERSION}/Budget.ipa" \
+            --icon-url "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/icon.png"
+          touch pages/.nojekyll
+          git -C pages add -A
+          git -C pages commit -m "source: v$VERSION ($BUILD)"
+          git -C pages push origin gh-pages
+
+      - name: Summary
+        run: |
+          {
+            echo "### Buget v${{ steps.ver.outputs.version }} (${{ steps.ver.outputs.build }})"
+            echo "- IPA: GitHub Releases → v${{ steps.ver.outputs.version }}"
+            echo "- Sursă SideStore: https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/source.json"
+          } >> "$GITHUB_STEP_SUMMARY"
