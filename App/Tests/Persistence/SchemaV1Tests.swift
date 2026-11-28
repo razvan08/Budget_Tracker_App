@@ -223,7 +223,7 @@ struct SchemaV1Tests {
     }
 
     @Test func sourceRawValuesMatchBudgetCore() {
-        #expect(Set(Budget.TransactionSource.allCases.map(\.rawValue)) == Set(BudgetCore.TransactionSource.allCases.map(\.rawValue)))
+        #expect(Set(Budget.TransactionSource.allCases.map { $0.rawValue }) == Set(BudgetCore.TransactionSource.allCases.map { $0.rawValue }))
         for s in Budget.TransactionSource.allCases { #expect(Budget.TransactionSource(core: s.core) == s) }
     }
 }

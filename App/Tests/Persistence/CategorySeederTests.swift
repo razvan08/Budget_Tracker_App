@@ -25,7 +25,7 @@ struct CategorySeederTests {
         let all = try ctx.fetch(FetchDescriptor<BudgetCategory>())
         #expect(inserted == CategorySeed.flattened.count)
         #expect(all.count == inserted)
-        #expect(all.allSatisfy(\.isSystem))
+        #expect(all.allSatisfy { $0.isSystem })
         let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
         for (seed, parentID) in CategorySeed.flattened {
             let stored = try #require(byID[seed.id])
