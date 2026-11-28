@@ -61,6 +61,8 @@ enum StoreSnapshotError: Error, LocalizedError {
 
 /// Copie de siguranță a fișierelor store-ului înainte de o migrare + marker de versiune.
 /// Folosește FILE-uri brute (`Budget.store`, `-wal`, `-shm`), deci se apelează doar cât store-ul e ÎNCHIS.
+/// Copierea celor trei fișiere e consistentă doar cât timp niciun alt proces (widget, intent) nu scrie în store;
+/// la pornirea app-ului, înainte de `ModelContainer`, e cazul uzual. Best-effort în rest.
 struct StoreSnapshot {
     static let retentionLimit = 3
     static let snapshotsDirectoryName = "Snapshots"
@@ -112,12 +114,16 @@ struct StoreSnapshot {
 
     /// Store inexistent → nimic. Marker lipsă/ilizibil sau mai vechi decât `currentVersion` → snapshot.
     /// Orice eșec aruncă `snapshotFailed`: apelantul NU trebuie să deschidă store-ul.
+    /// Dacă există deja un snapshot pentru aceeași versiune sursă (markerul nu a avansat, ex. migrare eșuată
+    /// urmată de „Reîncearcă”), se REFOLOSEȘTE: o copie nouă ar putea porni dintr-un store deja alterat.
     @discardableResult
     func snapshotIfNeeded(currentVersion: Schema.Version) throws -> StoreSnapshotInfo? {
         guard fileManager.fileExists(atPath: storeURL.path) else { return nil }
         let previous = readMarker().flatMap { StoreVersion($0.schemaVersion) }
         if let previous, previous >= StoreVersion(currentVersion) { return nil }
-        return try createSnapshot(label: previous?.description ?? "unknown")
+        let label = previous?.description ?? "unknown"
+        if let existing = snapshots().last(where: { $0.version == label }) { return existing }
+        return try createSnapshot(label: label)
     }
 
     /// Snapshot-urile existente, de la cel mai vechi la cel mai nou (numele încep cu timestamp UTC).
@@ -177,7 +183,10 @@ struct StoreSnapshot {
             try StoreLocator.ensureDirectory(root, fileManager: fileManager)
             try fileManager.createDirectory(at: temp, withIntermediateDirectories: false)
             for source in storeFileURLs where fileManager.fileExists(atPath: source.path) {
-                try fileManager.copyItem(at: source, to: temp.appending(path: source.lastPathComponent))
+                let copy = temp.appending(path: source.lastPathComponent)
+                try fileManager.copyItem(at: source, to: copy)
+                try? fileManager.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                                               ofItemAtPath: copy.path)
             }
             let base = "\(Self.timestamp(now()))-v\(label)"
             var destination = root.appending(path: base, directoryHint: .isDirectory)
@@ -192,8 +201,10 @@ struct StoreSnapshot {
             try? fileManager.removeItem(at: temp)
             throw StoreSnapshotError.snapshotFailed(underlying: error)
         }
-        // Retenția e best-effort: snapshot-ul nou există deja.
-        for old in snapshots().dropLast(Self.retentionLimit) { try? fileManager.removeItem(at: old.url) }
+        // Retenția e best-effort și nu atinge niciodată snapshot-ul tocmai creat (nici cu ceas dat înapoi):
+        // păstrăm cele mai noi `retentionLimit - 1` dintre celelalte.
+        let others = snapshots().filter { $0.url != info.url }
+        for old in others.dropLast(Self.retentionLimit - 1) { try? fileManager.removeItem(at: old.url) }
         return info
     }
 

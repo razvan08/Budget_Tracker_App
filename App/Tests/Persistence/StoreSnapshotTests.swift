@@ -105,26 +105,49 @@ struct StoreSnapshotTests {
             let clock = TestClock()
             let snapshot = makeSnapshot(in: dir, clock: clock)
             var created: [String] = []
-            for _ in 0..<5 {
-                // Fără marker → de fiecare dată snapshot.
+            for minor in 1...5 {
+                // Versiuni sursă diferite → de fiecare dată snapshot nou (aceeași versiune se refolosește).
+                try snapshot.writeMarker(version: Schema.Version(0, minor, 0))
                 created.append(try #require(try snapshot.snapshotIfNeeded(currentVersion: current)).name)
                 clock.advance(60)
             }
-            let remaining = snapshot.snapshots().map { $0.name }
-            #expect(remaining == Array(created.suffix(3)))
+            #expect(snapshot.snapshots().map { $0.name } == Array(created.suffix(3)))
             #expect(snapshot.latestSnapshot()?.name == created.last)
         }
     }
 
-    @Test func sameSecondDoesNotOverwrite() throws {
+    @Test func retentionNeverDeletesJustCreatedEvenWithClockGoingBack() throws {
         try withTempDirectory { dir in
             try writeFakeStore(in: dir)
-            let snapshot = makeSnapshot(in: dir)
+            let clock = TestClock()
+            let snapshot = makeSnapshot(in: dir, clock: clock)
+            for minor in 1...3 {
+                try snapshot.writeMarker(version: Schema.Version(0, minor, 0))
+                _ = try snapshot.snapshotIfNeeded(currentVersion: current)
+                clock.advance(60)
+            }
+            clock.advance(-86_400) // ceas dat înapoi: noul snapshot sortează primul
+            try snapshot.writeMarker(version: Schema.Version(0, 4, 0))
+            let fresh = try #require(try snapshot.snapshotIfNeeded(currentVersion: current))
+            #expect(snapshot.snapshots().contains(fresh))
+            #expect(snapshot.snapshots().count == 3)
+        }
+    }
+
+    @Test func repeatedCallsReuseOriginalSnapshot() throws {
+        try withTempDirectory { dir in
+            let storeURL = try writeFakeStore(in: dir, content: "ORIGINAL")
+            let clock = TestClock()
+            let snapshot = makeSnapshot(in: dir, clock: clock)
             let first = try #require(try snapshot.snapshotIfNeeded(currentVersion: current))
-            let second = try #require(try snapshot.snapshotIfNeeded(currentVersion: current))
-            #expect(first.url != second.url)
-            #expect(snapshot.snapshots().count == 2)
-            #expect(snapshot.latestSnapshot() == second)
+            for i in 1...3 {
+                // Migrare eșuată între apeluri: store-ul se alterează, markerul nu avansează.
+                try Data("store-ALTERAT-\(i)".utf8).write(to: storeURL)
+                clock.advance(60)
+                #expect(try snapshot.snapshotIfNeeded(currentVersion: current) == first)
+            }
+            #expect(snapshot.snapshots().count == 1)
+            #expect(try String(contentsOf: first.url.appending(path: "Budget.store"), encoding: .utf8) == "store-ORIGINAL")
         }
     }
 
