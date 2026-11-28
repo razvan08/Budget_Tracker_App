@@ -94,7 +94,7 @@ struct MigrationTests {
     }
 
     @Test func v1StoreOpensThroughPlanKeepsEverythingAndSnapshots() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             let url = StoreLocator.storeURL(in: dir)
             try MigrationHarness.createStore(schema: SchemaV1.self, at: url, populate: MigrationHarness.populateV1)
             #expect(StoreSnapshot(storeURL: url).readMarker() == nil)
@@ -126,7 +126,7 @@ struct MigrationTests {
     }
 
     @Test func snapshotIsARestorableCopyOfThePreMigrationStore() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             let url = StoreLocator.storeURL(in: dir)
             try MigrationHarness.createStore(schema: SchemaV1.self, at: url, populate: MigrationHarness.populateV1)
             do {
@@ -144,7 +144,7 @@ struct MigrationTests {
     }
 
     @Test func freshInstallSeedsOnceAndNeverDuplicates() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             let url = StoreLocator.storeURL(in: dir)
             let defaults = makeDefaults()
             for _ in 0..<2 {
@@ -159,7 +159,7 @@ struct MigrationTests {
     }
 
     @Test func snapshotFailurePreventsOpeningAndTouchesNothing() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             let url = StoreLocator.storeURL(in: dir)
             try MigrationHarness.createStore(schema: SchemaV1.self, at: url, populate: MigrationHarness.populateV1)
             let before = try Data(contentsOf: url)

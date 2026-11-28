@@ -41,7 +41,7 @@ struct StoreSnapshotTests {
     }
 
     @Test func noStoreMeansNoSnapshot() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             let snapshot = makeSnapshot(in: dir)
             #expect(try snapshot.snapshotIfNeeded(currentVersion: current) == nil)
             #expect(snapshot.snapshots().isEmpty)
@@ -50,7 +50,7 @@ struct StoreSnapshotTests {
     }
 
     @Test func missingMarkerSnapshotsAllExistingFiles() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             try writeFakeStore(in: dir)
             let info = try #require(try makeSnapshot(in: dir).snapshotIfNeeded(currentVersion: current))
             #expect(try fileNames(info) == ["Budget.store", "Budget.store-shm", "Budget.store-wal"])
@@ -60,7 +60,7 @@ struct StoreSnapshotTests {
     }
 
     @Test func snapshotCopiesOnlyFilesThatExist() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             try writeFakeStore(in: dir, wal: false, shm: false)
             let info = try #require(try makeSnapshot(in: dir).snapshotIfNeeded(currentVersion: current))
             #expect(try fileNames(info) == ["Budget.store"])
@@ -68,7 +68,7 @@ struct StoreSnapshotTests {
     }
 
     @Test func currentMarkerMeansNoSnapshot() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             try writeFakeStore(in: dir)
             let snapshot = makeSnapshot(in: dir)
             try snapshot.writeMarker(version: current)
@@ -80,7 +80,7 @@ struct StoreSnapshotTests {
     }
 
     @Test func olderMarkerTriggersSnapshotLabelledWithOldVersion() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             try writeFakeStore(in: dir)
             let snapshot = makeSnapshot(in: dir)
             try snapshot.writeMarker(version: Schema.Version(0, 9, 0))
@@ -91,7 +91,7 @@ struct StoreSnapshotTests {
     }
 
     @Test func corruptMarkerIsTreatedAsUnknown() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             try writeFakeStore(in: dir)
             let snapshot = makeSnapshot(in: dir)
             try Data("not json".utf8).write(to: snapshot.markerURL)
@@ -100,7 +100,7 @@ struct StoreSnapshotTests {
     }
 
     @Test func retentionKeepsNewestThree() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             try writeFakeStore(in: dir)
             let clock = TestClock()
             let snapshot = makeSnapshot(in: dir, clock: clock)
@@ -117,7 +117,7 @@ struct StoreSnapshotTests {
     }
 
     @Test func retentionNeverDeletesJustCreatedEvenWithClockGoingBack() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             try writeFakeStore(in: dir)
             let clock = TestClock()
             let snapshot = makeSnapshot(in: dir, clock: clock)
@@ -135,7 +135,7 @@ struct StoreSnapshotTests {
     }
 
     @Test func repeatedCallsReuseOriginalSnapshot() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             let storeURL = try writeFakeStore(in: dir, content: "ORIGINAL")
             let clock = TestClock()
             let snapshot = makeSnapshot(in: dir, clock: clock)
@@ -152,7 +152,7 @@ struct StoreSnapshotTests {
     }
 
     @Test func restoreBringsBackContentAndDropsForeignWal() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             let storeURL = try writeFakeStore(in: dir, content: "A", shm: false)
             let snapshot = makeSnapshot(in: dir)
             try snapshot.writeMarker(version: Schema.Version(0, 9, 0))
@@ -173,7 +173,7 @@ struct StoreSnapshotTests {
     }
 
     @Test func restoreRejectsSnapshotWithoutStoreFile() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             let storeURL = try writeFakeStore(in: dir)
             let empty = dir.appending(path: "empty-snapshot", directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
@@ -185,7 +185,7 @@ struct StoreSnapshotTests {
     }
 
     @Test func failureThrowsAndLeavesStoreUntouched() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             let storeURL = try writeFakeStore(in: dir)
             // „Snapshots” există ca FIȘIER → directorul nu poate fi creat.
             try Data("x".utf8).write(to: dir.appending(path: StoreSnapshot.snapshotsDirectoryName))
@@ -197,7 +197,7 @@ struct StoreSnapshotTests {
     }
 
     @Test func directoriesGetFileProtection() throws {
-        try withTempDirectory { dir in
+        try withTempDirectory { (dir: URL) throws in
             try writeFakeStore(in: dir)
             let snapshot = makeSnapshot(in: dir)
             _ = try snapshot.snapshotIfNeeded(currentVersion: current)
