@@ -1,0 +1,65 @@
+# Arhitectură
+
+## Principii
+1. **Local-first, local-only.** Toate datele stau în containerul App Group de pe telefon. Aplicația nu are niciun cod de rețea.
+2. **Logica pură e separată de platformă.** `Packages/BudgetCore` conține parsere, reguli, statistici și calcule de buget, fără dependențe Apple-only, deci rulează și pe Linux (cloud, CI ieftin).
+3. **Datele supraviețuiesc oricărui update.** Identificatori înghețați, scheme versionate, snapshot înainte de migrare, backup criptat.
+4. **Fără dependențe terțe** în binar.
+
+## Stack
+Swift 6 · SwiftUI (iOS 26, Liquid Glass) · SwiftData · Swift Charts · Vision/VisionKit · Foundation Models · App Intents · WidgetKit/ActivityKit · LocalAuthentication · CryptoKit · XcodeGen (doar la build).
+
+## Module
+| Cale | Conținut | Depinde de |
+|---|---|---|
+| `Packages/BudgetCore` | Money, AmountParser, MerchantNormalizer, RulesEngine, ReceiptLineParser, RecurrenceDetector, BudgetMath, StatsAggregator, Deduplicator | Foundation |
+| `App/Persistence` | `SchemaV1…N`, `MigrationPlan`, `StoreLocator`, `StoreSnapshot` | SwiftData, BudgetCore |
+| `App/Services/*` | ReceiptScanner, AICategorizer, Backup, Notifications, AppLock, CurrencyRates | Vision, FoundationModels, CryptoKit… |
+| `App/Intents` | `LogTransactionIntent` (Shortcuts „Transaction”), `AppShortcutsProvider` | AppIntents |
+| `App/Features/*` | Ecrane SwiftUI (Dashboard, Transactions, AddExpense, Receipts, Budgets, Subscriptions, Insights, Merchants, Products, Settings, Onboarding) | DesignSystem, Persistence |
+| `App/DesignSystem` | Tokens, GlassCard, NeonGradient, animații, haptics | SwiftUI |
+| `Widgets` | Widget-uri Home/Lock + Live Activity | WidgetKit, Persistence (App Group) |
+
+## Model de date (țintă V1)
+```
+Category  (id, name, icon, colorHex, parent?, children[], sortOrder, isSystem)
+Merchant  (id, canonicalName, aliases[String], defaultCategory?, logoSymbol?)
+Transaction (id, amountMinor:Int64, currency:String, amountBaseMinor:Int64, date,
+             merchant?, category?, tags[], note?, source: applePay|manual|receipt|import,
+             status: pending|confirmed, rawMerchant?, cardLabel?, receipt?, splits[])
+Receipt   (id, imageFileName?, ocrText, scannedAt, transaction?, items[])
+ReceiptItem (id, rawText, product?, quantity:Decimal, unitPriceMinor, totalMinor, category?)
+Product   (id, canonicalName, variant?, category?, pricePoints[])
+PricePoint(id, product, merchant?, date, unitPriceMinor)
+Budget    (id, month (yyyy-MM) | recurring, scope: total|category|merchant, limitMinor, alertThresholds[Int])
+RecurringRule (id, merchant?, expectedAmountMinor, cadence, nextDate, isConfirmed)
+Tag       (id, name, colorHex)
+```
+Sumele se stochează în **unități minore** (`Int64`, bani), cu moneda ISO separat, ca să nu apară erori de rotunjire.
+
+## Persistență și update-uri
+- Store-ul se află la `<AppGroup>/Library/Application Support/Budget.store` (`StoreLocator`).
+- **Înghețat** (`.claude/frozen.txt`): bundle ID `com.razvan08.budgettracker`, App Group `group.com.razvan08.budgettracker`, `SchemaV1` după primul release cu date.
+- Orice schimbare de schemă:
+  1. Adaugi `SchemaVN` nou.
+  2. Adaugi o etapă în `MigrationPlan`.
+  3. Adaugi un fixture generat cu V(N-1) și un test de migrare.
+- La pornire, dacă versiunea store-ului e mai veche decât cea curentă, `StoreSnapshot` copiază fișierele `.store*` în `Snapshots/<timestamp>/` înainte de deschidere și păstrează ultimele 3 snapshot-uri.
+- Backup: AES-GCM cu cheie PBKDF2 (200k iterații) din parola utilizatorului. Fișierul `.budgetbackup` merge în folderul ales (bookmark). Se face automat săptămânal.
+
+## Fluxuri cheie
+**Apple Pay → tranzacție**
+1. iOS Shortcuts, automatizarea „Transaction”, rulează `LogTransactionIntent(amount, merchant, card)`.
+2. `AmountParser` → `MerchantNormalizer` → `RulesEngine`; dacă nimic nu se potrivește → `AICategorizer`, dacă e disponibil.
+3. `Deduplicator` verifică ultimele 10 minute.
+4. Se salvează ca `pending` sau `confirmed` și se trimite o notificare locală cu acțiuni.
+
+**Bon → produse**
+1. VisionKit scan → Vision `RecognizeDocumentsRequest`.
+2. Dacă Foundation Models e disponibil, `@Generable ParsedReceipt`; altfel `ReceiptLineParser`.
+3. Review editabil.
+4. Potrivire cu o tranzacție existentă (±2% sumă, ±1 zi, același comerciant) sau creare tranzacție nouă.
+5. `Product` + `PricePoint`.
+
+## Distribuție
+Vezi `docs/RELEASE.md`. Pe scurt: CI construiește un IPA nesemnat (cu entitlements aplicate prin `ldid`), îl publică în GitHub Releases și actualizează `source.json` pe GitHub Pages. SideStore pe telefon vede update-ul și îl instalează peste versiunea existentă, cu datele păstrate.

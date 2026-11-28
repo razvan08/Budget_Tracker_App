@@ -1,0 +1,30 @@
+# Generat de XcodeGen
+*.xcodeproj/
+*.xcworkspace/
+App/Supporting/
+Widgets/Supporting/
+
+# Build
+build/
+DerivedData/
+.build/
+.swiftpm/
+*.ipa
+*.xcarchive
+
+# Date reale — NU se comit niciodată (guard-urile verifică și ele)
+*.store
+*.store-shm
+*.store-wal
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.budgetbackup
+real-data/
+
+# Claude local
+.claude/settings.local.json
+
+# OS
+.DS_Store
+Thumbs.db

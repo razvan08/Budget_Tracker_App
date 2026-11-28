@@ -1,0 +1,114 @@
+# XcodeGen spec — sursa de adevăr pentru proiectul Xcode (nu edita .xcodeproj).
+# FROZEN: PRODUCT_BUNDLE_IDENTIFIER și App Group-ul de mai jos nu se schimbă niciodată
+# (schimbarea lor = aplicație nouă cu container gol = date pierdute). Vezi .claude/frozen.txt.
+name: Budget
+options:
+  bundleIdPrefix: com.razvan08
+  developmentLanguage: ro
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_STRICT_CONCURRENCY: complete
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+
+packages:
+  BudgetCore:
+    path: Packages/BudgetCore
+
+targets:
+  Budget:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - App/Shared
+      - App/Resources
+    dependencies:
+      - package: BudgetCore
+      - target: BudgetWidgets
+    entitlements:
+      path: App/Supporting/Budget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.razvan08.budgettracker
+    info:
+      path: App/Supporting/Info.plist
+      properties:
+        CFBundleDisplayName: Buget
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: ro
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        # SideStore/AltStore rescriu ID-ul App Group la semnare și actualizează această cheie.
+        ALTAppGroups:
+          - group.com.razvan08.budgettracker
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.razvan08.budgettracker
+        PRODUCT_NAME: Budget
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1"
+
+  BudgetWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - App/Shared
+    entitlements:
+      path: Widgets/Supporting/BudgetWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.razvan08.budgettracker
+    info:
+      path: Widgets/Supporting/Info.plist
+      properties:
+        CFBundleDisplayName: Buget
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        ALTAppGroups:
+          - group.com.razvan08.budgettracker
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.razvan08.budgettracker.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+
+  BudgetTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - App/Tests
+    dependencies:
+      - target: Budget
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.razvan08.budgettracker.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  Budget:
+    build:
+      targets:
+        Budget: all
+    test:
+      targets:
+        - BudgetTests
+      gatherCoverageData: true

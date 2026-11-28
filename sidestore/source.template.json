@@ -1,0 +1,25 @@
+{
+  "name": "Buget (privat)",
+  "identifier": "com.razvan08.budgettracker.source",
+  "subtitle": "Tracking local al bugetului",
+  "description": "Sursă SideStore pentru aplicația Buget. Toate datele rămân pe telefon.",
+  "tintColor": "00E5FF",
+  "apps": [
+    {
+      "name": "Buget",
+      "bundleIdentifier": "com.razvan08.budgettracker",
+      "developerName": "razvan08",
+      "subtitle": "Buget lunar, 100% local",
+      "localizedDescription": "Tracking al cheltuielilor cu detectare Apple Pay prin Shortcuts, scanare bonuri și statistici. Fără rețea, fără cont.",
+      "iconURL": "",
+      "tintColor": "00E5FF",
+      "category": "utilities",
+      "versions": [],
+      "appPermissions": {
+        "entitlements": ["com.apple.security.application-groups"],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}

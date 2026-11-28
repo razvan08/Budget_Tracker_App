@@ -1,0 +1,16 @@
+{
+  "sourceLanguage" : "ro",
+  "strings" : {
+    "Buget" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Budget" } }
+      }
+    },
+    "Incrementează" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Increment" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}
