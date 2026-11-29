@@ -220,7 +220,7 @@ struct ReceiptLineParserTests {
             Numerar 5,00
             Rest 1,50
             Nr. Bon 12
-            Casier: Ioana
+            Casier: 02
             Mulțumim!
             """)
         #expect(draft.merchantName == "Băcănia Exemplu SRL")
