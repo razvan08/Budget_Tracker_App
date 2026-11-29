@@ -204,4 +204,23 @@ struct TransactionQueryTests {
     @Test func groupingEmpty() {
         #expect(TransactionGrouping.byDay([], calendar: Self.calendar).isEmpty)
     }
+
+    @Test func hasMixedCurrencies() {
+        let mixed = TransactionGrouping.byDay([
+            Self.row(1, 1000, Self.date(2026, 3, 10, 18)),
+            Self.row(2, 500, Self.date(2026, 3, 10, 9), currency: .eur),
+        ], calendar: Self.calendar)
+        #expect(mixed[0].hasMixedCurrencies)
+        let single = TransactionGrouping.byDay([Self.row(3, 100, Self.date(2026, 3, 10, 9))], calendar: Self.calendar)
+        #expect(!single[0].hasMixedCurrencies)
+    }
+
+    @Test func amountBoundsIgnoreOtherCurrencies() {
+        let ron = Self.row(1, 500, Self.date(2026, 3, 10, 9))
+        let huf = Self.row(2, 500, Self.date(2026, 3, 10, 9), currency: .huf)
+        let f = TransactionFilter(minAmount: Money(minorUnits: 1000, currency: .ron),
+                                  maxAmount: Money(minorUnits: 2000, currency: .ron))
+        #expect(!f.matches(ron, now: Self.date(2026, 3, 10, 12), calendar: Self.calendar))
+        #expect(f.matches(huf, now: Self.date(2026, 3, 10, 12), calendar: Self.calendar))
+    }
 }

@@ -113,7 +113,8 @@ public struct TransactionFilter: Sendable, Hashable {
     ///   `MerchantNormalizer.normalize` (insensibil la diacritice/majuscule). Dacă textul se parsează
     ///   ca sumă (`AmountParser`), se potrivesc și tranzacțiile cu exact acea sumă (în valoare absolută).
     /// - Categorii: set gol și `includeUncategorized == false` înseamnă orice categorie.
-    /// - Sume: comparate pe unități minore, capetele incluse.
+    /// - Sume: comparate pe unități minore, capetele incluse. O limită (`minAmount`/`maxAmount`) se aplică
+    ///   doar rândurilor cu aceeași monedă ca limita; rândurile în altă monedă nu sunt excluse de ea.
     public func matches(_ row: TransactionRow, now: Date, calendar: Calendar) -> Bool {
         if let range = period.range(now: now, calendar: calendar), !range.contains(row.date) {
             return false
@@ -125,8 +126,8 @@ public struct TransactionFilter: Sendable, Hashable {
                 return false
             }
         }
-        if let minAmount, row.amount.minorUnits < minAmount.minorUnits { return false }
-        if let maxAmount, row.amount.minorUnits > maxAmount.minorUnits { return false }
+        if let minAmount, minAmount.currency == row.amount.currency, row.amount.minorUnits < minAmount.minorUnits { return false }
+        if let maxAmount, maxAmount.currency == row.amount.currency, row.amount.minorUnits > maxAmount.minorUnits { return false }
         return matchesQuery(row)
     }
 
@@ -160,6 +161,11 @@ public struct TransactionDaySection: Sendable, Hashable, Identifiable {
         self.id = id
         self.rows = rows
         self.total = total
+    }
+
+    /// `true` dacă există rânduri într-o altă monedă decât cea a totalului (totalul le omite).
+    public var hasMixedCurrencies: Bool {
+        rows.contains { $0.amount.currency != total.currency }
     }
 }
 
