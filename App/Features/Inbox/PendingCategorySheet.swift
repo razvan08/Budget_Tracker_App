@@ -53,7 +53,7 @@ struct PendingCategorySheet: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Anulează") { dismiss() } }
             }
             .safeAreaInset(edge: .bottom) {
-                Button(willConfirm ? "Salvează și confirmă" : "Salvează categoria") { save() }
+                Button(willConfirm ? String(localized: "Salvează și confirmă") : String(localized: "Salvează categoria")) { save() }
                     .buttonStyle(.glassProminent)
                     .disabled(selectedID == nil)
                     .padding(Spacing.l)

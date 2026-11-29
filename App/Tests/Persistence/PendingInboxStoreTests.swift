@@ -129,6 +129,62 @@ struct PendingInboxStoreTests {
         #expect(tx.category == nil)
     }
 
+    @Test func assignCategoryUpdatesExistingLearnedRule() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let oldCategory = addCategory(ctx, "Supermarket")
+        let newCategory = addCategory(ctx, "Casă")
+        let merchant = BudgetMerchant(canonicalName: "Lidl")
+        ctx.insert(merchant)
+        let rule = StoredCategorizationRule(pattern: "lidl", kindRaw: "exact", isLearned: true)
+        ctx.insert(rule)
+        rule.category = oldCategory
+        let tx = addTx(ctx, amount: 500, merchant: merchant)
+        try ctx.save()
+
+        try store.assignCategory(tx, categoryID: newCategory.id, learn: true, confirm: false)
+        let rules = try ctx.fetch(FetchDescriptor<StoredCategorizationRule>())
+        #expect(rules.count == 1)
+        #expect(rules[0].id == rule.id)
+        #expect(rules[0].category?.id == newCategory.id)
+    }
+
+    @Test func assignCategoryLeavesUserRuleUntouched() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let userCategory = addCategory(ctx, "Supermarket")
+        let otherCategory = addCategory(ctx, "Casă")
+        let merchant = BudgetMerchant(canonicalName: "Lidl")
+        ctx.insert(merchant)
+        let rule = StoredCategorizationRule(pattern: "lidl", kindRaw: "exact", isLearned: false)
+        ctx.insert(rule)
+        rule.category = userCategory
+        let tx = addTx(ctx, amount: 500, merchant: merchant)
+        try ctx.save()
+
+        try store.assignCategory(tx, categoryID: otherCategory.id, learn: true, confirm: false)
+        let rules = try ctx.fetch(FetchDescriptor<StoredCategorizationRule>())
+        #expect(rules.count == 1)
+        #expect(rules[0].id == rule.id)
+        #expect(rules[0].category?.id == userCategory.id)
+        #expect(!rules[0].isLearned)
+        #expect(tx.category?.id == otherCategory.id)
+    }
+
+    @Test func assignUnknownCategoryLeavesTransactionUnchanged() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let existing = addCategory(ctx, "Mâncare")
+        let tx = addTx(ctx, amount: 500, category: existing)
+        try ctx.save()
+        #expect(throws: PendingInboxError.categoryNotFound) {
+            try store.assignCategory(tx, categoryID: UUID(), learn: true, confirm: true)
+        }
+        #expect(tx.category?.id == existing.id)
+        #expect(tx.status == .pending)
+        #expect(try ctx.fetch(FetchDescriptor<StoredCategorizationRule>()).isEmpty)
+    }
+
     @Test func confirmAllReadyCountsOnlyReady() throws {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
