@@ -411,6 +411,16 @@
         }
       }
     },
+    "Sugestie: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggestion: %@"
+          }
+        }
+      }
+    },
     "Sumă necitită" : {
       "localizations" : {
         "en" : {

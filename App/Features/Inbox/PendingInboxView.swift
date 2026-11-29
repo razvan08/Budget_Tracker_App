@@ -212,8 +212,10 @@ private struct PendingRow: View {
     }
 
     private var reasonText: String {
-        transaction.amountMinor <= 0
-            ? String(localized: "Sumă necitită") : String(localized: "Fără categorie")
+        if transaction.amountMinor <= 0 { return String(localized: "Sumă necitită") }
+        // Un rând pending cu categorie înseamnă sugestie (AICategorizer sau intent).
+        if let name = transaction.category?.name { return String(localized: "Sugestie: \(name)") }
+        return String(localized: "Fără categorie")
     }
 }
 
