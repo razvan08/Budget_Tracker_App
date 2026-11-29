@@ -196,7 +196,7 @@ public enum ReceiptLineParser {
     }
 
     /// Lowercase, fără diacritice (inclusiv ș/ț cu virgulă sau sedilă).
-    private static func fold(_ s: String) -> String {
+    static func fold(_ s: String) -> String {
         var t = s.lowercased()
         for (from, to) in [("ă", "a"), ("â", "a"), ("î", "i"), ("ș", "s"), ("ş", "s"), ("ț", "t"), ("ţ", "t")] {
             t = t.replacingOccurrences(of: from, with: to)
@@ -204,11 +204,11 @@ public enum ReceiptLineParser {
         return t.folding(options: .diacriticInsensitive, locale: nil)
     }
 
-    private static func firstWord(_ norm: String) -> String {
+    static func firstWord(_ norm: String) -> String {
         String(norm.prefix(while: \.isLetter))
     }
 
-    private static func letterWords(_ norm: String) -> [String] {
+    static func letterWords(_ norm: String) -> [String] {
         norm.split(whereSeparator: { !$0.isLetter }).map(String.init)
     }
 
@@ -246,7 +246,7 @@ public enum ReceiptLineParser {
         return false
     }
 
-    private static func isLabeledDiscount(_ norm: String) -> Bool {
+    static func isLabeledDiscount(_ norm: String) -> Bool {
         ["reducere", "discount", "rabat"].contains(firstWord(norm))
     }
 
@@ -279,7 +279,7 @@ public enum ReceiptLineParser {
         return NumericToken(body: body, negative: negative, isStrictAmount: strict)
     }
 
-    private static func money(_ body: String, _ currency: Currency) -> Money? {
+    static func money(_ body: String, _ currency: Currency) -> Money? {
         guard let parsed = AmountParser.parse(body, defaultCurrency: currency),
             parsed.minorUnits <= maxMinorUnits
         else { return nil }
@@ -302,7 +302,7 @@ public enum ReceiptLineParser {
         return nil
     }
 
-    private static func applying(discount: Money, to line: ReceiptLine) -> ReceiptLine {
+    static func applying(discount: Money, to line: ReceiptLine) -> ReceiptLine {
         var result = line
         let existing = line.discount?.minorUnits ?? 0
         result.discount = Money(minorUnits: saturating(existing, plus: discount.minorUnits), currency: discount.currency)
@@ -378,7 +378,7 @@ public enum ReceiptLineParser {
             lineTotal: price, discount: nil, vatCode: vat)
     }
 
-    private static func isWhole(_ value: Decimal) -> Bool {
+    static func isWhole(_ value: Decimal) -> Bool {
         var source = value
         var rounded = Decimal()
         NSDecimalRound(&rounded, &source, 0, .plain)
@@ -422,7 +422,7 @@ public enum ReceiptLineParser {
 
     // MARK: - Data
 
-    private static func parseDate(_ lines: [String], calendar: Calendar) -> Date? {
+    static func parseDate(_ lines: [String], calendar: Calendar) -> Date? {
         for line in lines {
             var parts: (y: Int, m: Int, d: Int)?
             if let c = captures(dateYMDRegex, in: line),
