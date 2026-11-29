@@ -2,7 +2,8 @@ import CoreGraphics
 import Foundation
 import Vision
 
-/// CGImage mutat între task-uri; imaginea e imutabilă după creare.
+/// `CGImage` e imutabil după creare, dar SDK-ul nu garantează `Sendable`; wrapper-ul permite trecerea între
+/// task-uri și actori (OCR în fundal, livrare din UI). Nu expune nicio mutație.
 struct SendableImage: @unchecked Sendable {
     let image: CGImage
 }

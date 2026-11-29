@@ -51,8 +51,22 @@ struct ReceiptImageStore: Sendable {
         }
         let fileName = id + "." + encoded.ext
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        try encoded.data.write(to: directory.appending(path: fileName), options: .atomic)
+        try encoded.data.write(to: directory.appending(path: fileName), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         return fileName
+    }
+
+    func save(_ image: SendableImage) throws -> String {
+        try save(image.image)
+    }
+
+    /// Șterge fișierele din director care nu sunt în `fileNames` (imagini orfane după anulări sau crash-uri).
+    /// Nu atinge fișiere cu nume invalide.
+    func sweepOrphans(keeping fileNames: Set<String>) {
+        let manager = FileManager.default
+        guard let entries = try? manager.contentsOfDirectory(atPath: directory.path) else { return }
+        for name in entries where Self.isValid(fileName: name) && !fileNames.contains(name) {
+            delete(fileName: name)
+        }
     }
 
     /// `nil` pentru nume invalide.

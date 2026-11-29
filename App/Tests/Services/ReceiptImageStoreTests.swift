@@ -91,4 +91,21 @@ struct ReceiptImageStoreTests {
         ReceiptImageStore(directory: dir).delete(fileName: "../outside.heic")
         #expect(FileManager.default.fileExists(atPath: outside.path))
     }
+
+    @Test func sweepOrphansKeepsOnlyListedFiles() throws {
+        let dir = makeTempDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = ReceiptImageStore(directory: dir)
+        let kept = try store.save(makeImage(width: 100, height: 100))
+        let orphan = try store.save(makeImage(width: 100, height: 100))
+        let foreign = dir.appending(path: "notes.txt")
+        try Data([1]).write(to: foreign)
+
+        store.sweepOrphans(keeping: [kept])
+        let keptURL = try #require(store.url(for: kept))
+        let orphanURL = try #require(store.url(for: orphan))
+        #expect(FileManager.default.fileExists(atPath: keptURL.path))
+        #expect(!FileManager.default.fileExists(atPath: orphanURL.path))
+        #expect(FileManager.default.fileExists(atPath: foreign.path))
+    }
 }

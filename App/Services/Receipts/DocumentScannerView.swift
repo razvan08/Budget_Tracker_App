@@ -4,7 +4,7 @@ import VisionKit
 
 /// Componentă minimală peste `VNDocumentCameraViewController`. UI-ul de review vine separat.
 struct DocumentScannerView: UIViewControllerRepresentable {
-    let onFinish: @MainActor ([CGImage]) -> Void
+    let onFinish: @MainActor ([SendableImage]) -> Void
     let onCancel: @MainActor () -> Void
     let onError: @MainActor (Error) -> Void
 
@@ -20,7 +20,12 @@ struct DocumentScannerView: UIViewControllerRepresentable {
         return controller
     }
 
-    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
+    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {
+        let coordinator = context.coordinator
+        coordinator.onFinish = onFinish
+        coordinator.onCancel = onCancel
+        coordinator.onError = onError
+    }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(onFinish: onFinish, onCancel: onCancel, onError: onError)
@@ -28,12 +33,13 @@ struct DocumentScannerView: UIViewControllerRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, VNDocumentCameraViewControllerDelegate {
-        let onFinish: @MainActor ([CGImage]) -> Void
-        let onCancel: @MainActor () -> Void
-        let onError: @MainActor (Error) -> Void
+        var onFinish: @MainActor ([SendableImage]) -> Void
+        var onCancel: @MainActor () -> Void
+        var onError: @MainActor (Error) -> Void
 
+        // Coordinatorul rămâne @MainActor: protocolul delegate VisionKit e MainActor-isolated (UIKit).
         init(
-            onFinish: @escaping @MainActor ([CGImage]) -> Void,
+            onFinish: @escaping @MainActor ([SendableImage]) -> Void,
             onCancel: @escaping @MainActor () -> Void,
             onError: @escaping @MainActor (Error) -> Void
         ) {
@@ -45,11 +51,22 @@ struct DocumentScannerView: UIViewControllerRepresentable {
         func documentCameraViewController(
             _ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan
         ) {
-            var images: [CGImage] = []
+            var images: [SendableImage] = []
             for index in 0..<scan.pageCount {
-                if let cgImage = scan.imageOfPage(at: index).cgImage { images.append(cgImage) }
+                let upright = Self.normalized(scan.imageOfPage(at: index))
+                if let cgImage = upright.cgImage { images.append(SendableImage(image: cgImage)) }
             }
             onFinish(images)
+        }
+
+        /// `cgImage` ignoră `imageOrientation`: redesenăm imaginea ca să fie `.up`.
+        private static func normalized(_ image: UIImage) -> UIImage {
+            guard image.imageOrientation != .up else { return image }
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = image.scale
+            format.opaque = true
+            let renderer = UIGraphicsImageRenderer(size: image.size, format: format)
+            return renderer.image { _ in image.draw(at: .zero) }
         }
 
         func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) {
