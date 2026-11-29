@@ -88,7 +88,7 @@ private struct SpendingChartDescriptor: AXChartDescriptorRepresentable {
         let upper = max(rows.map(\.plotValue).max() ?? 1, 1)
         let currency = self.currency
         let yAxis = AXNumericDataAxisDescriptor(
-            title: String(localized: "Sumă"), range: 0...upper, gridlinesOccurAt: []
+            title: String(localized: "Sumă"), range: 0...upper, gridlinePositions: []
         ) { value in
             MoneyFormatter.format(Money(minorUnits: Int64(exactly: value.rounded()) ?? 0, currency: currency))
         }
