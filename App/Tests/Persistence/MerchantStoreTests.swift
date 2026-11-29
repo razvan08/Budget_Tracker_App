@@ -96,8 +96,9 @@ struct MerchantStoreTests {
         ctx.insert(budget); budget.merchant = source
         try ctx.save()
 
-        try store.merge(source, into: target)
+        let result: MerchantMergeResult = try store.merge(source, into: target)
 
+        #expect(result == MerchantMergeResult(movedTransactions: 1, droppedDuplicateBudgets: 0))
         #expect(tx.merchant?.id == target.id)
         #expect(tx.rawMerchant == "SURSA TEST 1")
         #expect(rule.merchant?.id == target.id)
@@ -132,10 +133,30 @@ struct MerchantStoreTests {
         defer { withExtendedLifetime(container) {} }
         let m = makeMerchant(ctx, "Unu Test")
         try ctx.save()
+        let other = makeMerchant(ctx, "Doi Test")
+        let tx = makeTransaction(ctx, merchant: m, raw: "UNU")
+        try ctx.save()
         #expect(throws: MerchantStoreError.cannotMergeIntoSelf) {
             try store.merge(m, into: m)
         }
+        #expect(tx.merchant?.id == m.id)
+        #expect(other.aliases.isEmpty)
         #expect(try ctx.fetch(FetchDescriptor<BudgetMerchant>()).count == 1)
+    }
+
+    @Test func deleteWithBudgetRemovesBudgetKeepsTransaction() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let m = makeMerchant(ctx, "Cu Buget Test")
+        let tx = makeTransaction(ctx, merchant: m, raw: "CU BUGET POS")
+        let budget = BudgetLimit(month: "2026-01", scope: .merchant, limitMinor: 5_000)
+        ctx.insert(budget); budget.merchant = m
+        try ctx.save()
+        #expect(store.deletionImpact(of: m).budgets == 1)
+        try store.delete(m)
+        #expect(tx.merchant == nil)
+        #expect(tx.rawMerchant == "CU BUGET POS")
+        #expect(try ctx.fetch(FetchDescriptor<BudgetLimit>()).isEmpty)
     }
 
     @Test func deleteKeepsTransactionsAndCascadesBudgets() throws {
@@ -155,5 +176,75 @@ struct MerchantStoreTests {
         #expect(try ctx.fetch(FetchDescriptor<BudgetTransaction>()).count == 1)
         #expect(try ctx.fetch(FetchDescriptor<BudgetLimit>()).isEmpty)
         #expect(try ctx.fetch(FetchDescriptor<BudgetMerchant>()).isEmpty)
+    }
+
+    @Test func deletionImpactCountsRelations() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let m = makeMerchant(ctx, "Impact Test")
+        _ = makeTransaction(ctx, merchant: m)
+        _ = makeTransaction(ctx, merchant: m)
+        let budget = BudgetLimit(scope: .merchant, limitMinor: 10_000)
+        ctx.insert(budget); budget.merchant = m
+        let rule = BudgetRecurringRule(expectedAmountMinor: 2_000)
+        ctx.insert(rule); rule.merchant = m
+        let price = BudgetPricePoint(unitPriceMinor: 300)
+        ctx.insert(price); price.merchant = m
+        try ctx.save()
+        let impact: MerchantDeletionImpact = store.deletionImpact(of: m)
+        #expect(impact == MerchantDeletionImpact(transactions: 2, budgets: 1, recurringRules: 1, pricePoints: 1))
+    }
+
+    @Test func mergeDropsDuplicateBudgetAndKeepsTargets() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let target = makeMerchant(ctx, "Țintă Test")
+        let source = makeMerchant(ctx, "Sursă Test")
+        _ = makeTransaction(ctx, merchant: source)
+        _ = makeTransaction(ctx, merchant: source)
+        let targetBudget = BudgetLimit(month: "2026-01", scope: .merchant, limitMinor: 10_000)
+        ctx.insert(targetBudget); targetBudget.merchant = target
+        let dupBudget = BudgetLimit(month: "2026-01", scope: .merchant, limitMinor: 99_000)
+        ctx.insert(dupBudget); dupBudget.merchant = source
+        let otherMonth = BudgetLimit(month: "2026-02", scope: .merchant, limitMinor: 20_000)
+        ctx.insert(otherMonth); otherMonth.merchant = source
+        try ctx.save()
+        let targetBudgetID = targetBudget.id
+
+        let result: MerchantMergeResult = try store.merge(source, into: target)
+
+        #expect(result == MerchantMergeResult(movedTransactions: 2, droppedDuplicateBudgets: 1))
+        let budgets = try ctx.fetch(FetchDescriptor<BudgetLimit>())
+        #expect(budgets.count == 2)
+        let kept = try #require(budgets.first { $0.id == targetBudgetID })
+        #expect(kept.limitMinor == 10_000)
+        #expect(otherMonth.merchant?.id == target.id)
+        #expect(target.budgets.count == 2)
+    }
+
+    @Test func updateRenameKeepsOldNameAsAlias() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let m = makeMerchant(ctx, "Vechi Test")
+        try ctx.save()
+        try store.update(m, name: "Nou Test", aliases: ["Alias Test", "vechi test"], defaultCategoryID: nil)
+        #expect(m.canonicalName == "Nou Test")
+        #expect(m.aliases.contains("Alias Test"))
+        #expect(m.aliases.filter { MerchantNormalizer.normalize($0) == MerchantNormalizer.normalize("Vechi Test") }.count == 1)
+        // Fără redenumire nu se adaugă nimic.
+        try store.update(m, name: "Nou Test", aliases: ["Alias Test"], defaultCategoryID: nil)
+        #expect(m.aliases == ["Alias Test"])
+    }
+
+    @Test func failedUpdateLeavesMerchantUnchanged() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let m = makeMerchant(ctx, "Unu Test", aliases: ["Alias Test"])
+        try ctx.save()
+        #expect(throws: MerchantStoreError.categoryNotFound) {
+            try store.update(m, name: "Redenumit Test", aliases: [], defaultCategoryID: UUID())
+        }
+        #expect(m.canonicalName == "Unu Test")
+        #expect(m.aliases == ["Alias Test"])
     }
 }

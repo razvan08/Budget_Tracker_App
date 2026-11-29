@@ -4,9 +4,10 @@ import SwiftData
 
 /// Ce se întâmplă la ștergerea unei categorii; UI-ul îl arată înainte de confirmare.
 struct CategoryDeletionImpact: Sendable, Equatable {
-    /// Tranzacțiile categoriei și ale copiilor ei (se mută pe țintă sau rămân fără categorie).
+    /// Doar tranzacțiile categoriei însăși (se mută pe țintă sau rămân fără categorie).
+    /// Tranzacțiile copiilor NU sunt afectate: copiii devin rădăcini și le păstrează.
     var transactions: Int
-    /// Copiii directi: devin categorii rădăcină, NU se șterg.
+    /// Copiii directi: devin categorii rădăcină, NU se șterg (își păstrează conținutul).
     var children: Int
     /// Reguli de categorisire care țintesc categoria: se șterg.
     var rules: Int
@@ -16,7 +17,7 @@ struct CategoryDeletionImpact: Sendable, Equatable {
 
 enum CategoryStoreError: Error, Equatable, Sendable {
     case parentNotFound
-    /// Ținta reasignării e categoria ștearsă sau un descendent al ei.
+    /// Ținta reasignării e chiar categoria ștearsă (copiii ei sunt valizi: devin rădăcini).
     case invalidReassignmentTarget
 }
 
@@ -78,10 +79,9 @@ struct CategoryStore {
     }
 
     func deletionImpact(of c: BudgetCategory) throws -> CategoryDeletionImpact {
-        let children = c.children
-        return CategoryDeletionImpact(
-            transactions: c.transactions.count + children.reduce(0) { $0 + $1.transactions.count },
-            children: children.count,
+        CategoryDeletionImpact(
+            transactions: c.transactions.count,
+            children: c.children.count,
             rules: c.rules.count,
             budgets: c.budgets.count)
     }
@@ -89,22 +89,16 @@ struct CategoryStore {
     @discardableResult
     func delete(_ c: BudgetCategory, reassignTo target: BudgetCategory?) throws -> CategoryDeletionImpact {
         do {
-            if let target {
-                var cursor: BudgetCategory? = target
-                while let node = cursor {
-                    if node === c { throw CategoryStoreError.invalidReassignmentTarget }
-                    cursor = node.parent
-                }
-            }
+            // Doar categoria însăși e țintă invalidă; copiii ei devin rădăcini după ștergere.
+            if let target, target === c { throw CategoryStoreError.invalidReassignmentTarget }
             let impact = try deletionImpact(of: c)
             // Copii luați înainte de orice mutare: relațiile inverse se modifică pe parcurs.
             let children = c.children
-            for owner in [c] + children {
-                for tx in owner.transactions { tx.category = target }
-                for split in owner.splits { split.category = target }
-                for item in owner.receiptItems { item.category = target }
-                for product in owner.products { product.category = target }
-            }
+            // Doar ce aparține direct categoriei șterse; copiii își păstrează conținutul.
+            for tx in c.transactions { tx.category = target }
+            for split in c.splits { split.category = target }
+            for item in c.receiptItems { item.category = target }
+            for product in c.products { product.category = target }
             for merchant in c.merchants { merchant.defaultCategory = target }
             for rule in c.rules { context.delete(rule) }
             // Copiii devin rădăcini, la sfârșitul listei de rădăcini (fără coliziuni de sortOrder).
@@ -126,10 +120,10 @@ struct CategoryStore {
     /// Reordonează `c` printre frații ei; `sortOrder` se rescrie 0…n. `toIndex` e limitat la interval.
     func move(_ c: BudgetCategory, toIndex: Int) throws {
         do {
-            var siblings = try siblings(of: c.parent?.id)
-            siblings.removeAll { $0 === c }
-            siblings.insert(c, at: min(max(toIndex, 0), siblings.count))
-            for (index, sibling) in siblings.enumerated() { sibling.sortOrder = index }
+            var ordered = try siblings(of: c.parent?.id)
+            ordered.removeAll { $0 === c }
+            ordered.insert(c, at: min(max(toIndex, 0), ordered.count))
+            for (index, sibling) in ordered.enumerated() { sibling.sortOrder = index }
             try context.save()
         } catch {
             context.rollback()

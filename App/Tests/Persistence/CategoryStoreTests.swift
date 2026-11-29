@@ -94,7 +94,13 @@ struct CategoryStoreTests {
         let split = BudgetTransactionSplit(amountMinor: 100)
         ctx.insert(split); split.category = doomed
         let item = BudgetReceiptItem(rawText: "produs test")
-        ctx.insert(item); item.category = kid
+        ctx.insert(item); item.category = doomed
+        let kidSplit = BudgetTransactionSplit(amountMinor: 200)
+        ctx.insert(kidSplit); kidSplit.category = kid
+        let kidProduct = BudgetProduct(canonicalName: "Produs Copil Test")
+        ctx.insert(kidProduct); kidProduct.category = kid
+        let kidMerchant = BudgetMerchant(canonicalName: "Magazin Copil Test")
+        ctx.insert(kidMerchant); kidMerchant.defaultCategory = kid
         let product = BudgetProduct(canonicalName: "Produs Test")
         ctx.insert(product); product.category = doomed
         let merchant = BudgetMerchant(canonicalName: "Magazin Test")
@@ -106,12 +112,16 @@ struct CategoryStoreTests {
         try ctx.save()
 
         let impact = try store.deletionImpact(of: doomed)
-        #expect(impact == CategoryDeletionImpact(transactions: 2, children: 1, rules: 1, budgets: 1))
+        #expect(impact == CategoryDeletionImpact(transactions: 1, children: 1, rules: 1, budgets: 1))
 
         let result = try store.delete(doomed, reassignTo: target)
         #expect(result == impact)
         #expect(txA.category?.id == target.id)
-        #expect(txB.category?.id == target.id)
+        // Copilul devine rădăcină și își păstrează tot ce are.
+        #expect(txB.category?.id == kid.id)
+        #expect(kidSplit.category?.id == kid.id)
+        #expect(kidProduct.category?.id == kid.id)
+        #expect(kidMerchant.defaultCategory?.id == kid.id)
         #expect(split.category?.id == target.id)
         #expect(item.category?.id == target.id)
         #expect(product.category?.id == target.id)
@@ -136,7 +146,7 @@ struct CategoryStoreTests {
         #expect(try ctx.fetch(FetchDescriptor<BudgetCategory>()).isEmpty)
     }
 
-    @Test func deleteRejectsSelfAndChildAsTarget() throws {
+    @Test func deleteRejectsSelfAsTargetAndRollsBack() throws {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
         let parent = try store.create(name: "Părinte Test", icon: "cart", colorHex: "#112233", parentID: nil)
@@ -146,11 +156,24 @@ struct CategoryStoreTests {
         #expect(throws: CategoryStoreError.invalidReassignmentTarget) {
             try store.delete(parent, reassignTo: parent)
         }
-        #expect(throws: CategoryStoreError.invalidReassignmentTarget) {
-            try store.delete(parent, reassignTo: kid)
-        }
         #expect(tx.category?.id == parent.id)
+        #expect(kid.parent?.id == parent.id)
         #expect(try ctx.fetch(FetchDescriptor<BudgetCategory>()).count == 2)
+    }
+
+    @Test func deleteAllowsChildAsTarget() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let parent = try store.create(name: "Părinte Test", icon: "cart", colorHex: "#112233", parentID: nil)
+        let kid = try store.create(name: "Copil Test", icon: "cart", colorHex: "#112233", parentID: parent.id)
+        let txParent = insertTransaction(ctx, in: parent)
+        let txKid = insertTransaction(ctx, in: kid)
+        try ctx.save()
+        try store.delete(parent, reassignTo: kid)
+        #expect(txParent.category?.id == kid.id)
+        #expect(txKid.category?.id == kid.id)
+        #expect(kid.parent == nil)
+        #expect(try ctx.fetch(FetchDescriptor<BudgetCategory>()).count == 1)
     }
 
     @Test func deletedSystemCategoryIsNotReseeded() throws {
