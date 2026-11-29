@@ -34,6 +34,7 @@ targets:
       - App/Shared
       - App/Persistence
       - App/Services
+      - App/DesignSystem
       - App/Resources
     dependencies:
       - package: BudgetCore
