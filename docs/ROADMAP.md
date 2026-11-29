@@ -30,7 +30,7 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] Inbox `pending` (#16), notificări locale cu acțiuni (#17), AICategorizer (Foundation Models + fallback) (#18)
 
 ## M4 — Dashboard și charturi · `in-progress`
-- [ ] Logică + persistență: rezumat lunar al bugetului total (`MonthlyBudgetCalculator`, `BudgetStore`)
+- [x] Logică + persistență: rezumat lunar al bugetului total (`MonthlyBudgetCalculator`, `BudgetStore`) (#20)
 - [ ] Dashboard: inel de buget, „safe to spend azi”, proiecția de final de lună, editor buget lunar
 - [ ] Drill-down categorie → comerciant → produs
 - [ ] Trend, comparație MoM, heatmap, ore/zile
