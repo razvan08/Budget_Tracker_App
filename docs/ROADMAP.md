@@ -20,9 +20,9 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] Backup criptat (export/import) + export CSV
 
 ## M2 — Design system + introducere manuală · `in-progress`
-- Tokens Liquid Glass + neon, GlassCard, MeshGradient animat, haptics
-- AddExpense (tastatură custom, sugestii), listă tranzacții (search, filtre), editare
-- Ecrane categorii și comercianți (CRUD, ierarhie)
+- [x] Tokens Liquid Glass + neon, GlassCard, MeshGradient animat, haptics (#9)
+- [ ] AddExpense (tastatură custom, sugestii), listă tranzacții (search, filtre), editare
+- [ ] Ecrane categorii și comercianți (CRUD, ierarhie)
 
 ## M3 — Auto-detect Apple Pay · `todo`
 - `LogTransactionIntent` + AppShortcutsProvider
