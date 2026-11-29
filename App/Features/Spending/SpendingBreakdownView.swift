@@ -1,4 +1,5 @@
 import BudgetCore
+import Observation
 import SwiftData
 import SwiftUI
 
@@ -143,9 +144,20 @@ struct SpendingRowView: View {
     }
 }
 
+/// Ce are nevoie selectorul de lună de la un model (SpendingModel, TrendsModel).
+@MainActor
+protocol MonthNavigating: AnyObject, Observable {
+    var period: MonthPeriod { get }
+    var monthTitle: String { get }
+    var canGoForward: Bool { get }
+    func shiftMonth(by delta: Int)
+}
+
+extension SpendingModel: MonthNavigating {}
+
 /// Selector de lună (înapoi/înainte, fără luni din viitor), lipit sus.
-struct SpendingMonthSelector: View {
-    var model: SpendingModel
+struct SpendingMonthSelector<Model: MonthNavigating>: View {
+    var model: Model
 
     var body: some View {
         HStack {
