@@ -31,7 +31,7 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 
 ## M4 — Dashboard și charturi · `in-progress`
 - [x] Logică + persistență: rezumat lunar al bugetului total (`MonthlyBudgetCalculator`, `BudgetStore`) (#20)
-- [ ] Dashboard: inel de buget, „safe to spend azi”, proiecția de final de lună, editor buget lunar
+- [x] Dashboard: inel de buget, „safe to spend azi”, proiecția de final de lună, editor buget lunar (#21)
 - [ ] Drill-down categorie → comerciant → produs
 - [ ] Trend, comparație MoM, heatmap, ore/zile
 
