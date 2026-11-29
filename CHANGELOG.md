@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.5.0 — M4: Dashboard și charturi
+Aplicația se deschide acum pe Acasă, unde vezi dintr-o privire cum stai cu bugetul.
+
+- **Tab „Acasă”**: primul tab și cel deschis implicit. Arată:
+  - inelul bugetului lunar, cu suma rămasă sau „Depășit cu X”;
+  - „Poți cheltui azi”;
+  - „Proiecție final de lună”, cu avertismentul „Vei depăși cu X” dacă ritmul actual duce peste buget;
+  - cheltuit luna asta și zilele rămase.
+- **Editor de buget** (butonul „Buget”): o limită pentru fiecare lună, sau „Doar pentru luna aceasta”. Ștergerea cere confirmare. Bugetele sunt doar în lei. Haptics la salvare și la depășire.
+- **„Pe categorii”** (card pe Acasă, cu top 3):
+  - donut cu cheltuielile pe categorii, cu selecție prin glisare;
+  - tap pe o categorie deschide subcategoriile, apoi comercianții. „Direct în X” arată doar tranzacțiile puse direct pe categoria-părinte;
+  - selector de lună.
+- **„Tendințe”** (card pe Acasă):
+  - trend pe 6 luni;
+  - comparație cu aceeași perioadă din luna trecută, cu top categorii care au crescut sau scăzut;
+  - calendar heatmap al lunii;
+  - grilă ore × zile ale săptămânii și bare pe zile.
+- **Plățile „De verificat” nu intră în cheltuieli** până nu le confirmi.
+- **Notificările Apple Pay** deschid în continuare tab-ul „Tranzacții”.
+
+Fără migrare de date față de v0.4.0. Nicio permisiune nouă.
+
 ## v0.4.0 — M3: Auto-detect Apple Pay
 Plățile făcute cu Apple Pay se pot înregistra singure, fără să deschizi aplicația.
 
