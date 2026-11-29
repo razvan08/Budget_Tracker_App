@@ -14,6 +14,8 @@ struct AddExpenseView: View {
     @State private var merchantName: String
     @State private var categoryID: UUID?
     @State private var categoryChosenManually: Bool
+    /// `true` când `categoryID` curent provine dintr-o sugestie (nu dintr-o alegere manuală).
+    @State private var categoryIsSuggested = false
     @State private var date: Date
     @State private var note: String
 
@@ -23,6 +25,8 @@ struct AddExpenseView: View {
     @State private var errorMessage: String?
     @State private var showDeleteConfirm = false
     @State private var saveTick = 0
+    /// Blochează apeluri repetate (dublu-tap) în fereastra dintre salvare/ștergere și închidere.
+    @State private var isFinishing = false
     @FocusState private var focus: Field?
 
     private enum Field: Hashable { case merchant, note }
@@ -30,6 +34,7 @@ struct AddExpenseView: View {
     init(editing: BudgetTransaction? = nil) {
         self.editing = editing
         if let tx = editing {
+            // Convenție: cheltuielile au `amountMinor` pozitiv; `abs` doar protejează datele vechi/atipice.
             let money = Money(minorUnits: abs(tx.amountMinor), currency: Currency(rawValue: tx.currency))
             _entry = State(initialValue: AmountEntry(money: money))
             _merchantName = State(initialValue: tx.merchant?.canonicalName ?? tx.rawMerchant ?? "")
@@ -79,6 +84,7 @@ struct AddExpenseView: View {
                 if editing != nil {
                     ToolbarItem(placement: .destructiveAction) {
                         Button("Șterge", role: .destructive) { showDeleteConfirm = true }
+                            .disabled(isFinishing)
                     }
                 }
             }
@@ -146,6 +152,7 @@ struct AddExpenseView: View {
             CategoryPickerRow(categories: categories, selectedID: categoryID) { id in
                 categoryID = id
                 categoryChosenManually = true
+                categoryIsSuggested = false
             }
         }
     }
@@ -175,7 +182,7 @@ struct AddExpenseView: View {
             }
             .buttonStyle(.glassProminent)
             .tint(Neon.cyan)
-            .disabled(entry.money == nil)
+            .disabled(entry.money == nil || isFinishing)
 
             if focus == nil {
                 AmountKeypad(entry: $entry)
@@ -207,18 +214,32 @@ struct AddExpenseView: View {
     private func applyCategorySuggestion(candidate: MerchantCandidate?) {
         guard !categoryChosenManually, let rules else { return }
         let name = merchantName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
+        guard !name.isEmpty else {
+            clearStaleSuggestion()
+            return
+        }
         let match = candidate ?? candidates.first {
             MerchantNormalizer.normalize($0.name) == MerchantNormalizer.normalize(name)
         }
         if let id = MerchantSuggester.suggestCategory(
             merchantName: name, candidate: match, rules: rules, amount: entry.money) {
             categoryID = id
+            categoryIsSuggested = true
+        } else {
+            clearStaleSuggestion()
         }
     }
 
+    /// Resetează categoria doar dacă venea dintr-o sugestie care nu mai e valabilă.
+    private func clearStaleSuggestion() {
+        guard categoryIsSuggested else { return }
+        categoryID = nil
+        categoryIsSuggested = false
+    }
+
     private func save() {
-        guard let money = entry.money else { return }
+        guard !isFinishing, let money = entry.money else { return }
+        isFinishing = true
         let draft = ManualExpenseDraft(
             amount: money, merchantName: merchantName, categoryID: categoryID, date: date, note: note)
         do {
@@ -229,16 +250,19 @@ struct AddExpenseView: View {
             }
             finish()
         } catch {
+            isFinishing = false
             errorMessage = String(localized: "Cheltuiala nu a putut fi salvată. Încearcă din nou.")
         }
     }
 
     private func deleteExpense() {
-        guard let editing else { return }
+        guard !isFinishing, let editing else { return }
+        isFinishing = true
         do {
             try store.delete(editing)
             finish()
         } catch {
+            isFinishing = false
             errorMessage = String(localized: "Cheltuiala nu a putut fi ștearsă. Încearcă din nou.")
         }
     }
