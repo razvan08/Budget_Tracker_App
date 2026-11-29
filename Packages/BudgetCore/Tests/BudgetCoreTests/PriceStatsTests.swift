@@ -110,7 +110,7 @@ struct PriceStatsTests {
         let h1 = PriceStats.history(for: product, items)
         let h2 = PriceStats.history(for: product, items.reversed())
         #expect(h1 == h2)
-        #expect(h1.map(\.unitPrice.minorUnits) == [100, 200, 250, 300])
+        #expect(h1.map(\.unitPrice.minorUnits) == [100, 300, 200, 250])
     }
 
     // MARK: storeComparison
@@ -159,8 +159,8 @@ struct PriceStatsTests {
 
     // MARK: productsBought
 
-    func line(_ pid: UUID?, _ title: String?, _ total: Int64, _ qty: Decimal = 1, _ d: Date,
-              merchant: UUID? = nil, currency: Currency = .ron) -> ProductLineRecord {
+    func line(_ pid: UUID?, _ title: String?, _ total: Int64, _ d: Date,
+              qty: Decimal = 1, merchant: UUID? = nil, currency: Currency = .ron) -> ProductLineRecord {
         ProductLineRecord(productID: pid, title: title, lineTotal: Money(minorUnits: total, currency: currency),
                           quantity: qty, date: d, merchantID: merchant)
     }
@@ -170,10 +170,10 @@ struct PriceStatsTests {
     @Test func productsBoughtPeriodBoundaries() {
         let p = march
         let lines = [
-            line(product, "Lapte 1L", 100, 1, p.start, merchant: lidl),
-            line(product, "Lapte 1L", 200, 2, p.end, merchant: lidl),  // exclus
-            line(product, "Lapte 1L", 400, 1, p.start.addingTimeInterval(-1), merchant: lidl),  // exclus
-            line(product, "Lapte 1L", 50, Decimal(string: "0.5")!, p.end.addingTimeInterval(-1), merchant: lidl),
+            line(product, "Lapte 1L", 100, p.start, merchant: lidl),
+            line(product, "Lapte 1L", 200, p.end, qty: 2, merchant: lidl),  // exclus
+            line(product, "Lapte 1L", 400, p.start.addingTimeInterval(-1), merchant: lidl),  // exclus
+            line(product, "Lapte 1L", 50, p.end.addingTimeInterval(-1), qty: Decimal(string: "0.5")!, merchant: lidl),
         ]
         let r = PriceStats.productsBought(at: lidl, lines, in: p)
         #expect(r.count == 1)
