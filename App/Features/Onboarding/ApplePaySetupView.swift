@@ -2,11 +2,14 @@ import AppIntents
 import BudgetCore
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 /// Ghid pas cu pas pentru automatizarea Apple Pay din Scurtături (acțiunea „Înregistrează plată”).
 struct ApplePaySetupView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @Query(ApplePayQuery.latest) private var latest: [BudgetTransaction]
+    @State private var notificationStatus: UNAuthorizationStatus = .notDetermined
 
     private static let steps: [LocalizedStringKey] = [
         "Deschide aplicația **Scurtături** → tab-ul **Automatizare** → **+** (sau „Automatizare nouă”).",
@@ -34,6 +37,7 @@ struct ApplePaySetupView: View {
                             .shortcutsLinkStyle(.automaticOutline)
                             .frame(maxWidth: .infinity, alignment: .center)
                         verificationCard
+                        notificationsCard
                         Text("Totul rămâne pe telefon. Aplicația nu se conectează la internet.")
                             .font(.footnote)
                             .foregroundStyle(.white.opacity(0.6))
@@ -46,6 +50,39 @@ struct ApplePaySetupView: View {
         }
         .navigationTitle("Automatizare Apple Pay")
         .navigationBarTitleDisplayMode(.inline)
+        .task(id: scenePhase) {
+            if scenePhase == .active { notificationStatus = await TransactionNotifier.authorizationStatus() }
+        }
+    }
+
+    private var notificationsCard: some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Text("Notificări").font(.headline).foregroundStyle(.white)
+                Text("Primești o confirmare după fiecare plată și poți alege categoria direct din notificare.")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .fixedSize(horizontal: false, vertical: true)
+                switch notificationStatus {
+                case .notDetermined:
+                    Button("Activează notificările") {
+                        Task {
+                            await TransactionNotifier.requestAuthorization()
+                            notificationStatus = await TransactionNotifier.authorizationStatus()
+                        }
+                    }
+                    .buttonStyle(.glassProminent)
+                case .denied:
+                    Text("Le poți activa din Configurări → Buget → Notificări")
+                        .font(.footnote).foregroundStyle(Neon.amber)
+                        .fixedSize(horizontal: false, vertical: true)
+                default:
+                    Label("Notificări active", systemImage: "checkmark.circle.fill")
+                        .font(.subheadline).foregroundStyle(Neon.lime)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private func stepCard(number: Int, text: LocalizedStringKey) -> some View {

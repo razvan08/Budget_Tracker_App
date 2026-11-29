@@ -550,6 +550,96 @@
           }
         }
       }
+    },
+    "→ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "→ %@"
+          }
+        }
+      }
+    },
+    "Plată nouă" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New payment"
+          }
+        }
+      }
+    },
+    "Plată de verificat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment to review"
+          }
+        }
+      }
+    },
+    "Schimbă categoria" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change category"
+          }
+        }
+      }
+    },
+    "Notificări" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications"
+          }
+        }
+      }
+    },
+    "Primești o confirmare după fiecare plată și poți alege categoria direct din notificare." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You get a confirmation after every payment and can pick the category right from the notification."
+          }
+        }
+      }
+    },
+    "Activează notificările" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable notifications"
+          }
+        }
+      }
+    },
+    "Notificări active" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications on"
+          }
+        }
+      }
+    },
+    "Le poți activa din Configurări → Buget → Notificări" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can enable them in Settings → Budget → Notifications"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

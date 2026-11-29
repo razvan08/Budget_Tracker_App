@@ -2,6 +2,7 @@ import AppIntents
 import BudgetCore
 import Foundation
 import SwiftData
+import WidgetKit
 
 /// Folosit de automatizarea Shortcuts „Transaction” (Apple Pay): variabilele `Amount`, `Merchant`, `Card`
 /// se leagă de parametri (ghid: `docs/SHORTCUTS_SETUP.md`). Nu aruncă niciodată spre utilizator.
@@ -25,18 +26,23 @@ struct LogTransactionIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let text = Self.run(amount: amount, merchant: merchant, card: card, now: Date())
-        // TODO(M3-inbox): notificare locală cu acțiuni, WidgetCenter.reloadAllTimelines() și verificare de buget.
+        let text = await Self.run(amount: amount, merchant: merchant, card: card, now: Date())
+        // TODO(M6-budget): verificare de buget (alertă la 80% și 100%).
         return .result(dialog: IntentDialog(stringLiteral: text))
     }
 
     /// Orice eroare (store, salvare) devine un mesaj prietenos.
     @MainActor
-    static func run(amount: String, merchant: String?, card: String?, now: Date) -> String {
+    static func run(amount: String, merchant: String?, card: String?, now: Date) async -> String {
         do {
             let container = try SharedModelContainer.container()
             let logger = TransactionLogger(context: ModelContext(container))
-            return message(for: try logger.log(amountText: amount, merchantText: merchant, card: card, now: now))
+            let result = try logger.log(amountText: amount, merchantText: merchant, card: card, now: now)
+            if let draft = TransactionNotificationContent.make(for: result) {
+                await TransactionNotifier.post(draft)  // best-effort, nu aruncă
+            }
+            WidgetCenter.shared.reloadAllTimelines()
+            return message(for: result)
         } catch {
             return String(localized: "Nu am putut salva plata. Deschide aplicația.")
         }
