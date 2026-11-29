@@ -1,0 +1,43 @@
+import BudgetCore
+import Foundation
+import SwiftData
+
+/// Export CSV al tranzacțiilor (format Excel românesc, vezi `BudgetCore.CSVExporter`).
+enum CSVExportService {
+    /// Rânduri sortate crescător după dată (apoi `createdAt`). `interval` (capete incluse) filtrează după `date`.
+    /// Categorie: dacă are părinte ⇒ categorie = părinte, subcategorie = ea; altfel categorie = ea.
+    /// Comerciant: numele canonic, altfel textul brut din notificare.
+    static func rows(from context: ModelContext, interval: DateInterval? = nil) throws -> [CSVTransactionRow] {
+        var descriptor = FetchDescriptor<BudgetTransaction>(
+            sortBy: [SortDescriptor(\BudgetTransaction.date), SortDescriptor(\BudgetTransaction.createdAt)])
+        if let interval {
+            let start = interval.start
+            let end = interval.end
+            descriptor.predicate = #Predicate<BudgetTransaction> { $0.date >= start && $0.date <= end }
+        }
+        return try context.fetch(descriptor).map { tx in
+            var category: String?
+            var subcategory: String?
+            if let own = tx.category {
+                if let parent = own.parent {
+                    category = parent.name
+                    subcategory = own.name
+                } else {
+                    category = own.name
+                }
+            }
+            return CSVTransactionRow(
+                date: tx.date,
+                amount: Money(minorUnits: tx.amountMinor, currency: Currency(rawValue: tx.currency)),
+                merchant: tx.merchant?.canonicalName ?? tx.rawMerchant,
+                category: category, subcategory: subcategory, note: tx.note,
+                source: tx.sourceRaw, status: tx.statusRaw,
+                tags: tx.tags.map { $0.name }.sorted())
+        }
+    }
+
+    static func export(context: ModelContext, interval: DateInterval? = nil,
+                       timeZone: TimeZone = .current) throws -> Data {
+        CSVExporter.export(try rows(from: context, interval: interval), timeZone: timeZone)
+    }
+}
