@@ -29,11 +29,11 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] Onboarding Shortcuts în app + `docs/SHORTCUTS_SETUP.md` (#15)
 - [x] Inbox `pending` (#16), notificări locale cu acțiuni (#17), AICategorizer (Foundation Models + fallback) (#18)
 
-## M4 — Dashboard și charturi · `in-progress`
+## M4 — Dashboard și charturi · `done`
 - [x] Logică + persistență: rezumat lunar al bugetului total (`MonthlyBudgetCalculator`, `BudgetStore`) (#20)
 - [x] Dashboard: inel de buget, „safe to spend azi”, proiecția de final de lună, editor buget lunar (#21)
 - [x] Drill-down categorie → subcategorie → comerciant (#22, #23); nivelul „produs” se mută în M5 (depinde de bonuri)
-- [ ] Trend, comparație MoM, heatmap, ore/zile
+- [x] Trend, comparație MoM, heatmap, ore/zile (#24, #25)
 
 ## M5 — Bonuri · `todo`
 - Scanare VisionKit, OCR Vision, ParsedReceipt (LLM) + ReceiptLineParser (fallback)

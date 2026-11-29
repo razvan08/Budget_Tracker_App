@@ -78,6 +78,7 @@ struct DashboardView: View {
                 }
                 statsCard(summary)
                 SpendingEntryCard(refresh: signature)
+                TrendsEntryCard()
             }
         }
     }

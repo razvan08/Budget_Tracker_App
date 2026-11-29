@@ -1080,6 +1080,166 @@
           }
         }
       }
+    },
+    "Aceeași perioadă luna trecută" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same period last month"
+          }
+        }
+      }
+    },
+    "Calendar cheltuieli" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spending calendar"
+          }
+        }
+      }
+    },
+    "Când adaugi cheltuieli, vei vedea aici tendințele." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you add expenses, your trends will appear here."
+          }
+        }
+      }
+    },
+    "Evoluție lunară" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly trend"
+          }
+        }
+      }
+    },
+    "Față de luna trecută" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compared with last month"
+          }
+        }
+      }
+    },
+    "Intervalul cu cele mai mari cheltuieli: %@, ora %lld, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highest-spending slot: %1$@, hour %2$lld, %3$@"
+          }
+        }
+      }
+    },
+    "Luna asta până azi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This month so far"
+          }
+        }
+      }
+    },
+    "Luna cu cele mai mari cheltuieli: %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highest-spending month: %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "Lună" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Month"
+          }
+        }
+      }
+    },
+    "Nicio cheltuială în această perioadă" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No spending in this period"
+          }
+        }
+      }
+    },
+    "Ore și zile" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hours and weekdays"
+          }
+        }
+      }
+    },
+    "Pe zile ale săptămânii" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By weekday"
+          }
+        }
+      }
+    },
+    "Tendințe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trends"
+          }
+        }
+      }
+    },
+    "Zi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day"
+          }
+        }
+      }
+    },
+    "Ziua cu cele mai mari cheltuieli: %lld, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highest-spending day: %1$lld, %2$@"
+          }
+        }
+      }
+    },
+    "Ziua săptămânii cu cele mai mari cheltuieli: %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Highest-spending weekday: %1$@, %2$@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
