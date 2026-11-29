@@ -24,7 +24,7 @@ struct StatsAggregatorTests {
     func rec(_ minor: Int64, _ d: Date, cat: Int? = nil, currency: Currency = .ron) -> SpendRecord {
         SpendRecord(
             amount: Money(minorUnits: minor, currency: currency), date: d,
-            categoryID: cat.map(uuid), merchantID: nil, merchantName: "LIDL DISCOUNT SRL 0123 BUCURESTI")
+            categoryID: cat.map(uuid), merchantID: nil, merchantName: "COMERCIANT TEST 0000 ORAS")
     }
 
     // MARK: monthlyTrend
