@@ -16,6 +16,15 @@
       "category": "utilities",
       "versions": [
         {
+          "version": "0.6.0",
+          "buildVersion": "42",
+          "date": "2026-11-29T21:45:57Z",
+          "localizedDescription": "Release M5 from Roadmap",
+          "downloadURL": "https://github.com/razvan08/Budget_Tracker_App/releases/download/v0.6.0/Budget.ipa",
+          "size": 1914591,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.5.0",
           "buildVersion": "32",
           "date": "2026-11-29T16:30:52Z",
