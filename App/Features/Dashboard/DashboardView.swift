@@ -18,6 +18,8 @@ struct DashboardView: View {
         var sum: Int64
         var confirmed: Int
         var dates: Int64
+        /// Recategorizarea schimbă defalcarea pe categorii (cardul „Pe categorii”).
+        var categories: Int
     }
 
     private var signature: Signature {
@@ -26,7 +28,16 @@ struct DashboardView: View {
             count: transactions.count,
             sum: confirmed.reduce(0) { $0 &+ $1.amountBaseMinor },
             confirmed: confirmed.count,
-            dates: transactions.reduce(0) { $0 &+ Int64($1.date.timeIntervalSince1970) })
+            dates: transactions.reduce(0) { $0 &+ Int64($1.date.timeIntervalSince1970) },
+            categories: Self.categoryHash(transactions))
+    }
+
+    private static func categoryHash(_ txs: [BudgetTransaction]) -> Int {
+        var hash = 0
+        for tx in txs {
+            hash = hash &+ (tx.category?.id.hashValue ?? 0)
+        }
+        return hash
     }
 
     var body: some View {
