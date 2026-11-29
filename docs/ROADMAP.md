@@ -32,12 +32,13 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 ## M4 — Dashboard și charturi · `in-progress`
 - [x] Logică + persistență: rezumat lunar al bugetului total (`MonthlyBudgetCalculator`, `BudgetStore`) (#20)
 - [x] Dashboard: inel de buget, „safe to spend azi”, proiecția de final de lună, editor buget lunar (#21)
-- [ ] Drill-down categorie → comerciant → produs
+- [x] Drill-down categorie → subcategorie → comerciant (#22, #23); nivelul „produs” se mută în M5 (depinde de bonuri)
 - [ ] Trend, comparație MoM, heatmap, ore/zile
 
 ## M5 — Bonuri · `todo`
 - Scanare VisionKit, OCR Vision, ParsedReceipt (LLM) + ReceiptLineParser (fallback)
 - Review, potrivire cu tranzacții, Product + PricePoint, istoric de prețuri, comparație între magazine
+- Drill-down comerciant → produs (preluat din M4)
 
 ## M6 — Extra · `todo`
 - Bugete + alerte 80/100%, RecurrenceDetector + calendar abonamente

@@ -50,6 +50,42 @@ struct SpendingStoreTests {
         #expect(records.map(\.amount.minorUnits) == [1, 8])
     }
 
+    @Test func rangeBoundariesAreStartInclusiveEndExclusiveAndExcludePending() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let start = date(2026, 2, 1, hour: 0)
+        let end = date(2026, 4, 1, hour: 0)
+        ctx.insert(BudgetTransaction(amountMinor: 1, date: start))
+        ctx.insert(BudgetTransaction(amountMinor: 2, date: end))
+        ctx.insert(BudgetTransaction(amountMinor: 4, date: start.addingTimeInterval(-1)))
+        ctx.insert(BudgetTransaction(amountMinor: 8, date: end.addingTimeInterval(-1)))
+        ctx.insert(BudgetTransaction(amountMinor: 16, date: date(2026, 3, 1), status: .pending))
+        try ctx.save()
+        let records = try store.records(from: start, to: end)
+        #expect(records.map(\.amount.minorUnits) == [1, 8])
+    }
+
+    @Test func lastThreeMonthsCoversJanuaryThroughMarch() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        ctx.insert(BudgetTransaction(amountMinor: 1, date: date(2025, 12, 31, hour: 23)))
+        ctx.insert(BudgetTransaction(amountMinor: 2, date: date(2026, 1, 1, hour: 0)))
+        ctx.insert(BudgetTransaction(amountMinor: 4, date: date(2026, 3, 31, hour: 23)))
+        ctx.insert(BudgetTransaction(amountMinor: 8, date: date(2026, 4, 1, hour: 0)))
+        try ctx.save()
+        let records = try store.records(lastMonths: 3, asOf: date(2026, 3, 15), calendar: Self.calendar)
+        #expect(records.map(\.amount.minorUnits) == [2, 4])
+    }
+
+    @Test func lastMonthsWithZeroCountReturnsEmpty() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        ctx.insert(BudgetTransaction(amountMinor: 1, date: date(2026, 3, 5)))
+        try ctx.save()
+        let records = try store.records(lastMonths: 0, asOf: date(2026, 3, 15), calendar: Self.calendar)
+        #expect(records.isEmpty)
+    }
+
     @Test func mapsCategoryMerchantAndName() throws {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
