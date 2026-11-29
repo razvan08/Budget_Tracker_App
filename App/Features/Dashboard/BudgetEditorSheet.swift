@@ -97,6 +97,11 @@ struct BudgetEditorSheet: View {
             errorMessage = Self.message(for: BudgetStoreError.invalidLimit)
             return
         }
+        // Niciodată un BudgetLimit cu month == "".
+        if onlyThisMonth, monthKey.isEmpty {
+            errorMessage = String(localized: "Nu am putut salva bugetul. Încearcă din nou.")
+            return
+        }
         perform {
             if onlyThisMonth {
                 try $0.setMonthTotal(limit, monthKey: monthKey)

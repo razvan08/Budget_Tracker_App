@@ -17,6 +17,7 @@ struct DashboardView: View {
         var count: Int
         var sum: Int64
         var confirmed: Int
+        var dates: Int64
     }
 
     private var signature: Signature {
@@ -24,7 +25,8 @@ struct DashboardView: View {
         return Signature(
             count: transactions.count,
             sum: confirmed.reduce(0) { $0 &+ $1.amountBaseMinor },
-            confirmed: confirmed.count)
+            confirmed: confirmed.count,
+            dates: transactions.reduce(0) { $0 &+ Int64($1.date.timeIntervalSince1970) })
     }
 
     var body: some View {
@@ -52,6 +54,7 @@ struct DashboardView: View {
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Buget", systemImage: "slider.horizontal.3") { showEditor = true }
+                        .disabled(model.summary == nil)
                 }
             }
         }
@@ -61,7 +64,7 @@ struct DashboardView: View {
             if phase == .active { model.reload(context: context) }
         }
         .haptic(.success, trigger: savedTick)
-        .sensoryFeedback(.warning, trigger: isOverBudget) { old, new in new && !old }
+        .haptic(.warning, trigger: isOverBudget) { old, new in old == false && new == true }
         .sheet(isPresented: $showEditor) {
             BudgetEditorSheet(
                 monthKey: model.summary?.monthKey ?? "",
@@ -74,8 +77,9 @@ struct DashboardView: View {
         }
     }
 
-    private var isOverBudget: Bool {
-        (model.summary?.remaining?.minorUnits ?? 0) < 0
+    /// `nil` până la prima încărcare, ca haptic-ul să nu se declanșeze la reload-ul inițial.
+    private var isOverBudget: Bool? {
+        model.summary.map { ($0.remaining?.minorUnits ?? 0) < 0 }
     }
 
     // MARK: - Carduri
