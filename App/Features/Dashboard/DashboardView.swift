@@ -30,24 +30,18 @@ struct DashboardView: View {
     }
 
     var body: some View {
+        withLifecycle(navigationContent)
+            .haptic(.success, trigger: savedTick)
+            .haptic(.warning, trigger: isOverBudget, condition: Self.becameOverBudget)
+            .sheet(isPresented: $showEditor) { editorSheet }
+    }
+
+    private var navigationContent: some View {
         NavigationStack {
             ZStack {
                 NeonBackground().ignoresSafeArea()
                 ScrollView {
-                    VStack(spacing: Spacing.l) {
-                        if let error = model.loadError {
-                            Text(error).foregroundStyle(Neon.red)
-                        }
-                        if let summary = model.summary {
-                            if summary.limit != nil {
-                                heroCard(summary)
-                            } else {
-                                emptyCard
-                            }
-                            statsCard(summary)
-                        }
-                    }
-                    .padding(Spacing.l)
+                    content.padding(Spacing.l)
                 }
             }
             .navigationTitle("Acasă")
@@ -58,23 +52,51 @@ struct DashboardView: View {
                 }
             }
         }
-        .onAppear { model.reload(context: context) }
-        .onChange(of: signature) { model.reload(context: context) }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.reload(context: context) }
-        }
-        .haptic(.success, trigger: savedTick)
-        .haptic(.warning, trigger: isOverBudget) { old, new in old == false && new == true }
-        .sheet(isPresented: $showEditor) {
-            BudgetEditorSheet(
-                monthKey: model.summary?.monthKey ?? "",
-                recurring: model.recurringLimit,
-                monthOverride: model.monthOverrideLimit
-            ) {
-                model.reload(context: context)
-                savedTick += 1
+    }
+
+    private var content: some View {
+        VStack(spacing: Spacing.l) {
+            if let error = model.loadError {
+                Text(error).foregroundStyle(Neon.red)
+            }
+            if let summary = model.summary {
+                if summary.limit != nil {
+                    heroCard(summary)
+                } else {
+                    emptyCard
+                }
+                statsCard(summary)
             }
         }
+    }
+
+    private func withLifecycle<V: View>(_ view: V) -> some View {
+        view
+            .onAppear { reload() }
+            .onChange(of: signature) { reload() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { reload() }
+            }
+    }
+
+    private var editorSheet: some View {
+        BudgetEditorSheet(
+            monthKey: model.summary?.monthKey ?? "",
+            recurring: model.recurringLimit,
+            monthOverride: model.monthOverrideLimit
+        ) {
+            reload()
+            savedTick += 1
+        }
+    }
+
+    private func reload() {
+        model.reload(context: context)
+    }
+
+    /// Haptic doar la trecerea din „în buget” în „depășit” (nu la prima încărcare, când `old == nil`).
+    private static func becameOverBudget(_ old: Bool?, _ new: Bool?) -> Bool {
+        old == false && new == true
     }
 
     /// `nil` până la prima încărcare, ca haptic-ul să nu se declanșeze la reload-ul inițial.
