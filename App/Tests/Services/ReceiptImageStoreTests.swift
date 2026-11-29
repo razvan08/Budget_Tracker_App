@@ -64,7 +64,8 @@ struct ReceiptImageStoreTests {
         let store = ReceiptImageStore(directory: dir)
 
         let name = try store.save(makeImage(width: 800, height: 600))
-        let size = try #require(pixelSize(of: try #require(store.url(for: name))))
+        let url = try #require(store.url(for: name))
+        let size = try #require(pixelSize(of: url))
         #expect(size.0 == 800)
         #expect(size.1 == 600)
     }
