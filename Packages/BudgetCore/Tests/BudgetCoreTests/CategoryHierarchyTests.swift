@@ -88,9 +88,18 @@ import Testing
         #expect(CategoryHierarchy.ordered([]).isEmpty)
     }
 
-    @Test func reassignmentTargetsExcludeDeletedAndChildren() {
+    @Test func reassignmentTargetsExcludeOnlyDeleted() {
         let targets = CategoryHierarchy.reassignmentTargets(deleting: Self.food.id, in: Self.all)
-        #expect(targets.map(\.id) == [Self.fun.id])
+        #expect(targets.map(\.id) == [Self.groceries.id, Self.fun.id])
+    }
+
+    @Test func reassignmentTargetsPromoteChildrenAsRoots() {
+        let late = CategoryNode(id: Self.id(4), name: "Zilnic", parentID: Self.food.id, sortOrder: 5)
+        let mid = CategoryNode(id: Self.id(5), name: "Altele", parentID: nil, sortOrder: 3)
+        let targets = CategoryHierarchy.reassignmentTargets(
+            deleting: Self.food.id, in: [Self.fun, late, Self.groceries, Self.food, mid])
+        #expect(targets.map(\.id) == [Self.groceries.id, Self.fun.id, mid.id, late.id])
+        #expect(targets.allSatisfy { $0.parentID == nil || $0.parentID != Self.food.id })
     }
 
     @Test func reassignmentTargetsForChildKeepsParent() {

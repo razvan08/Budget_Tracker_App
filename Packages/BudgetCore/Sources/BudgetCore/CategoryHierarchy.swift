@@ -77,9 +77,16 @@ public enum CategoryHierarchy {
         return result
     }
 
-    /// Categoriile în care se pot muta tranzacțiile la ștergere: toate, fără cea ștearsă și copiii ei.
+    /// Categoriile în care se pot muta tranzacțiile la ștergere: toate, fără cea ștearsă.
+    /// Copiii categoriei șterse rămân ținte valide (la ștergere devin rădăcini și își păstrează
+    /// tranzacțiile); ordinea simulează promovarea lor, deci apar ca rădăcini (depth 0).
     public static func reassignmentTargets(deleting id: UUID, in nodes: [CategoryNode]) -> [CategoryNode] {
-        ordered(nodes).map(\.node).filter { $0.id != id && $0.parentID != id }
+        let promoted = nodes.map { node -> CategoryNode in
+            var copy = node
+            if copy.parentID == id { copy.parentID = nil }
+            return copy
+        }
+        return ordered(promoted).map(\.node).filter { $0.id != id }
     }
 
     private static func areInIncreasingOrder(_ a: CategoryNode, _ b: CategoryNode) -> Bool {
