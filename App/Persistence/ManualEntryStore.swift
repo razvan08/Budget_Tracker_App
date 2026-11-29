@@ -58,6 +58,11 @@ struct ManualEntryStore {
             }
             tx.date = draft.date
             try apply(draft, to: tx)
+            // Editarea manuală a unei tranzacții „De verificat” = verificare. `note` (inclusiv textul
+            // brut al sumei necitibile) rămâne așa cum l-a lăsat draftul; nu se șterge automat.
+            if tx.status == .pending, tx.amountMinor > 0, tx.category != nil {
+                tx.status = .confirmed
+            }
             tx.updatedAt = Date()
             try context.save()
         } catch {
