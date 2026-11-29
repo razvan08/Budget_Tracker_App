@@ -561,6 +561,16 @@
         }
       }
     },
+    "Plată nouă" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New payment"
+          }
+        }
+      }
+    },
     "Plată de verificat" : {
       "localizations" : {
         "en" : {

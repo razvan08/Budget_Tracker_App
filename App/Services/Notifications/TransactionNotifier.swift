@@ -6,17 +6,21 @@ enum TransactionNotifier {
     static let confirmAction = "CONFIRM"
     static let changeCategoryAction = "CHANGE_CATEGORY"
 
+    /// Cu „Afișează previzualizări: Când e deblocat”, iOS arată doar placeholder-ul generic pe ecranul
+    /// blocat (suma și comerciantul apar după deblocare). „Confirmă” cere deblocarea telefonului.
     static func registerCategories() {
         let confirm = UNNotificationAction(
-            identifier: confirmAction, title: String(localized: "Confirmă"), options: [])
+            identifier: confirmAction, title: String(localized: "Confirmă"), options: [.authenticationRequired])
         let change = UNNotificationAction(
             identifier: changeCategoryAction, title: String(localized: "Schimbă categoria"), options: [.foreground])
         let logged = UNNotificationCategory(
             identifier: TransactionNotificationContent.loggedCategory,
-            actions: [change], intentIdentifiers: [], options: [])
+            actions: [change], intentIdentifiers: [],
+            hiddenPreviewsBodyPlaceholder: String(localized: "Plată nouă"), options: [])
         let pending = UNNotificationCategory(
             identifier: TransactionNotificationContent.pendingCategory,
-            actions: [confirm, change], intentIdentifiers: [], options: [])
+            actions: [confirm, change], intentIdentifiers: [],
+            hiddenPreviewsBodyPlaceholder: String(localized: "Plată de verificat"), options: [])
         UNUserNotificationCenter.current().setNotificationCategories([logged, pending])
     }
 
