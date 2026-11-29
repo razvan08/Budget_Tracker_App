@@ -5,15 +5,16 @@ import SwiftUI
 /// Lista tranzacțiilor: căutare, filtre, grupare pe zile, editare și ștergere.
 struct TransactionsView: View {
     @Environment(\.modelContext) private var context
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \BudgetTransaction.date, order: .reverse) private var transactions: [BudgetTransaction]
 
     @State private var filter = TransactionFilter()
     @State private var showFilters = false
     @State private var showAdd = false
     @State private var editing: BudgetTransaction?
-    @State private var deleteError: String?
     @State private var deleteFailed = false
+    @State private var pendingDelete: BudgetTransaction?
+    @State private var sections: [TransactionDaySection] = []
+    @State private var byID: [UUID: BudgetTransaction] = [:]
     @State private var deleteTick = 0
 
     private var calendar: Calendar {
@@ -23,10 +24,6 @@ struct TransactionsView: View {
     }
 
     var body: some View {
-        let byID = Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let rows = transactions.map(\.row).filter { filter.matches($0, now: Date(), calendar: calendar) }
-        let sections = TransactionGrouping.byDay(rows, calendar: calendar)
-
         NavigationStack {
             ZStack {
                 NeonBackground().ignoresSafeArea()
@@ -41,7 +38,7 @@ struct TransactionsView: View {
                         title: String(localized: "Niciun rezultat"),
                         message: String(localized: "Schimbă căutarea sau filtrele"))
                 } else {
-                    list(sections, byID: byID)
+                    list
                 }
             }
             .navigationTitle("Tranzacții")
@@ -71,13 +68,33 @@ struct TransactionsView: View {
             .alert("Nu am putut șterge tranzacția", isPresented: $deleteFailed) {
                 Button("Închide", role: .cancel) {}
             } message: {
-                Text(deleteError ?? "")
+                Text("Cheltuiala nu a putut fi ștearsă. Încearcă din nou.")
+            }
+            .confirmationDialog(
+                "Ștergi această cheltuială?",
+                isPresented: Binding(
+                    get: { pendingDelete != nil },
+                    set: { if !$0 { pendingDelete = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button("Șterge", role: .destructive) {
+                    if let tx = pendingDelete { delete(tx) }
+                    pendingDelete = nil
+                }
+                Button("Anulează", role: .cancel) { pendingDelete = nil }
+            }
+            .onAppear { recompute() }
+            .onChange(of: transactions.count) { recompute() }
+            .onChange(of: transactions.map(\.updatedAt)) { recompute() }
+            .task(id: filter) {
+                do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
+                recompute()
             }
             .haptic(.warning, trigger: deleteTick)
         }
     }
 
-    private func list(_ sections: [TransactionDaySection], byID: [UUID: BudgetTransaction]) -> some View {
+    private var list: some View {
         List {
             ForEach(sections, id: \.id) { section in
                 Section {
@@ -89,11 +106,12 @@ struct TransactionsView: View {
                                 .listRowSeparator(.hidden)
                                 .listRowInsets(EdgeInsets(
                                     top: Spacing.xs, leading: Spacing.l, bottom: Spacing.xs, trailing: Spacing.l))
-                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                    Button(role: .destructive) { delete(tx) } label: {
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button(role: .destructive) { pendingDelete = tx } label: {
                                         Label("Șterge", systemImage: "trash")
                                     }
                                 }
+                                .accessibilityAction(named: Text("Șterge")) { pendingDelete = tx }
                         }
                     }
                 } header: {
@@ -112,11 +130,26 @@ struct TransactionsView: View {
             Text(title).font(.subheadline.weight(.semibold))
             Spacer()
             Text(total).font(.subheadline.weight(.semibold)).monospacedDigit()
+            if section.hasMixedCurrencies {
+                Text("+ alte monede").font(.caption).foregroundStyle(.white.opacity(0.6))
+            }
         }
         .foregroundStyle(.white.opacity(0.85))
         .textCase(nil)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title), total \(total)")
+        .accessibilityLabel(
+            section.hasMixedCurrencies
+                ? "\(title), total \(total) și alte monede"
+                : "\(title), total \(total)")
+    }
+
+    /// Recalculează filtrarea și gruparea; o singură dată `Calendar`/`Date` per apel.
+    private func recompute() {
+        let cal = calendar
+        let now = Date()
+        byID = Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let rows = transactions.map(\.row).filter { filter.matches($0, now: now, calendar: cal) }
+        sections = TransactionGrouping.byDay(rows, calendar: cal)
     }
 
     private func dayTitle(_ day: Date) -> String {
@@ -131,7 +164,6 @@ struct TransactionsView: View {
             try ManualEntryStore(context: context).delete(tx)
             deleteTick += 1
         } catch {
-            deleteError = error.localizedDescription
             deleteFailed = true
         }
     }

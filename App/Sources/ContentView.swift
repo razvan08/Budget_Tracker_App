@@ -5,7 +5,7 @@ import WidgetKit
 /// M0: ecran de verificare a pipeline-ului (contor persistent + diagnostic App Group).
 /// Va fi înlocuit de Dashboard în M2/M4.
 struct ContentView: View {
-    @State private var probe = ProbeStore.loadRegisteringLaunch()
+    @Binding var probe: UpdateProbe
 
     var body: some View {
         ZStack {
@@ -82,5 +82,7 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView()
+    @Previewable @State var probe = UpdateProbe(
+        counter: 3, firstSeenBuild: "0.1 (1)", lastSeenBuild: "0.1 (1)", updateCount: 0, updatedAt: .now)
+    ContentView(probe: $probe)
 }

@@ -74,7 +74,7 @@ struct TransactionFilterSheet: View {
             .navigationTitle("Filtre")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
+                ToolbarItem(placement: .topBarLeading) {
                     Button("Resetează") { reset() }
                         .disabled(!filter.isActive)
                 }

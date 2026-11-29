@@ -42,7 +42,6 @@ struct TransactionRowView: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(name), \(row.categoryName ?? String(localized: "fără categorie")), \(amount), \(time)")
-        .accessibilityAddTraits(.isButton)
     }
 
     private func displayName(_ row: TransactionRow) -> String {
