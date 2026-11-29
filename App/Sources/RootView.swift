@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// Rădăcina aplicației: tab „Tranzacții” + ecranul de diagnostic M0.
@@ -6,6 +7,8 @@ struct RootView: View {
     @State private var probe = ProbeStore.loadRegisteringLaunch()
 
     @State private var router = AppRouter.shared
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TabView(selection: $router.selectedTab) {
@@ -18,6 +21,11 @@ struct RootView: View {
             Tab("Diagnostic", systemImage: "stethoscope", value: AppTab.diagnostic) {
                 ContentView(probe: $probe)
             }
+        }
+        // Sugestii de categorie on-device pentru „De verificat”; la deschidere și la revenirea în foreground.
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            await PendingAutoCategorizer.run(container: modelContext.container)
         }
     }
 }

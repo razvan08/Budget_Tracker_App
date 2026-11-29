@@ -24,10 +24,10 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] AddExpense (tastatură custom, sugestii), listă tranzacții (search, filtre), editare (#10, #11)
 - [x] Ecrane categorii și comercianți (CRUD, ierarhie) (#12)
 
-## M3 — Auto-detect Apple Pay · `in-progress`
+## M3 — Auto-detect Apple Pay · `done`
 - [x] `LogTransactionIntent` + AppShortcutsProvider (#14)
 - [x] Onboarding Shortcuts în app + `docs/SHORTCUTS_SETUP.md` (#15)
-- [ ] Inbox `pending`, notificări locale cu acțiuni, AICategorizer (Foundation Models + fallback)
+- [x] Inbox `pending` (#16), notificări locale cu acțiuni (#17), AICategorizer (Foundation Models + fallback) (#18)
 
 ## M4 — Dashboard și charturi · `todo`
 - Inel de buget, „safe to spend azi”, proiecția de final de lună
