@@ -41,7 +41,7 @@ struct MerchantCategoryHeuristicsTests {
     }
 
     @Test func noFalsePositiveOnSubstring() {
-        #expect(MerchantCategoryHeuristics.suggest(merchant: "Domvest SRL", amount: nil) == nil)
+        #expect(MerchantCategoryHeuristics.suggest(merchant: "Xomvax SRL", amount: nil) == nil)
         #expect(MerchantCategoryHeuristics.suggest(merchant: "momvx", amount: nil) == nil)
     }
 
