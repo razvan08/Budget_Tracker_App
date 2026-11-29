@@ -139,7 +139,7 @@ struct StatsAggregatorTests {
 
     // MARK: dailyTotals
 
-    @Test(arguments: [(2026, 2, 28), (2024, 2, 29), (2026, 3, 31), (2026, 4, 30)])
+    @Test(arguments: [(2026, 2, 28), (2024, 2, 29), (2026, 3, 31), (2026, 4, 30), (2026, 10, 31)])
     func dailyLength(_ ymd: (Int, Int, Int)) {
         let days = StatsAggregator.dailyTotals([], month: date(ymd.0, ymd.1, 10), calendar: Self.cal)
         #expect(days.count == ymd.2)
