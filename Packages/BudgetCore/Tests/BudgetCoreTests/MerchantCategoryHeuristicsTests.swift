@@ -20,7 +20,8 @@ struct MerchantCategoryHeuristicsTests {
     func brands(name: String, suffix: String) {
         let s = MerchantCategoryHeuristics.suggest(merchant: name, amount: nil)
         #expect(s?.categoryID == id(suffix))
-        #expect(s?.confidence == 0.9)
+        let ambiguous = ["dm drogerie markt", "BOLT", "Digi", "Orange Romania", "CFR Calatori"]
+        #expect(s?.confidence == (ambiguous.contains(name) ? 0.85 : 0.9))
         #expect(s?.source == .heuristic)
     }
 
@@ -32,6 +33,12 @@ struct MerchantCategoryHeuristicsTests {
         let s = MerchantCategoryHeuristics.suggest(merchant: name, amount: nil)
         #expect(s?.categoryID == id(suffix))
         #expect(s?.confidence == 0.6)
+    }
+
+    @Test func ambiguousVsClearBrandConfidence() {
+        #expect(MerchantCategoryHeuristics.suggest(merchant: "METRO")?.confidence == 0.85)
+        #expect(MerchantCategoryHeuristics.suggest(merchant: "LIDL")?.confidence == 0.9)
+        #expect(MerchantCategoryHeuristics.suggest(merchant: "BOLT FOOD")?.confidence == 0.9)
     }
 
     @Test func unknownAndEmpty() {

@@ -25,6 +25,8 @@ public struct CategorySuggestion: Sendable, Equatable {
 public enum MerchantCategoryHeuristics {
     /// Încredere pentru branduri cunoscute.
     public static let brandConfidence = 0.9
+    /// Încredere pentru branduri scurte/ambigue („dm”, „metro”, „bolt”, „orange” …).
+    public static let ambiguousBrandConfidence = 0.85
     /// Încredere pentru cuvinte generice („farmacia”, „hotel”).
     public static let genericConfidence = 0.6
 
@@ -48,13 +50,19 @@ public enum MerchantCategoryHeuristics {
         let tokens: [String]
         let category: UUID
         let isBrand: Bool
+        let confidence: Double
     }
 
+    private static let ambiguousBrands: Set<String> = [
+        "dm", "mol", "stb", "cfr", "metro", "bolt", "hbo", "digi", "orange", "profi", "penny",
+    ]
+
     private static func brands(_ category: UUID, _ names: [String]) -> [Rule] {
-        names.map { Rule(tokens: $0.split(separator: " ").map(String.init), category: category, isBrand: true) }
+        names.map { Rule(tokens: $0.split(separator: " ").map(String.init), category: category, isBrand: true,
+                 confidence: ambiguousBrands.contains($0) ? ambiguousBrandConfidence : brandConfidence) }
     }
     private static func generics(_ category: UUID, _ names: [String]) -> [Rule] {
-        names.map { Rule(tokens: $0.split(separator: " ").map(String.init), category: category, isBrand: false) }
+        names.map { Rule(tokens: $0.split(separator: " ").map(String.init), category: category, isBrand: false, confidence: genericConfidence) }
     }
 
     private static let rules: [Rule] = [
@@ -102,7 +110,7 @@ public enum MerchantCategoryHeuristics {
         guard let found = best else { return nil }
         return CategorySuggestion(
             categoryID: found.rule.category,
-            confidence: found.rule.isBrand ? brandConfidence : genericConfidence,
+            confidence: found.rule.confidence,
             source: .heuristic)
     }
 
