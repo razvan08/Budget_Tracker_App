@@ -40,12 +40,13 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] Logică: `ProductNormalizer` + potrivire bon ↔ tranzacție (`ReceiptMatcher`) (#28)
 - [x] Persistență: `ReceiptStore` (Receipt + ReceiptItem + Product/PricePoint, legare de tranzacție) (#29)
 - [x] Scanare: VisionKit + Vision OCR + `ParsedReceipt` (Foundation Models) cu fallback (permisiune cameră) (#30)
-- [ ] UI: review bon editabil, salvare
+- [x] UI: review bon editabil, salvare (#31)
 - [ ] Istoric de prețuri, comparație între magazine, drill-down comerciant → produs (preluat din M4)
 
 ## M6 — Extra · `todo`
 - Bugete + alerte 80/100%, RecurrenceDetector + calendar abonamente
 - Widgets + Live Activity, Face ID, backup automat săptămânal, insights on-device
+- Redenumire/unire produse (alias persistent pentru potrivire → schemă nouă + migrare, necesită aprobare)
 
 ## M7 — Polish · `todo`
 - Animații, accesibilitate, performanță (10k tranzacții), localizare EN
