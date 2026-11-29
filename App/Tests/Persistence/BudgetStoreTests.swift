@@ -47,9 +47,9 @@ struct BudgetStoreTests {
         addTx(ctx, minor: 10_000, on: date(2026, 3, 5))
         try ctx.save()
         let march = try store.monthlySummary(today: date(2026, 3, 10), calendar: Self.calendar)
-        #expect(march.limit.minorUnits == 500_000)
+        #expect(march.limit?.minorUnits == 500_000)
         let april = try store.monthlySummary(today: date(2026, 4, 10), calendar: Self.calendar)
-        #expect(april.limit.minorUnits == 300_000)
+        #expect(april.limit?.minorUnits == 300_000)
     }
 
     @Test func spendEntriesExcludePendingAndOtherMonths() throws {
