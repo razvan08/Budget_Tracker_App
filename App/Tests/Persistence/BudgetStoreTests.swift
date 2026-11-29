@@ -110,4 +110,23 @@ struct BudgetStoreTests {
         try ctx.save()
         #expect(try store.totalBudgetCandidates().isEmpty)
     }
+
+    @Test func nonBaseCurrencyBudgetIsRejected() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        #expect(throws: BudgetStoreError.unsupportedCurrency) {
+            try store.setRecurringTotal(Money(minorUnits: 100_000, currency: .eur))
+        }
+        #expect(try ctx.fetch(FetchDescriptor<BudgetLimit>()).isEmpty)
+    }
+
+    @Test func foreignCurrencyTransactionCountsAtBaseAmount() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let day = date(2026, 6, 10)
+        ctx.insert(BudgetTransaction(amountMinor: 1_000, currency: "EUR", amountBaseMinor: 5_000, date: day))
+        try ctx.save()
+        let entries = try store.spendEntries(in: MonthPeriod(containing: day, calendar: Self.calendar))
+        #expect(entries == [SpendEntry(amount: Money(minorUnits: 5_000, currency: .ron), date: day)])
+    }
 }

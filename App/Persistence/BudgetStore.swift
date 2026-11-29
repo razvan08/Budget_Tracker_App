@@ -5,12 +5,17 @@ import SwiftData
 enum BudgetStoreError: Error, Equatable {
     /// Limita unui buget trebuie să fie strict pozitivă.
     case invalidLimit
+    /// Până la suportul multi-monedă (M6) bugetele sunt doar în moneda de bază.
+    case unsupportedCurrency
 }
 
 /// Persistența bugetului total lunar. Nu schimbă schema; folosește doar `SchemaV1.Budget` (prin typealias).
 /// `month == nil` = buget recurent (în fiecare lună); `month == "yyyy-MM"` = override pentru acea lună.
 @MainActor
 struct BudgetStore {
+    /// Moneda de bază: `amountBaseMinor` e mereu în ea (TODO(M6): configurabilă).
+    static let baseCurrency: Currency = .ron
+
     let context: ModelContext
 
     init(context: ModelContext) {
@@ -38,7 +43,7 @@ struct BudgetStore {
             predicate: #Predicate { $0.statusRaw == confirmed && $0.date >= start && $0.date < end },
             sortBy: [SortDescriptor(\.date)])
         return try context.fetch(descriptor).map {
-            SpendEntry(amount: Money(minorUnits: $0.amountBaseMinor, currency: .ron), date: $0.date)
+            SpendEntry(amount: Money(minorUnits: $0.amountBaseMinor, currency: Self.baseCurrency), date: $0.date)
         }
     }
 
@@ -46,7 +51,8 @@ struct BudgetStore {
         let period = MonthPeriod(containing: today, calendar: calendar)
         let budget = BudgetResolver.effective(try totalBudgetCandidates(), monthKey: period.key)
         return MonthlyBudgetCalculator.summarize(
-            entries: try spendEntries(in: period), budget: budget, today: today, calendar: calendar)
+            entries: try spendEntries(in: period), budget: budget, today: today, calendar: calendar,
+            currency: Self.baseCurrency)
     }
 
     // MARK: - Scriere
@@ -78,6 +84,7 @@ struct BudgetStore {
 
     private func upsertTotal(_ limit: Money, month: String?) throws {
         guard limit.minorUnits > 0 else { throw BudgetStoreError.invalidLimit }
+        guard limit.currency == Self.baseCurrency else { throw BudgetStoreError.unsupportedCurrency }
         do {
             if let existing = try totalBudgets().first(where: { $0.month == month }) {
                 existing.limitMinor = limit.minorUnits
