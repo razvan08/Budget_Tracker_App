@@ -11,11 +11,6 @@ struct ProductListItem: Sendable, Hashable, Identifiable {
     var lastDate: Date?
 }
 
-enum ProductStoreError: Error, Equatable {
-    case emptyName
-    case productNotFound
-}
-
 /// Sursa de date pentru istoricul de prețuri și drill-down-ul comerciant → produs.
 /// Nu schimbă schema; folosește doar modelele `SchemaV1` (prin typealias-uri).
 @MainActor
@@ -136,28 +131,7 @@ struct ProductStore {
             merchantID: receipt.transaction?.merchant?.id)
     }
 
-    // MARK: - Scriere
-
-    /// Redenumește produsul. Numele se curăță (trim); gol → `emptyName`; variantă goală → `nil`.
-    /// La eroare se face `rollback()`, care aruncă TOATE modificările nesalvate din context.
-    func rename(productID: UUID, canonicalName: String, variant: String?) throws {
-        let name = canonicalName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { throw ProductStoreError.emptyName }
-        var cleanVariant: String?
-        if let variant {
-            let trimmed = variant.trimmingCharacters(in: .whitespacesAndNewlines)
-            cleanVariant = trimmed.isEmpty ? nil : trimmed
-        }
-        do {
-            var descriptor = FetchDescriptor<BudgetProduct>(predicate: #Predicate { $0.id == productID })
-            descriptor.fetchLimit = 1
-            guard let product = try context.fetch(descriptor).first else { throw ProductStoreError.productNotFound }
-            product.canonicalName = name
-            product.variant = cleanVariant
-            try context.save()
-        } catch {
-            context.rollback()
-            throw error
-        }
-    }
+    // Redenumirea produselor e amânată: ReceiptStore potrivește produsele după cheia recalculată
+    // din canonicalName + variant, deci un rename ar crea duplicate la bonurile viitoare.
+    // Necesită un alias persistent (schemă nouă) — vezi ROADMAP.
 }

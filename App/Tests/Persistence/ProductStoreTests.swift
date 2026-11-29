@@ -132,34 +132,4 @@ struct ProductStoreTests {
         #expect(unmatched.title == nil)
         #expect(unmatched.productID == nil)
     }
-
-    @Test func renameTrimsAndPersists() throws {
-        let (container, ctx, store) = try makeStack()
-        defer { withExtendedLifetime(container) {} }
-        let product = addProduct(ctx, name: "Lapte", variant: "1L")
-        try ctx.save()
-
-        try store.rename(productID: product.id, canonicalName: "  Lapte Zuzu ", variant: "  1.5%  ")
-        #expect(product.canonicalName == "Lapte Zuzu")
-        #expect(product.variant == "1.5%")
-        try store.rename(productID: product.id, canonicalName: "Lapte", variant: "   ")
-        #expect(product.variant == nil)
-        let title = try #require(store.products().first?.title)
-        #expect(title == "Lapte")
-    }
-
-    @Test func renameRejectsEmptyNameAndUnknownProduct() throws {
-        let (container, ctx, store) = try makeStack()
-        defer { withExtendedLifetime(container) {} }
-        let product = addProduct(ctx, name: "Lapte")
-        try ctx.save()
-
-        #expect(throws: ProductStoreError.emptyName) {
-            try store.rename(productID: product.id, canonicalName: "   ", variant: nil)
-        }
-        #expect(product.canonicalName == "Lapte")
-        #expect(throws: ProductStoreError.productNotFound) {
-            try store.rename(productID: UUID(), canonicalName: "X", variant: nil)
-        }
-    }
 }

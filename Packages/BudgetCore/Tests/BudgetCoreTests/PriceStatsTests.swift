@@ -6,8 +6,8 @@ import Testing
 struct PriceStatsTests {
     let product = UUID(uuidString: "00000000-0000-0000-0000-0000000000A1")!
     let other = UUID(uuidString: "00000000-0000-0000-0000-0000000000A2")!
-    let lidl = UUID(uuidString: "00000000-0000-0000-0000-00000000B001")!
-    let kaufland = UUID(uuidString: "00000000-0000-0000-0000-00000000B002")!
+    let merchA = UUID(uuidString: "00000000-0000-0000-0000-00000000B001")!
+    let merchB = UUID(uuidString: "00000000-0000-0000-0000-00000000B002")!
 
     var calendar: Calendar {
         var c = Calendar(identifier: .gregorian)
@@ -86,12 +86,12 @@ struct PriceStatsTests {
     }
 
     @Test func summaryTieSameDateUsesMerchantID() throws {
-        let a = obs(300, 4, merchant: lidl, name: "LIDL")
-        let b = obs(350, 4, merchant: kaufland, name: "KAUFLAND")
+        let a = obs(300, 4, merchant: merchA, name: "MAGAZIN ALFA")
+        let b = obs(350, 4, merchant: merchB, name: "MAGAZIN BETA")
         let s1 = try #require(PriceStats.summary(for: product, [a, b, obs(200, 1)]))
         let s2 = try #require(PriceStats.summary(for: product, [b, obs(200, 1), a]))
         #expect(s1 == s2)
-        #expect(s1.last.merchantID == kaufland)  // uuid mai mare câștigă ultimul loc
+        #expect(s1.last.merchantID == merchB)  // uuid mai mare câștigă ultimul loc
         #expect(s1.changeFromPrevious?.minorUnits == 50)  // 350 - 300
     }
 
@@ -104,8 +104,8 @@ struct PriceStatsTests {
 
     @Test func historyIsDeterministic() {
         let items = [
-            obs(300, 3, merchant: lidl), obs(100, 1), obs(200, 3, merchant: kaufland),
-            obs(250, 3, merchant: kaufland), obs(999, 2, product: other),
+            obs(300, 3, merchant: merchA), obs(100, 1), obs(200, 3, merchant: merchB),
+            obs(250, 3, merchant: merchB), obs(999, 2, product: other),
         ]
         let h1 = PriceStats.history(for: product, items)
         let h2 = PriceStats.history(for: product, items.reversed())
@@ -117,32 +117,32 @@ struct PriceStatsTests {
 
     @Test func storeComparisonCheapestAndLatestName() {
         let items = [
-            obs(500, 1, merchant: lidl, name: "LIDL"),
-            obs(450, 5, merchant: lidl, name: "LIDL DISCOUNT SRL 0123 BUCURESTI"),
-            obs(480, 2, merchant: kaufland, name: "KAUFLAND 2341"),
-            obs(470, 6, merchant: lidl, name: nil),
+            obs(500, 1, merchant: merchA, name: "MAGAZIN ALFA"),
+            obs(450, 5, merchant: merchA, name: "MAGAZIN ALFA SRL 0123 TEST"),
+            obs(480, 2, merchant: merchB, name: "MAGAZIN BETA 2341"),
+            obs(470, 6, merchant: merchA, name: nil),
         ]
         let r = PriceStats.storeComparison(for: product, items)
         #expect(r.count == 2)
-        #expect(r[0].merchantID == lidl)
+        #expect(r[0].merchantID == merchA)
         #expect(r[0].lastPrice.minorUnits == 470)
-        #expect(r[0].merchantName == "LIDL DISCOUNT SRL 0123 BUCURESTI")
+        #expect(r[0].merchantName == "MAGAZIN ALFA SRL 0123 TEST")
         #expect(r[0].averagePrice.minorUnits == 473)  // 1420 / 3 = 473,33
         #expect(r[0].count == 3)
         #expect(r[0].isCheapest)
-        #expect(r[1].merchantID == kaufland && !r[1].isCheapest)
-        #expect(r[0].id == lidl.uuidString)
+        #expect(r[1].merchantID == merchB && !r[1].isCheapest)
+        #expect(r[0].id == merchA.uuidString)
     }
 
     @Test func storeComparisonTieAllCheapest() {
         let items = [
-            obs(300, 1, merchant: kaufland, name: "KAUFLAND"),
-            obs(300, 2, merchant: lidl, name: "LIDL"),
+            obs(300, 1, merchant: merchB, name: "MAGAZIN BETA"),
+            obs(300, 2, merchant: merchA, name: "MAGAZIN ALFA"),
             obs(400, 3, merchant: nil),
         ]
         let r = PriceStats.storeComparison(for: product, items)
         #expect(r.map(\.isCheapest) == [true, true, false])
-        #expect(r.map(\.merchantName) == ["KAUFLAND", "LIDL", nil])
+        #expect(r.map(\.merchantName) == ["MAGAZIN ALFA", "MAGAZIN BETA", nil])
     }
 
     @Test func storeComparisonUnknownMerchant() {
@@ -170,12 +170,12 @@ struct PriceStatsTests {
     @Test func productsBoughtPeriodBoundaries() {
         let p = march
         let lines = [
-            line(product, "Lapte 1L", 100, p.start, merchant: lidl),
-            line(product, "Lapte 1L", 200, p.end, qty: 2, merchant: lidl),  // exclus
-            line(product, "Lapte 1L", 400, p.start.addingTimeInterval(-1), merchant: lidl),  // exclus
-            line(product, "Lapte 1L", 50, p.end.addingTimeInterval(-1), qty: Decimal(string: "0.5")!, merchant: lidl),
+            line(product, "Lapte 1L", 100, p.start, merchant: merchA),
+            line(product, "Lapte 1L", 200, p.end, qty: 2, merchant: merchA),  // exclus
+            line(product, "Lapte 1L", 400, p.start.addingTimeInterval(-1), merchant: merchA),  // exclus
+            line(product, "Lapte 1L", 50, p.end.addingTimeInterval(-1), qty: Decimal(string: "0.5")!, merchant: merchA),
         ]
-        let r = PriceStats.productsBought(at: lidl, lines, in: p)
+        let r = PriceStats.productsBought(at: merchA, lines, in: p)
         #expect(r.count == 1)
         #expect(r[0].total.minorUnits == 150)
         #expect(r[0].quantity == Decimal(string: "1.5"))
@@ -184,25 +184,25 @@ struct PriceStatsTests {
 
     @Test func productsBoughtFiltersMerchantAndNilMerchant() {
         let lines = [
-            line(product, "Pâine", 300, day(2), merchant: lidl),
+            line(product, "Pâine", 300, day(2), merchant: merchA),
             line(product, "Pâine", 700, day(3), merchant: nil),
-            line(other, "Ouă", 900, day(3), merchant: kaufland),
+            line(other, "Ouă", 900, day(3), merchant: merchB),
         ]
         let none = PriceStats.productsBought(at: nil, lines, in: march)
         #expect(none.map(\.total.minorUnits) == [700])
-        let atLidl = PriceStats.productsBought(at: lidl, lines, in: march)
-        #expect(atLidl.map(\.total.minorUnits) == [300])
+        let atAlfa = PriceStats.productsBought(at: merchA, lines, in: march)
+        #expect(atAlfa.map(\.total.minorUnits) == [300])
     }
 
     @Test func productsBoughtLinesWithoutProductAndOrdering() {
         let lines = [
-            line(nil, "Reducere", 500, day(1), merchant: lidl),
-            line(nil, nil, 100, day(2), merchant: lidl),
-            line(product, "Zahăr", 500, day(3), merchant: lidl),
-            line(other, "Apă", 900, day(4), merchant: lidl),
-            line(other, "Apă", -100, day(5), merchant: lidl),
+            line(nil, "Reducere", 500, day(1), merchant: merchA),
+            line(nil, nil, 100, day(2), merchant: merchA),
+            line(product, "Zahăr", 500, day(3), merchant: merchA),
+            line(other, "Apă", 900, day(4), merchant: merchA),
+            line(other, "Apă", -100, day(5), merchant: merchA),
         ]
-        let r = PriceStats.productsBought(at: lidl, lines, in: march)
+        let r = PriceStats.productsBought(at: merchA, lines, in: march)
         #expect(r[0].productID == other && r[0].total.minorUnits == 800)
         // 600 (fără produs) > 500 (Zahăr)
         #expect(r[1].productID == nil && r[1].total.minorUnits == 600 && r[1].title == "Reducere")
