@@ -10,6 +10,9 @@ struct RootView: View {
             Tab("Tranzacții", systemImage: "list.bullet.rectangle") {
                 TransactionsView()
             }
+            Tab("Gestionare", systemImage: "square.grid.2x2") {
+                ManageView()
+            }
             Tab("Diagnostic", systemImage: "stethoscope") {
                 ContentView(probe: $probe)
             }
