@@ -15,6 +15,7 @@ struct TransactionLogger {
     let context: ModelContext
 
     /// Fereastra de deduplicare (secunde), aceeași cu `Deduplicator()`.
+    private static let maxCardLabelLength = 40
     private static let dedupWindow: TimeInterval = 600
 
     func log(amountText: String, merchantText: String?, card: String?, now: Date) throws -> TransactionLogResult {
@@ -43,7 +44,7 @@ struct TransactionLogger {
                 status: payment.status == .confirmed ? .confirmed : .pending,
                 note: amount == nil && !payment.rawAmountText.isEmpty ? payment.rawAmountText : nil,
                 rawMerchant: payment.rawMerchant,
-                cardLabel: payment.cardLabel)
+                cardLabel: payment.cardLabel.map { String($0.prefix(Self.maxCardLabelLength)) })
             context.insert(tx)
 
             if let name = payment.merchantName, let key = payment.merchantKey {

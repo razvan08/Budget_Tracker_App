@@ -120,36 +120,6 @@
           }
         }
       }
-    },
-    "Adaugă cheltuială" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add expense"
-          }
-        }
-      }
-    },
-    "Adaugă cheltuială în ${applicationName}" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add an expense in ${applicationName}"
-          }
-        }
-      }
-    },
-    "Înregistrează o plată în ${applicationName}" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Log a payment in ${applicationName}"
-          }
-        }
-      }
     }
   },
   "version" : "1.0"

@@ -109,6 +109,13 @@ struct TransactionLoggerTests {
         #expect(try transactions(ctx).first?.cardLabel == "Mastercard 9876")
     }
 
+    @Test func cardLabelIsLimitedTo40Characters() throws {
+        let (container, ctx, logger) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        _ = try logger.log(amountText: "10 RON", merchantText: "Kaufland", card: String(repeating: "A", count: 100), now: now)
+        #expect(try transactions(ctx).first?.cardLabel?.count == 40)
+    }
+
     @Test func emptyMerchantIsPendingWithoutMerchant() throws {
         let (container, ctx, logger) = try makeStack()
         defer { withExtendedLifetime(container) {} }

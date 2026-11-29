@@ -1,6 +1,7 @@
 import AppIntents
 import BudgetCore
 import Foundation
+import SwiftData
 
 /// Folosit de automatizarea Shortcuts „Transaction” (Apple Pay): variabilele `Amount`, `Merchant`, `Card`
 /// se leagă de parametri (ghid: `docs/SHORTCUTS_SETUP.md`). Nu aruncă niciodată spre utilizator.
@@ -34,7 +35,7 @@ struct LogTransactionIntent: AppIntent {
     static func run(amount: String, merchant: String?, card: String?, now: Date) -> String {
         do {
             let container = try SharedModelContainer.container()
-            let logger = TransactionLogger(context: container.mainContext)
+            let logger = TransactionLogger(context: ModelContext(container))
             return message(for: try logger.log(amountText: amount, merchantText: merchant, card: card, now: now))
         } catch {
             return String(localized: "Nu am putut salva plata. Deschide aplicația.")
