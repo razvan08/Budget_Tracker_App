@@ -140,7 +140,7 @@ struct CategoryBudgetsTests {
         let at80 = statuses(b, [record(8_500, date(2026, 3, 2), transport)])
         let p1 = plan(at80)
         #expect(p1.alerts.map(\.threshold) == [80])
-        #expect(p1.alerts[0].key == "\(uuid(1).uuidString)|2026-03|80")
+        #expect(p1.alerts[0].key == "\(transport.uuidString)|2026-03|80")
         #expect(p1.alerts[0].categoryID == transport)
         #expect(p1.alsoMarkSent.isEmpty)
 
@@ -158,7 +158,7 @@ struct CategoryBudgetsTests {
         let at100 = statuses([budget(1, transport)], [record(10_000, date(2026, 3, 2), transport)])
         let p = plan(at100)
         #expect(p.alerts.map(\.threshold) == [100])
-        #expect(p.alsoMarkSent == ["\(uuid(1).uuidString)|2026-03|80"])
+        #expect(p.alsoMarkSent == ["\(transport.uuidString)|2026-03|80"])
     }
 
     @Test func newMonthResetsKeys() {
@@ -193,6 +193,30 @@ struct CategoryBudgetsTests {
         let s = statuses([budget(1, food, nil, 10_000, thresholds: [50, 90])], [record(9_500, date(2026, 3, 2), food)])
         let p = plan(s)
         #expect(p.alerts.map(\.threshold) == [90])
-        #expect(p.alsoMarkSent == ["\(uuid(1).uuidString)|2026-03|50"])
+        #expect(p.alsoMarkSent == ["\(food.uuidString)|2026-03|50"])
+    }
+
+    @Test func monthOverrideDoesNotResendAlert() {
+        let recurring = budget(1, transport, nil, 10_000)
+        let r = [record(8_500, date(2026, 3, 2), transport)]
+        let sent = Set(plan(statuses([recurring], r)).alerts.map(\.key))
+        #expect(sent.count == 1)
+        let override = budget(2, transport, "2026-03", 10_000)
+        let p = plan(statuses([recurring, override], r), sent: sent)
+        #expect(p.alerts.isEmpty)
+        #expect(p.alsoMarkSent.isEmpty)
+    }
+
+    @Test func totalWithoutLimitNoAlertAndTotalKeyPrefix() {
+        let entries = [SpendEntry(amount: ron(9_000), date: date(2026, 3, 2))]
+        let noLimit = MonthlyBudgetCalculator.summarize(entries: entries, budget: nil, today: date(2026, 3, 15), calendar: cal)
+        #expect(plan([], total: noLimit, totalID: uuid(50)).alerts.isEmpty)
+        let withLimit = MonthlyBudgetCalculator.summarize(
+            entries: entries, budget: BudgetLimitCandidate(id: uuid(50), month: nil, limit: ron(10_000)),
+            today: date(2026, 3, 15), calendar: cal)
+        let alerts = plan([], total: withLimit, totalID: uuid(50)).alerts
+        #expect(alerts.count == 1)
+        #expect(alerts[0].key == "total|2026-03|80")
+        #expect(alerts[0].key.hasPrefix("total|"))
     }
 }

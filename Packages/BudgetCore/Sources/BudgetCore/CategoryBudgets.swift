@@ -58,7 +58,9 @@ public struct BudgetAlert: Sendable, Hashable {
     public var categoryID: UUID?
     public var monthKey: String
     public var threshold: Int
-    /// "\(budgetID.uuidString)|\(monthKey)|\(threshold)" — cheie de deduplicare.
+    /// Cheie de deduplicare: `"<categoryID.uuidString | total>|<monthKey>|<threshold>"`.
+    /// Nu conține `budgetID` (un override de lună sau un buget recreat are alt id, dar nu trebuie să retrimită alerta),
+    /// nici sume, nici nume. Un prag deja trimis nu se rearmează în aceeași lună, chiar dacă limita crește.
     public var key: String
 
     public init(budgetID: UUID, categoryID: UUID?, monthKey: String, threshold: Int) {
@@ -66,11 +68,11 @@ public struct BudgetAlert: Sendable, Hashable {
         self.categoryID = categoryID
         self.monthKey = monthKey
         self.threshold = threshold
-        self.key = BudgetAlert.makeKey(budgetID: budgetID, monthKey: monthKey, threshold: threshold)
+        self.key = BudgetAlert.makeKey(categoryID: categoryID, monthKey: monthKey, threshold: threshold)
     }
 
-    static func makeKey(budgetID: UUID, monthKey: String, threshold: Int) -> String {
-        "\(budgetID.uuidString)|\(monthKey)|\(threshold)"
+    static func makeKey(categoryID: UUID?, monthKey: String, threshold: Int) -> String {
+        "\(categoryID?.uuidString ?? "total")|\(monthKey)|\(threshold)"
     }
 }
 
@@ -152,12 +154,12 @@ public enum BudgetAlertPlanner {
 
         func consider(budgetID: UUID, categoryID: UUID?, monthKey: String, crossed: [Int]) {
             let fresh = Set(crossed).filter {
-                !alreadySent.contains(BudgetAlert.makeKey(budgetID: budgetID, monthKey: monthKey, threshold: $0))
+                !alreadySent.contains(BudgetAlert.makeKey(categoryID: categoryID, monthKey: monthKey, threshold: $0))
             }
             guard let top = fresh.max() else { return }
             alerts.append(BudgetAlert(budgetID: budgetID, categoryID: categoryID, monthKey: monthKey, threshold: top))
             for lower in fresh where lower != top {
-                implicit.insert(BudgetAlert.makeKey(budgetID: budgetID, monthKey: monthKey, threshold: lower))
+                implicit.insert(BudgetAlert.makeKey(categoryID: categoryID, monthKey: monthKey, threshold: lower))
             }
         }
 
