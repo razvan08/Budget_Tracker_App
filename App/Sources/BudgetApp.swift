@@ -10,7 +10,7 @@ struct BudgetApp: App {
             Group {
                 switch store {
                 case .ready(let container):
-                    ContentView()
+                    RootView()
                         .modelContainer(container)
                 case .failed(let message):
                     StoreErrorView(message: message) { store = StoreState.open() }
