@@ -67,7 +67,11 @@ jobs:
           xcode-version: latest-stable
 
       - name: Install tools
-        run: brew install xcodegen ldid
+        # XcodeGen: release oficial (fără brew). ldid: rămâne pe brew (fără URL sigur),
+        # cu update/cleanup dezactivate ca să reducem suprafața de eșec.
+        run: |
+          bash scripts/install-xcodegen.sh
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install ldid
 
       - name: Generate project
         run: xcodegen generate

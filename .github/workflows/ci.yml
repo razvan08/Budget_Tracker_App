@@ -102,7 +102,8 @@ jobs:
           xcrun simctl boot "$UDID" >/dev/null 2>&1 &
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+        # Fără brew (pică intermitent cu eroarea de sandbox Homebrew); vezi script.
+        run: bash scripts/install-xcodegen.sh
       - name: Generate project
         run: xcodegen generate
 
