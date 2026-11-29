@@ -56,8 +56,10 @@ struct SpendingBreakdownView: View {
     }
 
     private var isMerchantLevel: Bool {
-        if case .merchants = level { return true }
-        return false
+        switch level {
+        case .merchants, .directMerchants: return true
+        case .root, .children: return false
+        }
     }
 
     private var emptyCard: some View {

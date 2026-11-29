@@ -10,6 +10,8 @@ enum SpendingLevel: Hashable {
     case children(UUID)
     /// `nil` = înregistrările fără categorie.
     case merchants(UUID?)
+    /// Doar înregistrările puse direct pe categorie (nu și pe subcategorii).
+    case directMerchants(UUID)
 }
 
 /// Un rând/felie afișabilă (titlu localizat, culoare, sumă, procent, destinația tap-ului).
@@ -65,8 +67,11 @@ final class SpendingModel {
             records = try store.records(in: period)
             nodes = try store.categoryNodes()
             let all = try context.fetch(FetchDescriptor<BudgetCategory>())
-            colors = Dictionary(all.map { ($0.id, Neon.color(forCategory: $0.id, hex: $0.colorHex)) },
-                                uniquingKeysWith: { first, _ in first })
+            var palette: [UUID: Color] = [:]
+            for category in all where palette[category.id] == nil {
+                palette[category.id] = Neon.color(forCategory: category.id, hex: category.colorHex)
+            }
+            colors = palette
             loadError = nil
         } catch {
             loadError = String(localized: "Nu am putut încărca cheltuielile. Încearcă din nou.")
@@ -84,18 +89,26 @@ final class SpendingModel {
     }
 
     var monthTitle: String {
-        let style = Date.FormatStyle().month(.wide).year().locale(Locale(identifier: "ro_RO"))
+        let style = Date.FormatStyle(calendar: calendar, timeZone: calendar.timeZone)
+            .month(.wide).year().locale(Locale(identifier: "ro_RO"))
         let text = period.start.formatted(style)
-        return text.prefix(1).uppercased() + text.dropFirst()
+        return text.prefix(1).uppercased() + String(text.dropFirst())
     }
 
     // MARK: - Nivele
 
     func title(for level: SpendingLevel) -> String {
         switch level {
-        case .root: String(localized: "Pe categorii")
-        case .children(let id): categoryName(id)
-        case .merchants(let id): id.map { categoryName($0) } ?? String(localized: "Fără categorie")
+        case .root:
+            return String(localized: "Pe categorii")
+        case .children(let id):
+            return categoryName(id)
+        case .merchants(let id):
+            guard let id else { return String(localized: "Fără categorie") }
+            return categoryName(id)
+        case .directMerchants(let id):
+            let name = categoryName(id)
+            return String(localized: "Direct în \(name)")
         }
     }
 
@@ -109,6 +122,9 @@ final class SpendingModel {
             slices = SpendingBreakdown.children(of: parent, records, categories: nodes, currency: currency)
         case .merchants(let category):
             slices = SpendingBreakdown.merchants(in: category, records, categories: nodes, currency: currency)
+        case .directMerchants(let parent):
+            let direct = records.filter { $0.categoryID == parent }
+            slices = SpendingBreakdown.merchants(in: parent, direct, categories: nodes, currency: currency)
         }
         return slices.map { row(for: $0, level: level) }
     }
@@ -127,8 +143,8 @@ final class SpendingModel {
 
     private func destination(for kind: BreakdownSlice.Kind) -> SpendingLevel? {
         switch kind {
-        case .category(let id): hasChildren(id) ? .children(id) : .merchants(id)
-        case .directInParent(let id): .merchants(id)
+        case .category(let id): hasChildren(id) ? SpendingLevel.children(id) : SpendingLevel.merchants(id)
+        case .directInParent(let id): SpendingLevel.directMerchants(id)
         case .uncategorized: .merchants(nil)
         case .merchant, .unknownMerchant: nil
         }
@@ -169,8 +185,10 @@ final class SpendingModel {
     }
 
     private func levelColor(_ level: SpendingLevel) -> Color {
-        guard case .merchants(let id?) = level else { return Neon.cyan }
-        return colors[id] ?? Neon.cyan
+        switch level {
+        case .merchants(let id?), .directMerchants(let id): return colors[id] ?? Neon.cyan
+        default: return Neon.cyan
+        }
     }
 
     private static func isMerchant(_ kind: BreakdownSlice.Kind) -> Bool {
@@ -181,7 +199,8 @@ final class SpendingModel {
     }
 
     private static func percent(_ share: Decimal) -> String {
-        share.formatted(.percent.precision(.fractionLength(0)).locale(Locale(identifier: "ro_RO")))
+        let style = Decimal.FormatStyle.Percent(locale: Locale(identifier: "ro_RO")).precision(.fractionLength(0))
+        return share.formatted(style)
     }
 
     private static func countText(_ count: Int) -> String {

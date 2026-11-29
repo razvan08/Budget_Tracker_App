@@ -66,7 +66,7 @@ struct DashboardView: View {
                     emptyCard
                 }
                 statsCard(summary)
-                SpendingEntryCard()
+                SpendingEntryCard(refresh: signature)
             }
         }
     }

@@ -90,7 +90,7 @@ private struct SpendingChartDescriptor: AXChartDescriptorRepresentable {
         let yAxis = AXNumericDataAxisDescriptor(
             title: String(localized: "Sumă"), range: 0...upper, gridlinesOccurAt: []
         ) { value in
-            MoneyFormatter.format(Money(minorUnits: Int64(value), currency: currency))
+            MoneyFormatter.format(Money(minorUnits: Int64(exactly: value.rounded()) ?? 0, currency: currency))
         }
         let points = rows.map { AXDataPoint(x: $0.title, y: $0.plotValue, label: $0.accessibilityText) }
         let series = AXDataSeriesDescriptor(name: String(localized: "Cheltuieli"), isContinuous: false, dataPoints: points)

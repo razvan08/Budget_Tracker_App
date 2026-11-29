@@ -3,7 +3,10 @@ import SwiftData
 import SwiftUI
 
 /// Card din „Acasă”: top 3 categorii ale lunii curente, cu link către defalcarea completă.
-struct SpendingEntryCard: View {
+struct SpendingEntryCard<Refresh: Equatable>: View {
+    /// Se schimbă când se modifică tranzacțiile; declanșează reîncărcarea.
+    var refresh: Refresh
+
     @Environment(\.modelContext) private var context
     @State private var model = SpendingModel()
 
@@ -15,6 +18,7 @@ struct SpendingEntryCard: View {
         }
         .buttonStyle(.plain)
         .onAppear { model.load(context: context) }
+        .onChange(of: refresh) { model.load(context: context) }
     }
 
     private var card: some View {
@@ -54,7 +58,7 @@ struct SpendingEntryCard: View {
         NavigationStack {
             ZStack {
                 NeonBackground().ignoresSafeArea()
-                SpendingEntryCard().padding(Spacing.l)
+                SpendingEntryCard(refresh: 0).padding(Spacing.l)
             }
         }
         .modelContainer(container)
