@@ -12,4 +12,4 @@ literal:project.yml:group.com.razvan08.budgettracker
 literal:App/Shared/AppGroup.swift:static let declaredIdentifier = "group.com.razvan08.budgettracker"
 
 # După primul release cu SwiftData (M1), adaugă:
-# file:App/Persistence/Schema/SchemaV1.swift
+file:App/Persistence/Schema/SchemaV1.swift
