@@ -9,6 +9,14 @@ struct ManageView: View {
                 NeonBackground().ignoresSafeArea()
                 List {
                     NavigationLink {
+                        ApplePaySetupView()
+                    } label: {
+                        Label("Automatizare Apple Pay", systemImage: "wave.3.right.circle")
+                            .foregroundStyle(.white)
+                    }
+                    .listRowBackground(Color.white.opacity(0.08))
+
+                    NavigationLink {
                         CategoriesView()
                     } label: {
                         Label("Categorii", systemImage: "square.grid.2x2")

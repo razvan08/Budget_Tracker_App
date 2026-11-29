@@ -41,6 +41,7 @@ struct TransactionsView: View {
                     list
                 }
             }
+            .safeAreaInset(edge: .top) { ApplePayPromptCard() }
             .navigationTitle("Tranzacții")
             .searchable(
                 text: $filter.query,
