@@ -8,11 +8,16 @@ import Testing
 private actor FakeSuggester: CategorySuggesting {
     private let answers: [String: CategorySuggestion]
     private(set) var calls: [String] = []
+    private let delay: Duration?
 
-    init(_ answers: [String: CategorySuggestion] = [:]) { self.answers = answers }
+    init(_ answers: [String: CategorySuggestion] = [:], delay: Duration? = nil) {
+        self.answers = answers
+        self.delay = delay
+    }
 
     func suggest(merchant: String, catalog: [CategoryCatalog.Entry]) async -> CategorySuggestion? {
         calls.append(merchant)
+        if let delay { try? await Task.sleep(for: delay) }
         return answers[MerchantNormalizer.normalize(merchant)]
     }
 }
@@ -68,6 +73,29 @@ struct AICategorizerTests {
         #expect(none == nil)
     }
 
+    @Test func resolverUsesOnlyUniqueLeaves() {
+        let parent = CategoryCatalog.Entry(id: UUID(), name: "Mâncare")
+        let a = CategoryCatalog.Entry(id: UUID(), name: "Cafenea", parentName: "Mâncare")
+        let dupA = CategoryCatalog.Entry(id: UUID(), name: "cafenea")
+        let b = CategoryCatalog.Entry(id: UUID(), name: "Taxi")
+        let cat = [parent, a, dupA, b]
+        #expect(CategoryPickResolver.leaves(cat).map(\.id) == [a.id, dupA.id, b.id])
+        #expect(CategoryPickResolver.resolve(name: "Mancare", in: cat) == nil)
+        #expect(CategoryPickResolver.resolve(name: "Cafenea", in: cat) == nil)
+        #expect(CategoryPickResolver.resolve(name: " taxi ", in: cat)?.id == b.id)
+    }
+
+    @Test func softTimeoutIgnoresNonCooperativeOperation() async {
+        let start = ContinuousClock.now
+        let r: Int? = await withSoftTimeout(seconds: 0.1) {
+            // Ignoră anularea: continuă să doarmă în bucla de mai jos.
+            for _ in 0..<30 { try? await Task.sleep(for: .milliseconds(100)) }
+            return 1
+        }
+        #expect(r == nil)
+        #expect(ContinuousClock.now - start < .seconds(2))
+    }
+
     @Test func softTimeoutReturnsNilWhenOperationIsSlow() async {
         let slow: Int? = await withSoftTimeout(seconds: 0.05) {
             try? await Task.sleep(for: .seconds(5))
@@ -80,16 +108,18 @@ struct AICategorizerTests {
 }
 
 @MainActor
-@Suite("PendingAutoCategorizer")
+@Suite("PendingAutoCategorizer", .serialized)
 struct PendingAutoCategorizerTests {
     private func makeContainer() throws -> ModelContainer {
-        try PersistenceController.makeContainer(inMemory: true)
+        PendingAutoCategorizer.resetCacheForTesting()
+        return try PersistenceController.makeContainer(inMemory: true)
     }
 
     @discardableResult
     private func addTx(_ ctx: ModelContext, raw: String?, status: TransactionStatus = .pending,
-                       category: BudgetCategory? = nil, merchant: BudgetMerchant? = nil) -> BudgetTransaction {
-        let tx = BudgetTransaction(amountMinor: 1000, status: status, rawMerchant: raw)
+                       category: BudgetCategory? = nil, merchant: BudgetMerchant? = nil,
+                       date: Date = Date()) -> BudgetTransaction {
+        let tx = BudgetTransaction(amountMinor: 1000, date: date, status: status, rawMerchant: raw)
         ctx.insert(tx)
         tx.category = category
         tx.merchant = merchant
@@ -153,17 +183,39 @@ struct PendingAutoCategorizerTests {
         #expect(tx.status == .pending)
     }
 
-    @Test func respectsPerRunLimit() async throws {
+    @Test func failedMerchantsAreCachedAndLimitCountsMerchants() async throws {
         let container = try makeContainer()
         let ctx = container.mainContext
         let cat = BudgetCategory(name: "Altele"); ctx.insert(cat)
-        for i in 0..<(PendingAutoCategorizer.maxPerRun + 5) { addTx(ctx, raw: "Magazin \(i)x") }
+        let base = Date()
+        // 20 comercianți fără sugestie (mai noi) + unul cu sugestie (cel mai vechi, deci al 21-lea).
+        for i in 0..<PendingAutoCategorizer.maxPerRun {
+            addTx(ctx, raw: "Nimic \(i)x", date: base.addingTimeInterval(Double(-i)))
+        }
+        let last = addTx(ctx, raw: "Glovo", date: base.addingTimeInterval(-1000))
         try ctx.save()
-        let fake = FakeSuggester(Dictionary(uniqueKeysWithValues:
-            (0..<(PendingAutoCategorizer.maxPerRun + 5)).map {
-                (MerchantNormalizer.normalize("Magazin \($0)x"), suggestion(cat.id))
-            }))
-        let n = await PendingAutoCategorizer.run(container: container, categorizer: fake)
-        #expect(n == PendingAutoCategorizer.maxPerRun)
+        let fake = FakeSuggester(["glovo": suggestion(cat.id)])
+
+        let first = await PendingAutoCategorizer.run(container: container, categorizer: fake)
+        #expect(first == 0)
+        #expect(await fake.calls.count == PendingAutoCategorizer.maxPerRun)
+
+        let second = await PendingAutoCategorizer.run(container: container, categorizer: fake)
+        #expect(second == 1)
+        #expect(last.category?.id == cat.id)
+        #expect(await fake.calls.count == PendingAutoCategorizer.maxPerRun + 1)  // eșuații nu se reîncearcă
+    }
+
+    @Test func concurrentRunReturnsZero() async throws {
+        let container = try makeContainer()
+        let ctx = container.mainContext
+        let cat = BudgetCategory(name: "Altele"); ctx.insert(cat)
+        addTx(ctx, raw: "Glovo")
+        try ctx.save()
+        let fake = FakeSuggester(["glovo": suggestion(cat.id)], delay: .milliseconds(200))
+        async let a = PendingAutoCategorizer.run(container: container, categorizer: fake)
+        async let b = PendingAutoCategorizer.run(container: container, categorizer: fake)
+        let results = await [a, b].sorted()
+        #expect(results == [0, 1])
     }
 }

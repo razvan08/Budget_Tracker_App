@@ -43,19 +43,63 @@ struct AICategorizer: CategorySuggesting {
     }
 }
 
-/// Rulează `operation` cu o limită soft de timp; la depășire întoarce `nil`.
+/// Rezolvă o continuare o singură dată (primul dintre rezultat / timer) și anulează task-urile asociate.
+private final class TimeoutGate<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T?, Never>?
+    private var done = false
+    private var tasks: [Task<Void, Never>] = []
+
+    func install(_ c: CheckedContinuation<T?, Never>) { lock.withLock { continuation = c } }
+
+    func track(_ t: Task<Void, Never>) {
+        let cancelNow = lock.withLock { () -> Bool in
+            if !done { tasks.append(t) }
+            return done
+        }
+        if cancelNow { t.cancel() }
+    }
+
+    func resolve(_ value: T?) {
+        let (c, pending) = lock.withLock { () -> (CheckedContinuation<T?, Never>?, [Task<Void, Never>]) in
+            guard !done else { return (nil, []) }
+            done = true
+            defer { continuation = nil; tasks = [] }
+            return (continuation, tasks)
+        }
+        pending.forEach { $0.cancel() }
+        c?.resume(returning: value)
+    }
+}
+
+/// Rulează `operation` cu o limită de timp reală: la depășire întoarce `nil` chiar dacă `operation`
+/// ignoră anularea (task-ul e anulat, dar nu așteptat).
 func withSoftTimeout<T: Sendable>(
     seconds: Double, _ operation: @escaping @Sendable () async -> T?
 ) async -> T? {
-    await withTaskGroup(of: T?.self) { group in
-        group.addTask { await operation() }
-        group.addTask {
-            try? await Task.sleep(for: .seconds(seconds))
-            return nil
-        }
-        let first = await group.next() ?? nil
-        group.cancelAll()
-        return first
+    let gate = TimeoutGate<T>()
+    return await withCheckedContinuation { (c: CheckedContinuation<T?, Never>) in
+        gate.install(c)
+        gate.track(Task {
+            do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
+            gate.resolve(nil)
+        })
+        gate.track(Task { gate.resolve(await operation()) })
+    }
+}
+
+/// Alege categoria din răspunsul modelului: doar frunze, nume neambiguu.
+enum CategoryPickResolver {
+    /// Categoriile frunză (fără copii) — singurele oferite modelului.
+    static func leaves(_ catalog: [CategoryCatalog.Entry]) -> [CategoryCatalog.Entry] {
+        let parents = catalog.compactMap(\.parentName)
+        return catalog.filter { entry in CategoryCatalog.match(name: entry.name, in: parents.map { .init(id: UUID(), name: $0) }) == nil }
+    }
+
+    /// `nil` dacă numele nu există printre frunze sau apare de mai multe ori (case/diacritic-insensitive).
+    static func resolve(name: String, in catalog: [CategoryCatalog.Entry]) -> CategoryCatalog.Entry? {
+        let hits = leaves(catalog).filter { CategoryCatalog.match(name: name, in: [$0]) != nil }
+        return hits.count == 1 ? hits[0] : nil
     }
 }
 
@@ -82,9 +126,10 @@ struct FoundationModelCategorizer: CategorySuggesting {
 
     func suggest(merchant: String, catalog: [CategoryCatalog.Entry]) async -> CategorySuggestion? {
         let name = String(merchant.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
-        guard !name.isEmpty, !catalog.isEmpty else { return nil }
+        let allowed = CategoryPickResolver.leaves(catalog)
+        guard !name.isEmpty, !allowed.isEmpty else { return nil }
         guard case .available = SystemLanguageModel.default.availability else { return nil }
-        let instructions = Self.instructions(catalog: catalog)
+        let instructions = Self.instructions(catalog: allowed)
         let prompt = "Merchant: \(name)"
         let pick: CategoryPick? = await withSoftTimeout(seconds: Self.timeoutSeconds) {
             do {
@@ -96,7 +141,7 @@ struct FoundationModelCategorizer: CategorySuggesting {
             }
         }
         guard let pick, pick.confidence >= Self.minConfidence,
-              let entry = CategoryCatalog.match(name: pick.categoryName, in: catalog) else { return nil }
+              let entry = CategoryPickResolver.resolve(name: pick.categoryName, in: catalog) else { return nil }
         return CategorySuggestion(
             categoryID: entry.id, confidence: Double(min(pick.confidence, 100)) / 100, source: .model)
     }
