@@ -120,6 +120,166 @@
           }
         }
       }
+    },
+    "Deschide aplicația **Scurtături** → tab-ul **Automatizare** → **+** (sau „Automatizare nouă”)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the **Shortcuts** app → the **Automation** tab → **+** (or “New Automation”)."
+          }
+        }
+      }
+    },
+    "Alege **Tranzacție** (Wallet), selectează cardurile tale și lasă bifat „Când ating”." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose **Transaction** (Wallet), select your cards and keep “When I tap” checked."
+          }
+        }
+      }
+    },
+    "Alege **Rulează imediat** (și, opțional, dezactivează „Notifică la rulare”), apoi **Înainte**." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose **Run Immediately** (and optionally turn off “Notify When Run”), then **Next**."
+          }
+        }
+      }
+    },
+    "**Automatizare nouă goală** → **Adaugă acțiune** → caută „Buget” → **Înregistrează plată**." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**New Blank Automation** → **Add Action** → search “Buget” → **Înregistrează plată**."
+          }
+        }
+      }
+    },
+    "Atinge **Sumă** → **Intrare scurtătură** → **Sumă**. La fel: **Comerciant** → **Comerciant**, **Card** → **Nume** (sau **Card**)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap **Sumă** → **Shortcut Input** → **Amount**. Same for **Comerciant** → **Merchant**, **Card** → **Name** (or **Card**)."
+          }
+        }
+      }
+    },
+    "Gata: la următoarea plată cu Apple Pay, tranzacția apare în Buget." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done: on your next Apple Pay payment, the transaction appears in Buget."
+          }
+        }
+      }
+    },
+    "Înregistrează automat plățile Apple Pay cu o automatizare din Scurtături. Durează un minut." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log Apple Pay payments automatically with a Shortcuts automation. Takes a minute."
+          }
+        }
+      }
+    },
+    "Totul rămâne pe telefon. Aplicația nu se conectează la internet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything stays on your phone. The app never connects to the internet."
+          }
+        }
+      }
+    },
+    "Automatizare Apple Pay" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Pay automation"
+          }
+        }
+      }
+    },
+    "Pasul %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step %lld"
+          }
+        }
+      }
+    },
+    "Verificare" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check"
+          }
+        }
+      }
+    },
+    "Încă nicio plată detectată" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No payment detected yet"
+          }
+        }
+      }
+    },
+    "Ultima plată detectată: %@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last payment detected: %@ · %@"
+          }
+        }
+      }
+    },
+    "Înregistrează automat plățile Apple Pay" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log Apple Pay payments automatically"
+          }
+        }
+      }
+    },
+    "Configurează" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up"
+          }
+        }
+      }
+    },
+    "Închide" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

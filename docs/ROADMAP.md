@@ -26,7 +26,7 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 
 ## M3 — Auto-detect Apple Pay · `in-progress`
 - [x] `LogTransactionIntent` + AppShortcutsProvider (#14)
-- [ ] Onboarding Shortcuts în app + `docs/SHORTCUTS_SETUP.md`
+- [x] Onboarding Shortcuts în app + `docs/SHORTCUTS_SETUP.md` (#15)
 - [ ] Inbox `pending`, notificări locale cu acțiuni, AICategorizer (Foundation Models + fallback)
 
 ## M4 — Dashboard și charturi · `todo`
