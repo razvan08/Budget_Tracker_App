@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct BudgetApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var store = StoreState.open()
 
     var body: some Scene {

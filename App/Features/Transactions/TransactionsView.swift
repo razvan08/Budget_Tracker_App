@@ -16,6 +16,8 @@ struct TransactionsView: View {
     @State private var sections: [TransactionDaySection] = []
     @State private var byID: [UUID: BudgetTransaction] = [:]
     @State private var deleteTick = 0
+    @State private var router = AppRouter.shared
+    @State private var showInbox = false
 
     private var calendar: Calendar {
         var c = Calendar.current
@@ -88,6 +90,13 @@ struct TransactionsView: View {
                     pendingDelete = nil
                 }
                 Button("Anulează", role: .cancel) { pendingDelete = nil }
+            }
+            .navigationDestination(isPresented: $showInbox) { PendingInboxView() }
+            .onChange(of: router.pendingInboxRequested, initial: true) { _, requested in
+                if requested {
+                    showInbox = true
+                    router.pendingInboxRequested = false
+                }
             }
             .onAppear { recompute() }
             .onChange(of: transactions.count) { recompute() }
