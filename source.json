@@ -16,6 +16,15 @@
       "category": "utilities",
       "versions": [
         {
+          "version": "0.3.0",
+          "buildVersion": "17",
+          "date": "2026-11-29T09:58:55Z",
+          "localizedDescription": "M2: listă tranzacții cu căutare și filtre, adaugă/editează cheltuieli cu tastatură proprie, gestionare categorii și comercianți, design Neon Glass.",
+          "downloadURL": "https://github.com/razvan08/Budget_Tracker_App/releases/download/v0.3.0/Budget.ipa",
+          "size": 1245945,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.2.0",
           "buildVersion": "11",
           "date": "2026-11-29T00:25:06Z",
