@@ -16,6 +16,15 @@
       "category": "utilities",
       "versions": [
         {
+          "version": "0.4.0",
+          "buildVersion": "24",
+          "date": "2026-11-29T13:17:08Z",
+          "localizedDescription": "M3: plăți Apple Pay înregistrate automat din Scurtături, inbox „De verificat”, notificări locale, categorii propuse automat.",
+          "downloadURL": "https://github.com/razvan08/Budget_Tracker_App/releases/download/v0.4.0/Budget.ipa",
+          "size": 1420243,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.3.0",
           "buildVersion": "17",
           "date": "2026-11-29T09:58:55Z",
