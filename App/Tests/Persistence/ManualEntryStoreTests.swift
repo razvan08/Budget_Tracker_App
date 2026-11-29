@@ -31,12 +31,12 @@ struct ManualEntryStoreTests {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
         let cat = makeCategory(ctx)
-        let tx = try store.createExpense(draft(categoryID: cat.id, note: "  test  "))
+        let tx = try store.createExpense(draft(category: cat.id, note: "  test  "))
         #expect(tx.amountMinor == 2_550)
         #expect(tx.amountBaseMinor == 2_550)
         #expect(tx.currency == "RON")
-        #expect(tx.source == .manual)
-        #expect(tx.status == .confirmed)
+        #expect(tx.source == TransactionSource.manual)
+        #expect(tx.status == TransactionStatus.confirmed)
         #expect(tx.rawMerchant == "Magazin Test")
         #expect(tx.note == "test")
         #expect(tx.category?.id == cat.id)
@@ -119,7 +119,7 @@ struct ManualEntryStoreTests {
     }
 
     @Test func updateKeepsOriginalRawMerchantWhenNameIsEquivalent() throws {
-        let (container, ctx, store) = try makeStack()
+        let (container, _, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
         let tx = try store.createExpense(draft(merchant: "Magazin Test"))
         tx.rawMerchant = "MAGAZIN TEST SRL 0123"  // sursă import
