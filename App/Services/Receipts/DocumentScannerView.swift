@@ -37,7 +37,8 @@ struct DocumentScannerView: UIViewControllerRepresentable {
         var onCancel: @MainActor () -> Void
         var onError: @MainActor (Error) -> Void
 
-        // Coordinatorul rămâne @MainActor: protocolul delegate VisionKit e MainActor-isolated (UIKit).
+        // Protocolul delegate VisionKit nu e MainActor-isolated în SDK, dar VisionKit îl apelează pe main thread:
+        // metodele delegate sunt `nonisolated` și intră în izolarea MainActor cu `MainActor.assumeIsolated`.
         init(
             onFinish: @escaping @MainActor ([SendableImage]) -> Void,
             onCancel: @escaping @MainActor () -> Void,
@@ -48,9 +49,13 @@ struct DocumentScannerView: UIViewControllerRepresentable {
             self.onError = onError
         }
 
-        func documentCameraViewController(
+        nonisolated func documentCameraViewController(
             _ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan
         ) {
+            MainActor.assumeIsolated { finish(with: scan) }
+        }
+
+        private func finish(with scan: VNDocumentCameraScan) {
             var images: [SendableImage] = []
             for index in 0..<scan.pageCount {
                 let upright = Self.normalized(scan.imageOfPage(at: index))
@@ -69,14 +74,14 @@ struct DocumentScannerView: UIViewControllerRepresentable {
             return renderer.image { _ in image.draw(at: .zero) }
         }
 
-        func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) {
-            onCancel()
+        nonisolated func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) {
+            MainActor.assumeIsolated { onCancel() }
         }
 
-        func documentCameraViewController(
+        nonisolated func documentCameraViewController(
             _ controller: VNDocumentCameraViewController, didFailWithError error: Error
         ) {
-            onError(error)
+            MainActor.assumeIsolated { onError(error) }
         }
     }
 }
