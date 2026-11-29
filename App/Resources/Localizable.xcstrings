@@ -3,12 +3,152 @@
   "strings" : {
     "Buget" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Budget" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget"
+          }
+        }
       }
     },
     "Incrementează" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Increment" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Increment"
+          }
+        }
+      }
+    },
+    "Nu am putut salva plata. Deschide aplicația." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save the payment. Open the app."
+          }
+        }
+      }
+    },
+    "Plată deja înregistrată" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment already logged"
+          }
+        }
+      }
+    },
+    "sumă necunoscută" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unknown amount"
+          }
+        }
+      }
+    },
+    "De verificat: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To review: %@"
+          }
+        }
+      }
+    },
+    "Înregistrează plată" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log payment"
+          }
+        }
+      }
+    },
+    "Adaugă o plată în Buget (ex. din automatizarea Apple Pay)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds a payment to Buget (e.g. from the Apple Pay automation)."
+          }
+        }
+      }
+    },
+    "Sumă" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amount"
+          }
+        }
+      }
+    },
+    "Comerciant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merchant"
+          }
+        }
+      }
+    },
+    "Card" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Card"
+          }
+        }
+      }
+    },
+    "Plată de ${amount} la ${merchant}" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payment of ${amount} at ${merchant}"
+          }
+        }
+      }
+    },
+    "Adaugă cheltuială" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add expense"
+          }
+        }
+      }
+    },
+    "Adaugă cheltuială în ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add an expense in ${applicationName}"
+          }
+        }
+      }
+    },
+    "Înregistrează o plată în ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log a payment in ${applicationName}"
+          }
+        }
       }
     }
   },

@@ -109,9 +109,9 @@ struct ManualEntryStore {
         return result
     }
 
-    // MARK: - Intern
+    // MARK: - Intern (refolosite și de `TransactionLogger`)
 
-    private func baseMinor(for amount: Money) -> Int64 {
+    func baseMinor(for amount: Money) -> Int64 {
         // TODO(M6): conversie în moneda de bază la cursul zilei pentru monede != RON.
         // Până atunci amountBaseMinor = amountMinor, indiferent de monedă.
         amount.minorUnits
@@ -150,14 +150,14 @@ struct ManualEntryStore {
         }
     }
 
-    private func fetchCategory(id: UUID?) throws -> BudgetCategory? {
+    func fetchCategory(id: UUID?) throws -> BudgetCategory? {
         guard let id else { return nil }
         var descriptor = FetchDescriptor<BudgetCategory>(predicate: #Predicate { $0.id == id })
         descriptor.fetchLimit = 1
         return try context.fetch(descriptor).first
     }
 
-    private func findOrCreateMerchant(named name: String, key: String) throws -> BudgetMerchant {
+    func findOrCreateMerchant(named name: String, key: String) throws -> BudgetMerchant {
         let existing = try context.fetch(FetchDescriptor<BudgetMerchant>())
         if let found = existing.first(where: { merchant in
             ([merchant.canonicalName] + merchant.aliases).contains { MerchantNormalizer.normalize($0) == key }

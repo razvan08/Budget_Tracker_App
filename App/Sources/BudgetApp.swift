@@ -30,7 +30,7 @@ enum StoreState {
     @MainActor
     static func open() -> StoreState {
         do {
-            return .ready(try PersistenceController.openStore())
+            return .ready(try SharedModelContainer.container())
         } catch {
             return .failed(error.localizedDescription)
         }
