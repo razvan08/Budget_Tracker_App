@@ -52,20 +52,23 @@ struct DocumentScannerView: UIViewControllerRepresentable {
         nonisolated func documentCameraViewController(
             _ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan
         ) {
-            MainActor.assumeIsolated { finish(with: scan) }
+            // `scan` nu e Sendable: extragem paginile aici (VisionKit apelează pe main thread)
+            // și trimitem în izolarea MainActor doar `[SendableImage]`.
+            let images = Self.pages(of: scan)
+            MainActor.assumeIsolated { onFinish(images) }
         }
 
-        private func finish(with scan: VNDocumentCameraScan) {
+        nonisolated private static func pages(of scan: VNDocumentCameraScan) -> [SendableImage] {
             var images: [SendableImage] = []
             for index in 0..<scan.pageCount {
-                let upright = Self.normalized(scan.imageOfPage(at: index))
+                let upright = normalized(scan.imageOfPage(at: index))
                 if let cgImage = upright.cgImage { images.append(SendableImage(image: cgImage)) }
             }
-            onFinish(images)
+            return images
         }
 
         /// `cgImage` ignoră `imageOrientation`: redesenăm imaginea ca să fie `.up`.
-        private static func normalized(_ image: UIImage) -> UIImage {
+        nonisolated private static func normalized(_ image: UIImage) -> UIImage {
             guard image.imageOrientation != .up else { return image }
             let format = UIGraphicsImageRendererFormat()
             format.scale = image.scale
