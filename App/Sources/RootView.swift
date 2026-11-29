@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// Rădăcina aplicației: tab „Tranzacții” + ecranul de diagnostic M0.
+/// Rădăcina aplicației: taburile „Acasă”, „Tranzacții” + ecranul de diagnostic M0.
 struct RootView: View {
     /// Înregistrarea lansării (contor M0) se face o singură dată, aici; `RootView` e creat o dată de `BudgetApp`.
     @State private var probe = ProbeStore.loadRegisteringLaunch()
@@ -12,6 +12,9 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $router.selectedTab) {
+            Tab("Acasă", systemImage: "house", value: AppTab.dashboard) {
+                DashboardView()
+            }
             Tab("Tranzacții", systemImage: "list.bullet.rectangle", value: AppTab.transactions) {
                 TransactionsView()
             }

@@ -650,6 +650,276 @@
           }
         }
       }
+    },
+    "Acasă" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home"
+          }
+        }
+      }
+    },
+    "Buget lunar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly budget"
+          }
+        }
+      }
+    },
+    "Setează un buget lunar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set a monthly budget"
+          }
+        }
+      }
+    },
+    "Stabilește o limită ca să vezi cât mai poți cheltui." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set a limit to see how much you can still spend."
+          }
+        }
+      }
+    },
+    "Setează buget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set budget"
+          }
+        }
+      }
+    },
+    "Poți cheltui azi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safe to spend today"
+          }
+        }
+      }
+    },
+    "Proiecție final de lună" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End-of-month projection"
+          }
+        }
+      }
+    },
+    "Cheltuit luna asta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spent this month"
+          }
+        }
+      }
+    },
+    "Depășit cu %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over by %@"
+          }
+        }
+      }
+    },
+    "din %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of %@"
+          }
+        }
+      }
+    },
+    "Vei depăși cu %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You will exceed by %@"
+          }
+        }
+      }
+    },
+    "1 zi rămasă" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 day left"
+          }
+        }
+      }
+    },
+    "%lld zile rămase" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld days left"
+          }
+        }
+      }
+    },
+    "Buget consumat %lld la sută, depășit cu %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget used %lld percent, over by %@"
+          }
+        }
+      }
+    },
+    "Buget consumat %lld la sută, rămân %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget used %lld percent, %@ left"
+          }
+        }
+      }
+    },
+    "Nu am putut încărca bugetul. Încearcă din nou." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the budget. Try again."
+          }
+        }
+      }
+    },
+    "Doar pentru luna aceasta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only for this month"
+          }
+        }
+      }
+    },
+    "Salvează" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        }
+      }
+    },
+    "Șterge bugetul acestei luni" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this month's budget"
+          }
+        }
+      }
+    },
+    "Șterge bugetul recurent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete recurring budget"
+          }
+        }
+      }
+    },
+    "Ștergi bugetul?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the budget?"
+          }
+        }
+      }
+    },
+    "Acțiunea nu poate fi anulată." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This can't be undone."
+          }
+        }
+      }
+    },
+    "Limită lunară: %@ lei" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly limit: %@ lei"
+          }
+        }
+      }
+    },
+    "%@ lei" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ lei"
+          }
+        }
+      }
+    },
+    "Limita trebuie să fie mai mare decât zero." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The limit must be greater than zero."
+          }
+        }
+      }
+    },
+    "Deocamdată bugetele pot fi doar în lei." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For now budgets can only be in lei."
+          }
+        }
+      }
+    },
+    "Nu am putut salva bugetul. Încearcă din nou." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save the budget. Try again."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

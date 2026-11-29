@@ -1,0 +1,211 @@
+import BudgetCore
+import SwiftData
+import SwiftUI
+
+/// Ecranul „Acasă”: inelul bugetului lunii curente + indicatori + editorul limitei.
+struct DashboardView: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var model = DashboardModel()
+    @State private var showEditor = false
+    @State private var savedTick = 0
+
+    /// Doar semnal de reîncărcare: se schimbă când se adaugă/șterge/editează o tranzacție.
+    @Query private var transactions: [BudgetTransaction]
+
+    private struct Signature: Equatable {
+        var count: Int
+        var sum: Int64
+        var confirmed: Int
+    }
+
+    private var signature: Signature {
+        let confirmed = transactions.filter { $0.statusRaw == TransactionStatus.confirmed.rawValue }
+        return Signature(
+            count: transactions.count,
+            sum: confirmed.reduce(0) { $0 &+ $1.amountBaseMinor },
+            confirmed: confirmed.count)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                NeonBackground().ignoresSafeArea()
+                ScrollView {
+                    VStack(spacing: Spacing.l) {
+                        if let error = model.loadError {
+                            Text(error).foregroundStyle(Neon.red)
+                        }
+                        if let summary = model.summary {
+                            if summary.limit != nil {
+                                heroCard(summary)
+                            } else {
+                                emptyCard
+                            }
+                            statsCard(summary)
+                        }
+                    }
+                    .padding(Spacing.l)
+                }
+            }
+            .navigationTitle("Acasă")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Buget", systemImage: "slider.horizontal.3") { showEditor = true }
+                }
+            }
+        }
+        .onAppear { model.reload(context: context) }
+        .onChange(of: signature) { model.reload(context: context) }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { model.reload(context: context) }
+        }
+        .haptic(.success, trigger: savedTick)
+        .sensoryFeedback(.warning, trigger: isOverBudget) { old, new in new && !old }
+        .sheet(isPresented: $showEditor) {
+            BudgetEditorSheet(
+                monthKey: model.summary?.monthKey ?? "",
+                recurring: model.recurringLimit,
+                monthOverride: model.monthOverrideLimit
+            ) {
+                model.reload(context: context)
+                savedTick += 1
+            }
+        }
+    }
+
+    private var isOverBudget: Bool {
+        (model.summary?.remaining?.minorUnits ?? 0) < 0
+    }
+
+    // MARK: - Carduri
+
+    @ViewBuilder
+    private func heroCard(_ summary: MonthlyBudgetSummary) -> some View {
+        if let limit = summary.limit, let remaining = summary.remaining {
+            GlassCard {
+                BudgetRing(progress: Self.displayProgress(summary.progress), lineWidth: 18) {
+                    ringCenter(remaining: remaining, limit: limit)
+                }
+                .frame(width: 240, height: 240)
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Self.ringLabel(summary.progress, remaining: remaining))
+            }
+        }
+    }
+
+    private func ringCenter(remaining: Money, limit: Money) -> some View {
+        VStack(spacing: Spacing.xs) {
+            if remaining.minorUnits < 0 {
+                Text("Depășit cu \(MoneyFormatter.format(Money(minorUnits: -remaining.minorUnits, currency: remaining.currency)))")
+                    .font(.system(.title3, design: .rounded).weight(.heavy))
+                    .foregroundStyle(Neon.red)
+                    .multilineTextAlignment(.center)
+            } else {
+                AmountText(money: remaining, size: 30).foregroundStyle(.white)
+            }
+            Text("din \(MoneyFormatter.format(limit))")
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.75))
+        }
+        .padding(.horizontal, Spacing.xl)
+    }
+
+    private var emptyCard: some View {
+        GlassCard {
+            VStack(spacing: Spacing.m) {
+                EmptyState(
+                    symbol: "target",
+                    title: String(localized: "Setează un buget lunar"),
+                    message: String(localized: "Stabilește o limită ca să vezi cât mai poți cheltui."))
+                Button("Setează buget") { showEditor = true }
+                    .buttonStyle(.glassProminent)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private func statsCard(_ summary: MonthlyBudgetSummary) -> some View {
+        GlassCard {
+            VStack(alignment: .leading, spacing: Spacing.m) {
+                if let safe = summary.safeToSpendToday {
+                    statRow("Poți cheltui azi", safe)
+                }
+                statRow("Proiecție final de lună", summary.projectedMonthEnd)
+                if let overrun = summary.projectedOverrun {
+                    Label("Vei depăși cu \(MoneyFormatter.format(overrun))", systemImage: "exclamationmark.triangle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Neon.amber)
+                }
+                statRow("Cheltuit luna asta", summary.spent)
+                Text(Self.daysText(summary.daysRemaining))
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.75))
+            }
+        }
+    }
+
+    private func statRow(_ title: LocalizedStringKey, _ money: Money) -> some View {
+        HStack {
+            Text(title).foregroundStyle(.white.opacity(0.85))
+            Spacer(minLength: Spacing.m)
+            AmountText(money: money, size: 20).foregroundStyle(.white)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - Afișare
+
+    /// Decimal → Double doar pentru inel (raport, nu bani); minim 0.
+    private static func displayProgress(_ progress: Decimal?) -> Double {
+        guard let progress else { return 0 }
+        return max(0, NSDecimalNumber(decimal: progress).doubleValue)
+    }
+
+    private static func ringLabel(_ progress: Decimal?, remaining: Money) -> String {
+        let percent = Int((displayProgress(progress) * 100).rounded())
+        if remaining.minorUnits < 0 {
+            let over = MoneyFormatter.format(Money(minorUnits: -remaining.minorUnits, currency: remaining.currency))
+            return String(localized: "Buget consumat \(percent) la sută, depășit cu \(over)")
+        }
+        return String(localized: "Buget consumat \(percent) la sută, rămân \(MoneyFormatter.format(remaining))")
+    }
+
+    private static func daysText(_ days: Int) -> String {
+        days == 1 ? String(localized: "1 zi rămasă") : String(localized: "\(days) zile rămase")
+    }
+}
+
+/// Date sintetice pentru preview-uri.
+@MainActor
+enum DashboardPreviewData {
+    static func container(limitMinor: Int64?, spentMinor: [Int64]) -> ModelContainer? {
+        guard let container = try? PersistenceController.makeContainer(inMemory: true) else { return nil }
+        let context = container.mainContext
+        if let limitMinor {
+            try? BudgetStore(context: context).setRecurringTotal(Money(minorUnits: limitMinor))
+        }
+        for minor in spentMinor { context.insert(BudgetTransaction(amountMinor: minor, date: .now)) }
+        try? context.save()
+        return container
+    }
+}
+
+#Preview("Acasă — în buget") {
+    if let container = DashboardPreviewData.container(limitMinor: 300_000, spentMinor: [45_000, 82_550]) {
+        DashboardView().modelContainer(container)
+    }
+}
+
+#Preview("Acasă — depășit") {
+    if let container = DashboardPreviewData.container(limitMinor: 100_000, spentMinor: [90_000, 45_000]) {
+        DashboardView().modelContainer(container)
+    }
+}
+
+#Preview("Acasă — fără buget") {
+    if let container = DashboardPreviewData.container(limitMinor: nil, spentMinor: [45_000]) {
+        DashboardView().modelContainer(container)
+    }
+}
