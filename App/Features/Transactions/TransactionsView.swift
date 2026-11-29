@@ -10,6 +10,7 @@ struct TransactionsView: View {
     @State private var filter = TransactionFilter()
     @State private var showFilters = false
     @State private var showAdd = false
+    @State private var showScan = false
     @State private var editing: BudgetTransaction?
     @State private var deleteFailed = false
     @State private var pendingDelete: BudgetTransaction?
@@ -63,11 +64,16 @@ struct TransactionsView: View {
                     .accessibilityLabel(String(localized: "Filtre"))
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button { showScan = true } label: { Image(systemName: "doc.viewfinder") }
+                        .accessibilityLabel(String(localized: "Scanează bon"))
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button { showAdd = true } label: { Image(systemName: "plus") }
                         .accessibilityLabel(String(localized: "Adaugă cheltuială"))
                 }
             }
             .sheet(isPresented: $showAdd) { AddExpenseView() }
+            .fullScreenCover(isPresented: $showScan) { ReceiptScanFlow() }
             .sheet(item: $editing) { tx in AddExpenseView(editing: tx) }
             .sheet(isPresented: $showFilters) {
                 TransactionFilterSheet(filter: $filter)

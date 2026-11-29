@@ -30,5 +30,14 @@ struct RootView: View {
             guard scenePhase == .active else { return }
             await PendingAutoCategorizer.run(container: modelContext.container)
         }
+        // Imagini de bonuri rămase orfane (anulări, crash-uri): se șterg o dată la pornire.
+        .task { sweepReceiptImages() }
+    }
+
+    /// Dacă citirea eșuează nu ștergem nimic (un set gol ar șterge toate imaginile).
+    private func sweepReceiptImages() {
+        guard let receipts = try? modelContext.fetch(FetchDescriptor<BudgetReceipt>()) else { return }
+        let names = Set(receipts.compactMap(\.imageFileName))
+        ReceiptImageStore().sweepOrphans(keeping: names)
     }
 }
