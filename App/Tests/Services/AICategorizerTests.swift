@@ -189,8 +189,11 @@ struct PendingAutoCategorizerTests {
         let cat = BudgetCategory(name: "Altele"); ctx.insert(cat)
         let base = Date()
         // 20 comercianți fără sugestie (mai noi) + unul cu sugestie (cel mai vechi, deci al 21-lea).
+        // Nume distincte doar din litere: normalizarea elimină cifrele („Nimic 1” == „Nimic 2”).
+        let letters = Array("abcdefghijklmnopqrstuvwxyz")
         for i in 0..<PendingAutoCategorizer.maxPerRun {
-            addTx(ctx, raw: "Nimic \(i)x", date: base.addingTimeInterval(Double(-i)))
+            let word = String(repeating: letters[i], count: 3)
+            addTx(ctx, raw: "Nimic \(word)", date: base.addingTimeInterval(Double(-i)))
         }
         let last = addTx(ctx, raw: "Glovo", date: base.addingTimeInterval(-1000))
         try ctx.save()
