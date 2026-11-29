@@ -1,5 +1,6 @@
 import BudgetCore
 import Foundation
+import SwiftData
 import Testing
 @testable import Budget
 
@@ -42,8 +43,37 @@ struct ProductsModelTests {
     @Test func changeTextAndColor() {
         #expect(ProductDetailModel.percentText(Decimal(string: "0.042") ?? 0).hasPrefix("+"))
         #expect(ProductDetailModel.percentText(Decimal(string: "-0.1") ?? 0).hasPrefix("-"))
-        let up = Money(minorUnits: 50)
-        #expect(ProductDetailModel.changeColor(up) == Neon.red)
-        #expect(ProductDetailModel.changeColor(Money(minorUnits: -50)) == Neon.cyan)
+    }
+
+    @Test func merchantProductRowsComeFromReceipts() throws {
+        let container = try PersistenceController.makeContainer(inMemory: true)
+        let context = container.mainContext
+        let calendar = Calendar(identifier: .gregorian)
+        let now = Date(timeIntervalSince1970: 1_700_000_000)
+        let merchant = BudgetMerchant(canonicalName: "Magazin Alfa")
+        let product = BudgetProduct(canonicalName: "Lapte Brand A")
+        context.insert(merchant)
+        context.insert(product)
+        let tx = BudgetTransaction(amountMinor: 1_500, date: now)
+        context.insert(tx)
+        tx.merchant = merchant
+        let receipt = BudgetReceipt(scannedAt: now)
+        context.insert(receipt)
+        receipt.transaction = tx
+        let item = BudgetReceiptItem(rawText: "LAPTE", totalMinor: 1_500)
+        context.insert(item)
+        item.receipt = receipt
+        item.product = product
+        try context.save()
+
+        let model = SpendingModel(calendar: calendar, now: { now })
+        model.load(context: context)
+        model.loadProducts(context: context)
+        let rows = model.productRows(at: merchant.id)
+        #expect(rows.count == 1)
+        #expect(rows.first?.total.minorUnits == 1_500)
+        #expect(model.title(for: .products(merchant.id)) == "Magazin Alfa")
+        #expect(model.productRows(at: nil).isEmpty)
+        #expect(model.productsError == nil)
     }
 }

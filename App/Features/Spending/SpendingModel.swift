@@ -42,6 +42,8 @@ struct SpendingRow: Identifiable {
 final class SpendingModel {
     private(set) var period: MonthPeriod
     private(set) var loadError: String?
+    private(set) var productsError: String?
+    private var wantsProducts = false
     private var records: [SpendRecord] = []
     private var nodes: [CategoryNode] = []
     private var lines: [ProductLineRecord] = []
@@ -76,12 +78,35 @@ final class SpendingModel {
                 palette[category.id] = Neon.color(forCategory: category.id, hex: category.colorHex)
             }
             colors = palette
-            lines = try ProductStore(context: context).productLines(from: period.start, to: period.end)
-            let merchants = try context.fetch(FetchDescriptor<BudgetMerchant>())
-            merchantNames = Self.names(of: merchants)
             loadError = nil
         } catch {
             loadError = String(localized: "Nu am putut încărca cheltuielile. Încearcă din nou.")
+        }
+        if wantsProducts { reloadProducts() }
+    }
+
+    /// Liniile de bon și numele comercianților se încarcă doar cât timp e afișat nivelul `.products`.
+    func loadProducts(context: ModelContext) {
+        self.context = context
+        wantsProducts = true
+        reloadProducts()
+    }
+
+    func unloadProducts() {
+        wantsProducts = false
+    }
+
+    private func reloadProducts() {
+        guard let context else { return }
+        do {
+            let found = try ProductStore(context: context).productLines(from: period.start, to: period.end)
+            let merchants = try context.fetch(FetchDescriptor<BudgetMerchant>())
+            lines = found
+            merchantNames = Self.names(of: merchants)
+            productsError = nil
+        } catch {
+            lines = []
+            productsError = String(localized: "Nu am putut încărca produsele. Încearcă din nou.")
         }
     }
 

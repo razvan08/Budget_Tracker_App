@@ -68,7 +68,7 @@ struct ProductPriceChart: View {
     private func rule(_ observation: PriceObservation) -> some ChartContent {
         RuleMark(x: .value("Selecție", observation.date))
             .foregroundStyle(Color.white.opacity(0.4))
-            .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
+            .annotation(position: .top, overflowResolution: AnnotationOverflowResolution(x: .fit(to: .chart), y: .disabled)) {
                 ProductChartAnnotation(observation: observation)
             }
     }
@@ -85,12 +85,14 @@ struct ProductPriceChart: View {
 
     private var xAxis: some AxisContent {
         AxisMarks(values: .automatic(desiredCount: 4)) { _ in
-            AxisValueLabel(format: Date.FormatStyle().day().month(.abbreviated).locale(ProductFormat.locale))
+            AxisValueLabel(format: Self.dayStyle)
                 .foregroundStyle(Color.white.opacity(0.6))
         }
     }
 
     // MARK: - Helperi (statici, tipuri explicite)
+
+    static let dayStyle: Date.FormatStyle = Date.FormatStyle().day().month(.abbreviated).locale(ProductFormat.locale)
 
     static func points(from history: [PriceObservation]) -> [ProductPricePoint] {
         var result: [ProductPricePoint] = []

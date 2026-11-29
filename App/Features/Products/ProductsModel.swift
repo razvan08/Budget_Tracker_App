@@ -13,7 +13,7 @@ enum ProductFormat {
     }
 
     static func priceCountText(_ count: Int) -> String {
-        count == 1 ? String(localized: "1 preț") : String(localized: "\(count) prețuri")
+        String(localized: "Prețuri: \(count)")
     }
 }
 
@@ -31,6 +31,7 @@ final class ProductsModel {
             items = try ProductStore(context: context).products()
             loadError = nil
         } catch {
+            items = []
             loadError = String(localized: "Nu am putut încărca produsele. Încearcă din nou.")
         }
     }
@@ -66,6 +67,9 @@ final class ProductDetailModel {
             stores = PriceStats.storeComparison(for: productID, observations, currency: currency)
             loadError = nil
         } catch {
+            summary = nil
+            history = []
+            stores = []
             loadError = String(localized: "Nu am putut încărca prețurile. Încearcă din nou.")
         }
     }

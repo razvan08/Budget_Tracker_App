@@ -16,20 +16,32 @@ struct SpendingProductsView: View {
         .navigationTitle(model.title(for: .products(merchantID)))
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .top) { SpendingMonthSelector(model: model) }
-        .onAppear { model.load(context: context) }
+        .onAppear {
+            model.load(context: context)
+            model.loadProducts(context: context)
+        }
+        .onDisappear { model.unloadProducts() }
     }
 
     @ViewBuilder
     private var content: some View {
         let rows = model.productRows(at: merchantID)
         VStack(spacing: Spacing.l) {
-            if let error = model.loadError {
+            if let error = model.loadError ?? model.productsError {
                 Text(error).foregroundStyle(Neon.red)
             }
             GlassCard {
                 if rows.isEmpty { emptyContent } else { list(rows) }
             }
+            if !rows.isEmpty { footer }
         }
+    }
+
+    private var footer: some View {
+        Text("Toate produsele de pe bonurile scanate la acest comerciant în luna aleasă")
+            .font(.footnote)
+            .foregroundStyle(.white.opacity(0.7))
+            .multilineTextAlignment(.center)
     }
 
     private var emptyContent: some View {
@@ -91,7 +103,7 @@ struct ProductSpendRowView: View {
 
     private var countText: String {
         let count = spend.count
-        return count == 1 ? String(localized: "1 linie") : String(localized: "\(count) linii")
+        return String(localized: "Linii: \(count)")
     }
 
     private var accessibilityText: String {

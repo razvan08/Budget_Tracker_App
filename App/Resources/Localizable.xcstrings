@@ -1920,6 +1920,36 @@
           }
         }
       }
+    },
+    "Prețuri: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prices: %lld"
+          }
+        }
+      }
+    },
+    "Linii: %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines: %lld"
+          }
+        }
+      }
+    },
+    "Toate produsele de pe bonurile scanate la acest comerciant în luna aleasă" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All products on receipts scanned at this merchant in the selected month"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
