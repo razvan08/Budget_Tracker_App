@@ -36,6 +36,7 @@ RecurringRule (id, merchant?, expectedAmountMinor, cadence, nextDate, isConfirme
 Tag       (id, name, colorHex)
 ```
 Sumele se stochează în **unități minore** (`Int64`, bani), cu moneda ISO separat, ca să nu apară erori de rotunjire.
+**Convenție de semn:** cheltuielile au `amountMinor` **pozitiv**. `amountBaseMinor` (în RON) nu se recalculează la editare dacă suma și moneda nu s-au schimbat. Veniturile și rambursările (cu semn negativ) nu sunt încă suportate; când apar, e nevoie de un ADR.
 
 ## Persistență și update-uri
 - Store-ul se află la `<AppGroup>/Library/Application Support/Budget.store` (`StoreLocator`).
