@@ -1,0 +1,112 @@
+import BudgetCore
+import Foundation
+import SwiftData
+import Testing
+@testable import Budget
+
+@MainActor
+@Suite("SpendingStore")
+struct SpendingStoreTests {
+    private static let calendar: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }()
+
+    private func date(_ y: Int, _ m: Int, _ d: Int, hour: Int = 12) -> Date {
+        Self.calendar.date(from: DateComponents(year: y, month: m, day: d, hour: hour))!
+    }
+
+    private func makeStack() throws -> (container: ModelContainer, context: ModelContext, store: SpendingStore) {
+        let container = try PersistenceController.makeContainer(inMemory: true)
+        let context = ModelContext(container)
+        return (container, context, SpendingStore(context: context))
+    }
+
+    private func march() -> MonthPeriod {
+        MonthPeriod(containing: date(2026, 3, 15), calendar: Self.calendar)
+    }
+
+    @Test func excludesPendingTransactions() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        ctx.insert(BudgetTransaction(amountMinor: 1_000, date: date(2026, 3, 5)))
+        ctx.insert(BudgetTransaction(amountMinor: 2_000, date: date(2026, 3, 6), status: .pending))
+        try ctx.save()
+        let records = try store.records(in: march())
+        #expect(records.map(\.amount.minorUnits) == [1_000])
+    }
+
+    @Test func periodBoundariesAreStartInclusiveEndExclusive() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let period = march()
+        ctx.insert(BudgetTransaction(amountMinor: 1, date: period.start))
+        ctx.insert(BudgetTransaction(amountMinor: 2, date: period.end))
+        ctx.insert(BudgetTransaction(amountMinor: 4, date: period.start.addingTimeInterval(-1)))
+        ctx.insert(BudgetTransaction(amountMinor: 8, date: period.end.addingTimeInterval(-1)))
+        try ctx.save()
+        let records = try store.records(in: period)
+        #expect(records.map(\.amount.minorUnits) == [1, 8])
+    }
+
+    @Test func mapsCategoryMerchantAndName() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let category = BudgetCategory(name: "Alimente")
+        let merchant = BudgetMerchant(canonicalName: "Kaufland")
+        ctx.insert(category)
+        ctx.insert(merchant)
+        let tx = BudgetTransaction(amountMinor: 5_000, date: date(2026, 3, 10))
+        ctx.insert(tx)
+        tx.category = category
+        tx.merchant = merchant
+        try ctx.save()
+        let records = try store.records(in: march())
+        #expect(records.count == 1)
+        #expect(records.first?.categoryID == category.id)
+        #expect(records.first?.merchantID == merchant.id)
+        #expect(records.first?.merchantName == "Kaufland")
+        #expect(records.first?.date == date(2026, 3, 10))
+    }
+
+    @Test func transactionWithoutCategoryAndMerchantMapsToNil() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        ctx.insert(BudgetTransaction(amountMinor: 700, date: date(2026, 3, 3)))
+        try ctx.save()
+        let records = try store.records(in: march())
+        #expect(records.count == 1)
+        #expect(records.first?.categoryID == nil)
+        #expect(records.first?.merchantID == nil)
+        #expect(records.first?.merchantName == nil)
+    }
+
+    @Test func usesBaseAmountInBaseCurrency() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        ctx.insert(BudgetTransaction(amountMinor: 1_000, currency: "EUR", amountBaseMinor: 5_000,
+                                     date: date(2026, 3, 12)))
+        try ctx.save()
+        let records = try store.records(in: march())
+        #expect(records.count == 1)
+        #expect(records.first?.amount == Money(minorUnits: 5_000, currency: BudgetStore.baseCurrency))
+    }
+
+    @Test func categoryNodesCarryParentID() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let parent = BudgetCategory(name: "Mâncare", sortOrder: 0)
+        let child = BudgetCategory(name: "Restaurante", sortOrder: 1)
+        ctx.insert(parent)
+        ctx.insert(child)
+        child.parent = parent
+        try ctx.save()
+        let nodes = try store.categoryNodes()
+        #expect(nodes.count == 2)
+        #expect(nodes.first { $0.id == parent.id }?.parentID == nil)
+        #expect(nodes.first { $0.id == child.id }?.parentID == parent.id)
+        #expect(nodes.first { $0.id == child.id }?.sortOrder == 1)
+        #expect(nodes.first { $0.id == child.id }?.name == "Restaurante")
+    }
+}
