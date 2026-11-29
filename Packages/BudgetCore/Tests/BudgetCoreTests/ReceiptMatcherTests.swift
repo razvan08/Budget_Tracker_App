@@ -18,7 +18,7 @@ struct ReceiptMatcherTests {
     }
 
     static func candidate(
-        _ n: UInt8, _ minor: Int64, _ date: Date, _ merchant: String? = "LIDL DISCOUNT SRL 0123 BUCURESTI",
+        _ n: UInt8, _ minor: Int64, _ date: Date, _ merchant: String? = "MAGAZIN ALFA SRL 0123 BUCURESTI",
         currency: Currency = .ron
     ) -> TransactionCandidate {
         TransactionCandidate(
@@ -26,9 +26,18 @@ struct ReceiptMatcherTests {
             amount: Money(minorUnits: minor, currency: currency), date: date, merchantName: merchant)
     }
 
+    func match(
+        _ candidates: [TransactionCandidate], total: Int64 = 4599, date: Date = ReceiptMatcherTests.date(2026, 3, 15),
+        merchant: String? = "Magazin Alfa"
+    ) -> ReceiptMatch? {
+        ReceiptMatcher.match(
+            total: Money(minorUnits: total), date: date, merchantName: merchant, candidates: candidates,
+            calendar: Self.calendar)
+    }
+
     func best(
         _ candidates: [TransactionCandidate], total: Int64 = 4599, date: Date = ReceiptMatcherTests.date(2026, 3, 15),
-        merchant: String? = "Lidl Discount"
+        merchant: String? = "Magazin Alfa"
     ) -> TransactionCandidate? {
         ReceiptMatcher.bestMatch(
             total: Money(minorUnits: total), date: date, merchantName: merchant, candidates: candidates,
@@ -62,7 +71,7 @@ struct ReceiptMatcherTests {
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(identifier: "UTC")!
         let result = ReceiptMatcher.bestMatch(
-            total: Money(minorUnits: 4599), date: a, merchantName: "Lidl Discount", candidates: [c], calendar: utc)
+            total: Money(minorUnits: 4599), date: a, merchantName: "Magazin Alfa", candidates: [c], calendar: utc)
         #expect(result == nil)  // UTC: 31 mar vs 2 apr
     }
 
@@ -79,24 +88,43 @@ struct ReceiptMatcherTests {
     }
 
     @Test func differentMerchantExcludedEqualPreferred() {
-        let other = Self.candidate(1, 4599, Self.date(2026, 3, 15), "KAUFLAND 2341")
-        let same = Self.candidate(2, 4560, Self.date(2026, 3, 14), "LIDL DISCOUNT SRL 0123 BUCURESTI")
+        let other = Self.candidate(1, 4599, Self.date(2026, 3, 15), "LANT BETA 2341")
+        let same = Self.candidate(2, 4560, Self.date(2026, 3, 14), "MAGAZIN ALFA SRL 0123 BUCURESTI")
         #expect(best([other]) == nil)
         #expect(best([other, same]) == same)
     }
 
     @Test func equalMerchantBeatsCompatibleAndUnknown() {
         let unknown = Self.candidate(1, 4599, Self.date(2026, 3, 15), nil)
-        let compatible = Self.candidate(2, 4599, Self.date(2026, 3, 15), "Lidl Discount Express")
-        let equal = Self.candidate(3, 4580, Self.date(2026, 3, 14), "LIDL DISCOUNT 0456")
-        #expect(best([unknown, compatible], merchant: "Lidl Discount")?.id == compatible.id)
-        #expect(best([unknown, compatible, equal], merchant: "Lidl Discount")?.id == equal.id)
-        #expect(best([unknown]) == unknown)
+        let compatible = Self.candidate(2, 4599, Self.date(2026, 3, 15), "Magazin Alfa Express")
+        let equal = Self.candidate(3, 4580, Self.date(2026, 3, 14), "MAGAZIN ALFA 0456")
+        #expect(match([unknown, compatible])?.candidate.id == compatible.id)
+        #expect(match([unknown, compatible])?.confidence == .medium)
+        #expect(match([unknown, compatible, equal])?.candidate.id == equal.id)
+        #expect(match([unknown, compatible, equal])?.confidence == .high)
+        #expect(best([unknown, compatible, equal]) == equal)
     }
 
-    @Test func missingReceiptMerchantMatchesOnAmountAndDate() {
-        let c = Self.candidate(1, 4599, Self.date(2026, 3, 15), "KAUFLAND 2341")
-        #expect(best([c], merchant: nil) == c)
+    @Test func missingMerchantIsLowConfidenceAndNotAutoLinked() {
+        let c = Self.candidate(1, 4599, Self.date(2026, 3, 15), "LANT BETA 2341")
+        #expect(match([c], merchant: nil)?.confidence == .low)
+        #expect(match([c], merchant: nil)?.candidate == c)
+        #expect(best([c], merchant: nil) == nil)
+        let unknown = Self.candidate(2, 4599, Self.date(2026, 3, 15), nil)
+        #expect(match([unknown])?.confidence == .low)
+        #expect(best([unknown]) == nil)
+    }
+
+    @Test func compatibleOnlyIsNotAutoLinked() {
+        let compatible = Self.candidate(1, 4599, Self.date(2026, 3, 15), "Magazin Alfa Express")
+        #expect(match([compatible])?.confidence == .medium)
+        #expect(best([compatible]) == nil)
+    }
+
+    @Test func shortPrefixIsNotCompatible() {
+        let c = Self.candidate(1, 4599, Self.date(2026, 3, 15), "Casa Pizza X")
+        #expect(match([c], merchant: "Casa") == nil)
+        #expect(match([c], merchant: "Casa Pizza")?.confidence == .medium)
     }
 
     @Test func differentCurrencyExcluded() {
@@ -106,18 +134,33 @@ struct ReceiptMatcherTests {
         #expect(best([eur, ron]) == ron)
     }
 
-    @Test func closerAmountThenCloserDate() {
+    @Test func closerAmountWins() {
         let farAmount = Self.candidate(1, 4650, Self.date(2026, 3, 15))
         let nearAmount = Self.candidate(2, 4600, Self.date(2026, 3, 16))
         #expect(best([farAmount, nearAmount]) == nearAmount)
-        let sameDay = Self.candidate(3, 4600, Self.date(2026, 3, 15))
-        #expect(best([nearAmount, sameDay]) == sameDay)
+        #expect(best([nearAmount, farAmount]) == nearAmount)
     }
 
-    @Test func deterministicUUIDTieBreak() {
+    @Test func sameScoreIsAmbiguous() {
         let a = Self.candidate(1, 4599, Self.date(2026, 3, 15))
         let b = Self.candidate(2, 4599, Self.date(2026, 3, 15))
-        #expect(best([b, a]) == a)
-        #expect(best([a, b]) == a)
+        #expect(best([b, a]) == nil)
+        #expect(best([a, b]) == nil)
+        #expect(match([a, b]) == nil)
+        // aceeași diferență în sens opus (±1) e tot ambiguu
+        let up = Self.candidate(3, 4600, Self.date(2026, 3, 15))
+        let down = Self.candidate(4, 4598, Self.date(2026, 3, 15))
+        #expect(best([up, down]) == nil)
+        // un al treilea, mai bun, rezolvă ambiguitatea
+        #expect(best([a, b, up]) == nil)
+        let exact = Self.candidate(5, 4599, Self.date(2026, 3, 15))
+        #expect(best([up, down, exact]) == exact)
+    }
+
+    @Test func zeroTotalMatchesOnlyZero() {
+        let zero = Self.candidate(1, 0, Self.date(2026, 3, 15))
+        let one = Self.candidate(2, 1, Self.date(2026, 3, 15))
+        #expect(best([one], total: 0) == nil)
+        #expect(best([one, zero], total: 0) == zero)
     }
 }

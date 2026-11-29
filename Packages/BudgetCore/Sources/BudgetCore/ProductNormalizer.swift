@@ -4,7 +4,7 @@ import Foundation
 public struct NormalizedProduct: Sendable, Hashable {
     /// Nume generic, capitalizat ca titlu (ex. „Lapte”).
     public var canonicalName: String
-    /// Restul informației (ex. „Zuzex 1,5% 1L”); `nil` dacă nu rămâne nimic.
+    /// Restul informației (ex. „Brand A 1,5% 1L”); `nil` dacă nu rămâne nimic.
     public var variant: String?
     /// Cheie de deduplicare: canonical + variant, lowercase, fără diacritice, spații simple.
     public var key: String
@@ -16,51 +16,55 @@ public struct NormalizedProduct: Sendable, Hashable {
     }
 }
 
-/// Normalizarea numelor de produse tipărite pe bonuri („LAPTE ZUZEX 1.5% 1L” → Lapte + „Zuzex 1,5% 1L”).
+/// Normalizarea numelor de produse tipărite pe bonuri („LAPTE BRAND A 1.5% 1L” → Lapte + „Brand A 1,5% 1L”).
 public enum ProductNormalizer {
-    /// Termen generic: nume afișat + secvențe de tokeni (fără diacritice, lowercase) care îl desemnează.
+    /// Termen generic: nume afișat, forme complete (secvențe de tokeni, fără diacritice, lowercase) și abrevieri.
     private struct Term {
         let display: String
-        let forms: [[String]]
+        let full: [[String]]
+        /// Abreviere acceptată ca prim token, urmată de punct SAU dacă următorul token nu e cuvânt din dicționar.
+        var lenient: [String] = []
+        /// Abreviere ambiguă: acceptată doar ca prim token urmat de punct (`DET.`, `CAS.`).
+        var dotOnly: [String] = []
     }
 
-    /// Dicționar intern, extensibil: adaugă o intrare nouă pentru un termen generic nou.
+    /// Dicționar intern, extensibil. Abrevierile de 2 litere sunt excluse intenționat (prea ambigue).
     private static let terms: [Term] = [
-        Term(display: "Lapte", forms: [["lapte"], ["lap"], ["lapt"]]),
-        Term(display: "Pâine", forms: [["paine"], ["pain"]]),
-        Term(display: "Iaurt", forms: [["iaurt"], ["iau"], ["iaur"]]),
-        Term(display: "Brânză", forms: [["branza"], ["bran"], ["br"]]),
-        Term(display: "Ouă", forms: [["oua"], ["ou"]]),
-        Term(display: "Apă", forms: [["apa"]]),
-        Term(display: "Cafea", forms: [["cafea"], ["caf"]]),
-        Term(display: "Zahăr", forms: [["zahar"], ["zah"]]),
-        Term(display: "Făină", forms: [["faina"], ["fain"]]),
-        Term(display: "Ulei", forms: [["ulei"], ["ul"]]),
-        Term(display: "Unt", forms: [["unt"]]),
-        Term(display: "Smântână", forms: [["smantana"], ["smant"], ["smnt"]]),
-        Term(display: "Cașcaval", forms: [["cascaval"], ["casc"], ["cas"]]),
-        Term(display: "Suc", forms: [["suc"]]),
-        Term(display: "Bere", forms: [["bere"]]),
-        Term(display: "Vin", forms: [["vin"]]),
-        Term(display: "Banane", forms: [["banane"], ["banana"]]),
-        Term(display: "Mere", forms: [["mere"]]),
-        Term(display: "Roșii", forms: [["rosii"], ["rosie"]]),
-        Term(display: "Cartofi", forms: [["cartofi"], ["cartof"], ["cart"]]),
-        Term(display: "Ceapă", forms: [["ceapa"]]),
-        Term(display: "Pui", forms: [["pui"]]),
-        Term(display: "Porc", forms: [["porc"]]),
-        Term(display: "Vită", forms: [["vita"], ["vit"]]),
-        Term(display: "Șampon", forms: [["sampon"], ["samp"]]),
-        Term(display: "Detergent", forms: [["detergent"], ["deterg"], ["det"]]),
-        Term(display: "Hârtie igienică", forms: [["hartie", "igienica"], ["hartie", "igien"], ["hartie", "ig"], ["h", "igienica"]]),
-        Term(display: "Șuncă", forms: [["sunca"]]),
-        Term(display: "Salam", forms: [["salam"]]),
-        Term(display: "Ciocolată", forms: [["ciocolata"], ["cioc"]]),
-        Term(display: "Orez", forms: [["orez"]]),
-        Term(display: "Sare", forms: [["sare"]]),
-        Term(display: "Morcovi", forms: [["morcovi"], ["morcov"]]),
-        Term(display: "Castraveți", forms: [["castraveti"], ["castravete"]]),
-        Term(display: "Portocale", forms: [["portocale"]]),
+        Term(display: "Lapte", full: [["lapte"]], lenient: ["lap", "lapt"]),
+        Term(display: "Pâine", full: [["paine"]], dotOnly: ["pain"]),
+        Term(display: "Iaurt", full: [["iaurt"]], lenient: ["iau", "iaur"]),
+        Term(display: "Brânză", full: [["branza"]], dotOnly: ["bran"]),
+        Term(display: "Ouă", full: [["oua"]]),
+        Term(display: "Apă", full: [["apa"]]),
+        Term(display: "Cafea", full: [["cafea"]], dotOnly: ["caf"]),
+        Term(display: "Zahăr", full: [["zahar"]], dotOnly: ["zah"]),
+        Term(display: "Făină", full: [["faina"]], dotOnly: ["fain"]),
+        Term(display: "Ulei", full: [["ulei"]]),
+        Term(display: "Unt", full: [["unt"]]),
+        Term(display: "Smântână", full: [["smantana"], ["smant"]], dotOnly: ["smnt"]),
+        Term(display: "Cașcaval", full: [["cascaval"]], dotOnly: ["casc", "cas"]),
+        Term(display: "Suc", full: [["suc"]]),
+        Term(display: "Bere", full: [["bere"]]),
+        Term(display: "Vin", full: [["vin"]]),
+        Term(display: "Banane", full: [["banane"], ["banana"]]),
+        Term(display: "Mere", full: [["mere"]]),
+        Term(display: "Roșii", full: [["rosii"], ["rosie"]]),
+        Term(display: "Cartofi", full: [["cartofi"], ["cartof"]], dotOnly: ["cart"]),
+        Term(display: "Ceapă", full: [["ceapa"]]),
+        Term(display: "Pui", full: [["pui"]]),
+        Term(display: "Porc", full: [["porc"]]),
+        Term(display: "Vită", full: [["vita"]], dotOnly: ["vit"]),
+        Term(display: "Șampon", full: [["sampon"]], dotOnly: ["samp"]),
+        Term(display: "Detergent", full: [["detergent"], ["deterg"]], dotOnly: ["det"]),
+        Term(display: "Hârtie igienică", full: [["hartie", "igienica"], ["hartie", "igien"]]),
+        Term(display: "Șuncă", full: [["sunca"]]),
+        Term(display: "Salam", full: [["salam"]]),
+        Term(display: "Ciocolată", full: [["ciocolata"]], dotOnly: ["cioc"]),
+        Term(display: "Orez", full: [["orez"]]),
+        Term(display: "Sare", full: [["sare"]]),
+        Term(display: "Morcovi", full: [["morcovi"], ["morcov"]]),
+        Term(display: "Castraveți", full: [["castraveti"], ["castravete"]]),
+        Term(display: "Portocale", full: [["portocale"]]),
     ]
 
     private static let unitDisplay: [String: String] = [
@@ -72,11 +76,24 @@ public enum ProductNormalizer {
     private static let pattern =
         #"(?<![a-z0-9.,])(?:(\d+)\s*x\s*(\d+(?:[.,]\d+)?)\s*(kg|gr|g|ml|cl|lt|l)|(\d+(?:[.,]\d+)?)\s*(kg|gr|g|ml|cl|lt|l|bucati|buc)|(\d+(?:[.,]\d+)?)\s*%)(?![a-z0-9])"#
 
+    /// Versiunea formatului cheii. Cheia NU se persistă: se recalculează din `canonicalName` + `variant`
+    /// (sau din textul brut al liniei, la reprocesare). Dacă formatul cheii se schimbă, versiunea crește.
+    public static let keyVersion = 1
+
+    private struct Token {
+        let text: String
+        let dotAfter: Bool
+    }
+
     /// Normalizează un nume brut de produs.
+    ///
+    /// `key`: nume canonic + tokeni de variantă sortați și deduplicați; volumul în ML, masa în G
+    /// (deci 1L = 1000ML, 500G = 0,5KG), fără zerouri inutile.
     public static func normalize(_ rawName: String) -> NormalizedProduct {
         let lowered = rawName.lowercased()
         var percents: [String] = []
         var quantities: [String] = []
+        var quantityKeys: [String] = []
         var remaining = ""
 
         if let regex = try? NSRegularExpression(pattern: pattern) {
@@ -92,8 +109,10 @@ public enum ProductNormalizer {
                 }
                 if let count = group(1), let size = group(2), let unit = group(3) {
                     quantities.append("\(count)x\(formatNumber(size))\(unitDisplay[unit] ?? unit.uppercased())")
+                    quantityKeys.append("\(count)x\(canonicalQuantity(size, unit))")
                 } else if let size = group(4), let unit = group(5) {
                     quantities.append("\(formatNumber(size))\(unitDisplay[unit] ?? unit.uppercased())")
+                    quantityKeys.append(canonicalQuantity(size, unit))
                 } else if let value = group(6) {
                     percents.append("\(formatNumber(value))%")
                 }
@@ -103,33 +122,35 @@ public enum ProductNormalizer {
             remaining = lowered
         }
 
-        let tokens = remaining.split(whereSeparator: { !($0.isLetter || $0.isNumber) }).map(String.init)
-        var canonical: String?
+        let tokens = tokenize(remaining)
+        var canonical = "Produs"
         var rest = tokens
-        if let (display, length) = matchTerm(tokens) {
-            canonical = display
-            rest = Array(tokens.dropFirst(length))
+        if let found = matchTerm(tokens) {
+            canonical = found.display
+            rest.removeSubrange(found.start..<(found.start + found.length))
         } else if let first = tokens.first {
-            canonical = titleCase(first)
-            rest = Array(tokens.dropFirst())
+            canonical = titleCase(first.text)
+            rest.removeFirst()
         }
 
-        let parts = rest.map(titleCase) + percents + quantities
+        let words = rest.map { titleCase($0.text) }
+        let parts = words + percents + quantities
         let variant = parts.isEmpty ? nil : parts.joined(separator: " ")
-        let name = canonical ?? titleCase(rawName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
-        return NormalizedProduct(canonicalName: name, variant: variant, key: makeKey(name, variant))
+        let keyTokens = Set(words.map(fold) + percents + quantityKeys).sorted()
+        let key = ([fold(canonical)] + keyTokens).joined(separator: " ")
+        return NormalizedProduct(canonicalName: canonical, variant: variant, key: key)
     }
 
     /// Potrivire cu produse existente: întâi după `key`, apoi același `canonicalName`
-    /// cu similaritate Jaccard de token-uri pe `variant` ≥ 0,8 (cea mai mare; la egalitate, cheia mai mică).
+    /// cu similaritate Jaccard de token-uri din cheie ≥ 0,8 (cea mai mare; la egalitate, cheia mai mică).
     public static func match(_ product: NormalizedProduct, in existing: [NormalizedProduct]) -> NormalizedProduct? {
         if let exact = existing.first(where: { $0.key == product.key }) { return exact }
         let canonical = fold(product.canonicalName)
-        let tokens = Set(variantTokens(product.variant))
+        let tokens = Set(similarityTokens(product))
         guard !tokens.isEmpty else { return nil }
         var best: (product: NormalizedProduct, score: Double)?
         for candidate in existing where fold(candidate.canonicalName) == canonical {
-            let other = Set(variantTokens(candidate.variant))
+            let other = Set(similarityTokens(candidate))
             guard !other.isEmpty else { continue }
             let score = Double(tokens.intersection(other).count) / Double(tokens.union(other).count)
             guard score >= 0.8 else { continue }
@@ -146,20 +167,72 @@ public enum ProductNormalizer {
 
     // MARK: - Helperi
 
-    private static func variantTokens(_ variant: String?) -> [String] {
-        guard let variant else { return [] }
-        return fold(variant).split(separator: " ").map(String.init)
+    /// Tokenii cheii fără prefixul canonic (cantitățile sunt deja canonicalizate).
+    private static func similarityTokens(_ product: NormalizedProduct) -> [String] {
+        let prefix = fold(product.canonicalName)
+        if product.key == prefix { return [] }
+        if product.key.hasPrefix(prefix + " ") {
+            return product.key.dropFirst(prefix.count + 1).split(separator: " ").map(String.init)
+        }
+        return fold(product.variant ?? "").split(separator: " ").map(String.init)
     }
 
-    private static func matchTerm(_ tokens: [String]) -> (String, Int)? {
-        let folded = tokens.map(fold)
-        var best: (String, Int)?
-        for term in terms {
-            for form in term.forms where folded.count >= form.count && Array(folded.prefix(form.count)) == form {
-                if best == nil || form.count > best!.1 { best = (term.display, form.count) }
+    private static func tokenize(_ text: String) -> [Token] {
+        var tokens: [Token] = []
+        var current = ""
+        for ch in text {
+            if ch.isLetter || ch.isNumber {
+                current.append(ch)
+            } else if !current.isEmpty {
+                tokens.append(Token(text: current, dotAfter: ch == "."))
+                current = ""
             }
         }
-        return best
+        if !current.isEmpty { tokens.append(Token(text: current, dotAfter: false)) }
+        return tokens
+    }
+
+    private static func isDictionaryWord(_ folded: String) -> Bool {
+        terms.contains { term in term.full.contains { $0.first == folded } }
+    }
+
+    /// Primul termen din dicționar printre primii 3 tokeni; abrevierile doar pe prima poziție.
+    private static func matchTerm(_ tokens: [Token]) -> (display: String, start: Int, length: Int)? {
+        let folded = tokens.map { fold($0.text) }
+        for start in 0..<min(3, tokens.count) {
+            var best: (String, Int)?
+            for term in terms {
+                for form in term.full
+                where start + form.count <= folded.count && Array(folded[start..<(start + form.count)]) == form {
+                    if best == nil || form.count > best!.1 { best = (term.display, form.count) }
+                }
+                guard start == 0, best == nil else { continue }
+                let word = folded[0]
+                let nextIsWord = folded.count > 1 && isDictionaryWord(folded[1])
+                if term.dotOnly.contains(word) && tokens[0].dotAfter {
+                    best = (term.display, 1)
+                } else if term.lenient.contains(word) && (tokens[0].dotAfter || !nextIsWord) {
+                    best = (term.display, 1)
+                }
+            }
+            if let best { return (best.0, start, best.1) }
+        }
+        return nil
+    }
+
+    /// Cantitate canonică pentru cheie: volum în ml, masă în g, fără zerouri inutile („1l” → „1000ml”).
+    private static func canonicalQuantity(_ size: String, _ unit: String) -> String {
+        let value = Decimal(string: size.replacingOccurrences(of: ",", with: ".")) ?? 0
+        let (scaled, suffix): (Decimal, String)
+        switch unit {
+        case "kg": (scaled, suffix) = (value * 1000, "g")
+        case "g", "gr": (scaled, suffix) = (value, "g")
+        case "l", "lt": (scaled, suffix) = (value * 1000, "ml")
+        case "cl": (scaled, suffix) = (value * 10, "ml")
+        case "ml": (scaled, suffix) = (value, "ml")
+        default: (scaled, suffix) = (value, "buc")
+        }
+        return "\(scaled)".replacingOccurrences(of: ".", with: ",") + suffix
     }
 
     /// „1.50” → „1,5”, „2.0” → „2”, „500” → „500”.
@@ -183,9 +256,5 @@ public enum ProductNormalizer {
         }
         result = result.folding(options: .diacriticInsensitive, locale: nil)
         return result.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
-    }
-
-    private static func makeKey(_ canonical: String, _ variant: String?) -> String {
-        fold(variant.map { canonical + " " + $0 } ?? canonical)
     }
 }
