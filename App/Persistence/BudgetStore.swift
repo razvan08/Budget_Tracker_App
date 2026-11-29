@@ -14,7 +14,7 @@ enum BudgetStoreError: Error, Equatable {
 @MainActor
 struct BudgetStore {
     /// Moneda de bază: `amountBaseMinor` e mereu în ea (TODO(M6): configurabilă).
-    static let baseCurrency: Currency = .ron
+    nonisolated static let baseCurrency: Currency = .ron
 
     let context: ModelContext
 
