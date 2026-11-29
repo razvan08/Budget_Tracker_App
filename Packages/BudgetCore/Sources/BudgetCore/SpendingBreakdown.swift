@@ -147,14 +147,14 @@ public enum SpendingBreakdown {
         }
     }
 
-    private static func nodeIndex(_ nodes: [CategoryNode]) -> [UUID: CategoryNode] {
+    static func nodeIndex(_ nodes: [CategoryNode]) -> [UUID: CategoryNode] {
         // La id duplicat câștigă primul nod (determinist după ordinea intrării).
         Dictionary(nodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// Nodul `id` urmat de strămoșii lui, până la rădăcină; se oprește la părinte lipsă sau ciclu.
     /// Gol dacă `id` e necunoscut.
-    private static func chain(from id: UUID, index: [UUID: CategoryNode]) -> [CategoryNode] {
+    static func chain(from id: UUID, index: [UUID: CategoryNode]) -> [CategoryNode] {
         var result: [CategoryNode] = []
         var seen: Set<UUID> = []
         var current: UUID? = id

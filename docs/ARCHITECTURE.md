@@ -47,6 +47,7 @@ Sumele se stochează în **unități minore** (`Int64`, bani), cu moneda ISO sep
   3. Adaugi un fixture generat cu V(N-1) și un test de migrare.
 - La pornire, dacă versiunea store-ului e mai veche decât cea curentă, `StoreSnapshot` copiază fișierele `.store*` în `Snapshots/<timestamp>/` înainte de deschidere și păstrează ultimele 3 snapshot-uri.
 - Backup: AES-GCM cu cheie PBKDF2 (200k iterații) din parola utilizatorului. Fișierul `.budgetbackup` merge în folderul ales (bookmark). Se face automat săptămânal.
+- UserDefaults (App Group) păstrează doar preferințe și metadate fără valoare financiară. Singura excepție documentată ține de date: cheile de deduplicare a alertelor de buget (`BudgetAlertLedger`, format `categorie|yyyy-MM|prag`), fără sume și fără nume, curățate după 3 luni. Datele financiare stau exclusiv în SwiftData.
 
 ## Fluxuri cheie
 **Apple Pay → tranzacție**

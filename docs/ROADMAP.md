@@ -43,10 +43,14 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] UI: review bon editabil, salvare (#31)
 - [x] Istoric de prețuri, comparație între magazine, drill-down comerciant → produs (#32, #33)
 
-## M6 — Extra · `todo`
-- Bugete + alerte 80/100%, RecurrenceDetector + calendar abonamente
-- Widgets + Live Activity, Face ID, backup automat săptămânal, insights on-device
-- Redenumire/unire produse (alias persistent pentru potrivire → schemă nouă + migrare, necesită aprobare)
+## M6 — Extra · `in-progress`
+- [ ] Bugete pe categorii + alerte 80/100% (logică, persistență, UI, notificări locale)
+- [ ] RecurrenceDetector + calendar abonamente
+- [ ] Backup automat săptămânal
+- [ ] Face ID + blur în app switcher pentru ecranele cu sume
+- [ ] Widgets + Live Activity
+- [ ] Insights lunare on-device
+- [ ] Redenumire/unire produse (alias persistent pentru potrivire → schemă nouă + migrare, necesită aprobare)
 
 ## M7 — Polish · `todo`
 - Animații, accesibilitate, performanță (10k tranzacții), localizare EN
