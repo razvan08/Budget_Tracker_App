@@ -25,7 +25,7 @@ struct TrendsView: View {
             if let error = model.loadError {
                 Text(error).foregroundStyle(Neon.red)
             }
-            if model.hasLoaded && !model.hasData {
+            if model.hasLoaded && !model.hasData && model.loadError == nil {
                 emptyCard
             } else if model.hasData {
                 overviewCards

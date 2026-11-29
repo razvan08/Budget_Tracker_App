@@ -203,7 +203,7 @@ final class TrendsModel: MonthNavigating {
     }
 
     private static func percent(_ ratio: Decimal) -> String {
-        let style = Decimal.FormatStyle.Percent(locale: locale).precision(.fractionLength(0))
+        let style = Decimal.FormatStyle.Percent(locale: locale).precision(.fractionLength(0...1))
         let text = ratio.formatted(style)
         return ratio > 0 ? "+" + text : text
     }

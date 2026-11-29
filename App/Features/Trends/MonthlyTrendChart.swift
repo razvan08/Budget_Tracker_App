@@ -107,7 +107,7 @@ struct MonthlyTrendChart: View {
     /// Format scurt pe axă: „1,2k” (valoarea e în unități minore; Double doar pentru etichetă).
     private static func axisText(_ value: AxisValue) -> String {
         guard let minor = value.as(Double.self) else { return "" }
-        let major = minor / 100
+        let major = minor / Double(Currency.ron.minorUnitScale)
         if abs(major) < 1000 { return major.formatted(.number.precision(.fractionLength(0)).locale(TrendsModel.locale)) }
         let short = (major / 1000).formatted(.number.precision(.fractionLength(0...1)).locale(TrendsModel.locale))
         return short + "k"
