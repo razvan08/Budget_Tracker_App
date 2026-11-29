@@ -54,7 +54,7 @@ Deschide aplicația Buget o dată, după instalare sau după fiecare update din 
 Plata e salvată, dar fie nu are categorie, fie suma nu s-a putut citi. Setează categoria implicită a comerciantului: în Buget, **Gestionare** → **Comercianți** → alege comerciantul → **Categoria implicită**. Pentru plățile următoare, categoria se va propune automat.
 
 **Plata apare de două ori.**
-Automatizarea a rulat de două ori. A doua rulare e ignorată dacă vine în mai puțin de 10 minute de la prima, iar dialogul spune „Plată deja înregistrată”. Dacă plata chiar e dublă (două achiziții reale), adaug-o manual din **+**.
+Automatizarea a rulat de două ori. A doua rulare e ignorată dacă vine în mai puțin de 10 minute de la prima, iar dialogul spune „Plată deja înregistrată”. Dacă plata chiar e dublă (două achiziții reale), adaugă-o manual din **+**.
 
 **Automatizarea a fost lăsată pe ecran, dar acum eșuează.**
 Contul gratuit Apple expiră aplicațiile sideloaded după 7 zile. AltServer le reîmprospătează automat, dar dacă aplicația a expirat, acțiunea nu mai poate rula. Automatizarea rămâne configurată. Deschide **AltStore** pe telefon → **My Apps** → **Refresh** (numele pot varia), apoi încearcă din nou.

@@ -54,7 +54,7 @@ struct ApplePaySetupView: View {
                 Text("\(number)")
                     .font(.title3.weight(.heavy).monospacedDigit())
                     .foregroundStyle(Neon.cyan)
-                    .accessibilityHidden(true)
+                    .accessibilityLabel(Text("Pasul \(number)"))
                 Text(text)
                     .font(.body)
                     .foregroundStyle(.white)
@@ -62,7 +62,6 @@ struct ApplePaySetupView: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Pasul \(number)"))
     }
 
     private var verificationCard: some View {
@@ -91,7 +90,7 @@ struct ApplePaySetupView: View {
         guard let tx else { return String(localized: "Încă nicio plată detectată") }
         let when = tx.date.formatted(
             Date.RelativeFormatStyle(
-                presentation: .named, unitsStyle: .wide, locale: Locale(identifier: "ro_RO")))
+                presentation: .named, unitsStyle: .wide))
         let amount = MoneyFormatter.format(
             Money(minorUnits: tx.amountMinor, currency: Currency(rawValue: tx.currency)))
         return String(localized: "Ultima plată detectată: \(when) · \(amount)")
