@@ -7,6 +7,7 @@ import UserNotifications
 /// Ghid pas cu pas pentru automatizarea Apple Pay din Scurtături (acțiunea „Înregistrează plată”).
 struct ApplePaySetupView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @Query(ApplePayQuery.latest) private var latest: [BudgetTransaction]
     @State private var notificationStatus: UNAuthorizationStatus = .notDetermined
 
@@ -49,7 +50,9 @@ struct ApplePaySetupView: View {
         }
         .navigationTitle("Automatizare Apple Pay")
         .navigationBarTitleDisplayMode(.inline)
-        .task { notificationStatus = await TransactionNotifier.authorizationStatus() }
+        .task(id: scenePhase) {
+            if scenePhase == .active { notificationStatus = await TransactionNotifier.authorizationStatus() }
+        }
     }
 
     private var notificationsCard: some View {

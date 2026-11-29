@@ -13,11 +13,16 @@ final class AppRouter {
     var selectedTab: AppTab = .transactions
     /// Setat de notificare; consumat (readus pe `false`) de `TransactionsView` după ce deschide inbox-ul.
     var pendingInboxRequested = false
-    var focusTransactionID: UUID?
+    /// Tranzacția de deschis în editor (tap pe o plată deja confirmată); consumat de `TransactionsView`.
+    var editTransactionID: UUID?
 
     func openPendingInbox(focus id: UUID?) {
         selectedTab = .transactions
-        focusTransactionID = id
         pendingInboxRequested = true
+    }
+
+    func openTransaction(_ id: UUID) {
+        selectedTab = .transactions
+        editTransactionID = id
     }
 }

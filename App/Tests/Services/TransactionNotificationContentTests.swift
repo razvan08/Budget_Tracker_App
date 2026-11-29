@@ -21,8 +21,14 @@ struct TransactionNotificationContentTests {
         let draft = try #require(TransactionNotificationContent.make(
             for: .logged(id: id, amount: amount, merchantName: "Lidl", categoryName: nil, status: .pending)))
         #expect(draft.title.hasSuffix("45,99 lei · Lidl"))
-        #expect(draft.categoryIdentifier == "TRANSACTION_PENDING")
+        #expect(draft.categoryIdentifier == "TRANSACTION_LOGGED")  // fără categorie: nu e confirmabilă
         #expect(draft.userInfo["txID"] == id.uuidString)
+    }
+
+    @Test func pendingWithCategoryIsConfirmable() throws {
+        let draft = try #require(TransactionNotificationContent.make(
+            for: .logged(id: id, amount: amount, merchantName: "Lidl", categoryName: "Supermarket", status: .pending)))
+        #expect(draft.categoryIdentifier == "TRANSACTION_PENDING")
     }
 
     @Test func pendingWithoutMerchant() throws {

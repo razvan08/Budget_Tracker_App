@@ -34,10 +34,11 @@ enum TransactionNotificationContent {
                 userInfo: userInfo)
         }
         if let summary {
+            // „Confirmă” doar dacă tranzacția e confirmabilă (sumă citită și categorie setată).
             return NotificationDraft(
                 title: String(localized: "De verificat: \(summary)"),
                 body: String(localized: "Atinge pentru a alege categoria"),
-                categoryIdentifier: pendingCategory,
+                categoryIdentifier: categoryName != nil ? pendingCategory : loggedCategory,
                 userInfo: userInfo)
         }
         // Sumă necitită: nu se poate confirma, deci doar „Schimbă categoria”.

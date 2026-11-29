@@ -1,6 +1,6 @@
 import SwiftData
 import SwiftUI
-import UserNotifications
+@preconcurrency import UserNotifications
 import WidgetKit
 
 /// Setează delegate-ul și categoriile la pornire (inclusiv la lansarea din notificare).
@@ -31,31 +31,59 @@ final class NotificationResponder: NSObject, UNUserNotificationCenterDelegate, @
         let action = response.actionIdentifier
         let txID = (response.notification.request.content.userInfo[TransactionNotificationContent.txIDKey] as? String)
             .flatMap { UUID(uuidString: $0) }
-        await MainActor.run { Self.handle(action: action, txID: txID) }
+        let identifier = response.notification.request.identifier
+        let confirmed = await MainActor.run { Self.handle(action: action, txID: txID) }
+        if confirmed {
+            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [identifier])
+        }
     }
 
+    /// `true` dacă tranzacția a fost confirmată din notificare.
     @MainActor
-    static func handle(action: String, txID: UUID?) {
+    static func handle(action: String, txID: UUID?) -> Bool {
         switch action {
         case TransactionNotifier.confirmAction:
-            confirm(txID)
+            return confirm(txID)
         case TransactionNotifier.changeCategoryAction, UNNotificationDefaultActionIdentifier:
-            AppRouter.shared.openPendingInbox(focus: txID)
+            open(txID)
         default:
             break
         }
+        return false
     }
 
-    /// Confirmă doar dacă tranzacția e `pending` și confirmabilă; altfel rămâne în inbox. Eșecurile se ignoră.
+    /// Pending ⇒ inbox; deja confirmată ⇒ editorul tranzacției.
     @MainActor
-    private static func confirm(_ id: UUID?) {
-        guard let id, let container = try? SharedModelContainer.container() else { return }
+    private static func open(_ id: UUID?) {
+        guard let id else { AppRouter.shared.openPendingInbox(focus: nil); return }
+        if let tx = fetch(id).tx, tx.status != .pending {
+            AppRouter.shared.openTransaction(id)
+        } else {
+            AppRouter.shared.openPendingInbox(focus: id)
+        }
+    }
+
+    @MainActor
+    private static func fetch(_ id: UUID) -> (tx: BudgetTransaction?, context: ModelContext?) {
+        guard let container = try? SharedModelContainer.container() else { return (nil, nil) }
         let context = ModelContext(container)
         let descriptor = FetchDescriptor<BudgetTransaction>(predicate: #Predicate { $0.id == id })
+        return ((try? context.fetch(descriptor).first) ?? nil, context)
+    }
+
+    /// Confirmă doar dacă e `pending` și confirmabilă; altfel o duce pe utilizator în inbox.
+    @MainActor
+    private static func confirm(_ id: UUID?) -> Bool {
+        guard let id else { return false }
+        let (tx, context) = fetch(id)
+        guard let tx, let context else { AppRouter.shared.openPendingInbox(focus: id); return false }
         let store = PendingInboxStore(context: context)
-        guard let tx = try? context.fetch(descriptor).first, tx.status == .pending, store.canConfirm(tx) else { return }
-        if (try? store.confirm(tx)) != nil {
-            WidgetCenter.shared.reloadAllTimelines()
+        guard tx.status == .pending, store.canConfirm(tx) else {
+            AppRouter.shared.openPendingInbox(focus: id)
+            return false
         }
+        guard (try? store.confirm(tx)) != nil else { return false }
+        WidgetCenter.shared.reloadAllTimelines()
+        return true
     }
 }

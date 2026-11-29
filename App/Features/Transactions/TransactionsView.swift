@@ -98,6 +98,12 @@ struct TransactionsView: View {
                     router.pendingInboxRequested = false
                 }
             }
+            .onChange(of: router.editTransactionID, initial: true) { _, id in
+                guard let id else { return }
+                router.editTransactionID = nil
+                let descriptor = FetchDescriptor<BudgetTransaction>(predicate: #Predicate { $0.id == id })
+                if let tx = (try? context.fetch(descriptor))?.first { editing = tx }
+            }
             .onAppear { recompute() }
             .onChange(of: transactions.count) { recompute() }
             .onChange(of: transactions.map(\.updatedAt)) { recompute() }
