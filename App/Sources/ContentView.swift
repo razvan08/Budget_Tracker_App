@@ -6,11 +6,10 @@ import WidgetKit
 /// Va fi înlocuit de Dashboard în M2/M4.
 struct ContentView: View {
     @State private var probe = ProbeStore.loadRegisteringLaunch()
-    @State private var animate = false
 
     var body: some View {
         ZStack {
-            NeonBackground(animate: animate)
+            NeonBackground()
                 .ignoresSafeArea()
 
             VStack(spacing: 28) {
@@ -47,9 +46,6 @@ struct ContentView: View {
             }
             .padding(24)
         }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 6).repeatForever(autoreverses: true)) { animate = true }
-        }
     }
 
     private var diagnostics: some View {
@@ -82,27 +78,6 @@ struct ContentView: View {
         }
         try? ProbeStore.save(probe)
         WidgetCenter.shared.reloadAllTimelines()
-    }
-}
-
-/// Fundal mesh-gradient neon animat.
-struct NeonBackground: View {
-    var animate: Bool
-
-    var body: some View {
-        MeshGradient(
-            width: 3, height: 3,
-            points: [
-                [0, 0], [0.5, 0], [1, 0],
-                [0, 0.5], [animate ? 0.7 : 0.3, animate ? 0.4 : 0.6], [1, 0.5],
-                [0, 1], [0.5, 1], [1, 1],
-            ],
-            colors: [
-                .black, .indigo, .black,
-                .purple, .cyan.opacity(0.8), .pink.opacity(0.7),
-                .black, .blue, .black,
-            ]
-        )
     }
 }
 
