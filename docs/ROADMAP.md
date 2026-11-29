@@ -39,7 +39,7 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] Logică: `ReceiptLineParser` (fallback heuristic, bonuri românești) + validare total (#27)
 - [x] Logică: `ProductNormalizer` + potrivire bon ↔ tranzacție (`ReceiptMatcher`) (#28)
 - [x] Persistență: `ReceiptStore` (Receipt + ReceiptItem + Product/PricePoint, legare de tranzacție) (#29)
-- [ ] Scanare: VisionKit + Vision OCR + `ParsedReceipt` (Foundation Models) cu fallback (permisiune cameră)
+- [x] Scanare: VisionKit + Vision OCR + `ParsedReceipt` (Foundation Models) cu fallback (permisiune cameră) (#30)
 - [ ] UI: review bon editabil, salvare
 - [ ] Istoric de prețuri, comparație între magazine, drill-down comerciant → produs (preluat din M4)
 

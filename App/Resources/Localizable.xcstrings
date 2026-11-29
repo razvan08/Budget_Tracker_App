@@ -1240,6 +1240,396 @@
           }
         }
       }
+    },
+    "Acest dispozitiv nu poate scana documente." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device cannot scan documents."
+          }
+        }
+      }
+    },
+    "Adaugă linie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add line"
+          }
+        }
+      }
+    },
+    "Bonul nu a fost găsit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The receipt was not found."
+          }
+        }
+      }
+    },
+    "Cant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qty"
+          }
+        }
+      }
+    },
+    "Cantitate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quantity"
+          }
+        }
+      }
+    },
+    "Categorie (opțional)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Category (optional)"
+          }
+        }
+      }
+    },
+    "Citesc bonul…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the receipt…"
+          }
+        }
+      }
+    },
+    "Citit automat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read automatically"
+          }
+        }
+      }
+    },
+    "Citit cu Apple Intelligence" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read with Apple Intelligence"
+          }
+        }
+      }
+    },
+    "Continuă editarea" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep editing"
+          }
+        }
+      }
+    },
+    "Data" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        }
+      }
+    },
+    "Introdu totalul bonului ca să verific liniile" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the receipt total so I can check the lines"
+          }
+        }
+      }
+    },
+    "Leg de plata de %@ de la %@ din %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linking to the %@ payment at %@ from %@"
+          }
+        }
+      }
+    },
+    "Leg de plata de %@ din %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linking to the %@ payment from %@"
+          }
+        }
+      }
+    },
+    "Nu am primit nicio pagină de la scanner." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The scanner returned no pages."
+          }
+        }
+      }
+    },
+    "Nu am putut folosi camera. Verifică permisiunea din Setări și încearcă din nou." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not use the camera. Check the permission in Settings and try again."
+          }
+        }
+      }
+    },
+    "Nu am putut salva bonul" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save the receipt"
+          }
+        }
+      }
+    },
+    "Nu am putut salva bonul. Încearcă din nou." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save the receipt. Try again."
+          }
+        }
+      }
+    },
+    "Nu există linii pe bon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No lines on the receipt"
+          }
+        }
+      }
+    },
+    "Numele produsului" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Product name"
+          }
+        }
+      }
+    },
+    "Plata aleasă are deja un bon." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The chosen payment already has a receipt."
+          }
+        }
+      }
+    },
+    "Plata aleasă nu mai există." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The chosen payment no longer exists."
+          }
+        }
+      }
+    },
+    "Potrivire nesigură: verifică înainte să legi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uncertain match: check before linking."
+          }
+        }
+      }
+    },
+    "Produs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Product"
+          }
+        }
+      }
+    },
+    "Produse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Products"
+          }
+        }
+      }
+    },
+    "Renunți la modificări?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard changes?"
+          }
+        }
+      }
+    },
+    "Renunță" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard"
+          }
+        }
+      }
+    },
+    "Revino la editare" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to editing"
+          }
+        }
+      }
+    },
+    "Salvează oricum" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save anyway"
+          }
+        }
+      }
+    },
+    "Scanează bon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan receipt"
+          }
+        }
+      }
+    },
+    "Scanner indisponibil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanner unavailable"
+          }
+        }
+      }
+    },
+    "Se va crea o cheltuială nouă" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A new expense will be created"
+          }
+        }
+      }
+    },
+    "Suma liniilor (%@) diferă de total (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lines sum (%@) differs from total (%@)"
+          }
+        }
+      }
+    },
+    "Suma liniilor nu se potrivește cu totalul" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The lines do not add up to the total"
+          }
+        }
+      }
+    },
+    "Total bon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receipt total"
+          }
+        }
+      }
+    },
+    "Total linie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Line total"
+          }
+        }
+      }
+    },
+    "Totalul se potrivește" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Total matches"
+          }
+        }
+      }
+    },
+    "Totalul trebuie să fie mai mare decât zero." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The total must be greater than zero."
+          }
+        }
+      }
+    },
+    "Verifică bonul" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review receipt"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
