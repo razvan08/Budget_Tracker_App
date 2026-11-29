@@ -33,10 +33,12 @@ enum BackupError: Error, Equatable, LocalizedError {
 }
 
 /// PBKDF2-HMAC-SHA256 (CommonCrypto) + AES-GCM (CryptoKit) peste `BackupEnvelope`.
+/// Antetul (magic, versiune, KDF, iterații, salt) e autentificat ca date asociate AES-GCM.
+/// `seal`/`open` sunt CPU-intensive (PBKDF2): apelează-le în afara main actor (ex. `Task.detached`).
 enum BackupCrypto {
     static let keyLength = 32
     /// Plafon anti-DoS pentru un fișier cu antet malițios (iterațiile vin din fișier).
-    static let maximumIterations: UInt32 = 10_000_000
+    static let maximumIterations: UInt32 = 2_000_000
 
     /// Parola e normalizată NFC (aceeași parolă tastată pe tastaturi diferite) și codificată UTF-8.
     static func deriveKey(password: String, salt: Data, iterations: UInt32) throws -> SymmetricKey {
@@ -62,6 +64,18 @@ enum BackupCrypto {
         return SymmetricKey(data: derived)
     }
 
+    /// Antetul envelope-ului, identic cu prefixul lui `BackupEnvelope.serialized()` (verificat în teste).
+    static func header(iterations: UInt32, salt: Data) -> Data {
+        var out = Data()
+        out.append(BackupEnvelope.magic)
+        out.append(BackupEnvelope.currentVersion)
+        out.append(BackupEnvelope.kdfPBKDF2SHA256)
+        var be = iterations.bigEndian
+        withUnsafeBytes(of: &be) { out.append(contentsOf: $0) }
+        out.append(salt)
+        return out
+    }
+
     /// Criptează `plaintext` și întoarce bytes-ii fișierului `.budgetbackup` (salt random nou la fiecare apel).
     /// `iterations` e injectabil doar pentru teste (minimul impus de envelope rămâne 100_000).
     static func seal(_ plaintext: Data, password: String,
@@ -74,7 +88,7 @@ enum BackupCrypto {
         let salt = Data((0..<BackupEnvelope.saltLength).map { _ in UInt8.random(in: .min ... .max, using: &generator) })
         let key = try deriveKey(password: password, salt: salt, iterations: iterations)
         let box: AES.GCM.SealedBox
-        do { box = try AES.GCM.seal(plaintext, using: key) } catch { throw BackupError.sealFailed }
+        do { box = try AES.GCM.seal(plaintext, using: key, authenticating: header(iterations: iterations, salt: salt)) } catch { throw BackupError.sealFailed }
         guard let combined = box.combined else { throw BackupError.sealFailed }
         do {
             return try BackupEnvelope(iterations: iterations, salt: salt, sealed: combined).serialized()
@@ -92,7 +106,7 @@ enum BackupCrypto {
         let key = try deriveKey(password: password, salt: envelope.salt, iterations: envelope.iterations)
         do {
             let box = try AES.GCM.SealedBox(combined: envelope.sealed)
-            return try AES.GCM.open(box, using: key)
+            return try AES.GCM.open(box, using: key, authenticating: header(iterations: envelope.iterations, salt: envelope.salt))
         } catch {
             throw BackupError.wrongPasswordOrCorrupted
         }

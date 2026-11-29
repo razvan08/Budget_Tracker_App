@@ -31,8 +31,27 @@ enum CSVExportService {
                 amount: Money(minorUnits: tx.amountMinor, currency: Currency(rawValue: tx.currency)),
                 merchant: tx.merchant?.canonicalName ?? tx.rawMerchant,
                 category: category, subcategory: subcategory, note: tx.note,
-                source: tx.sourceRaw, status: tx.statusRaw,
+                source: sourceLabel(tx.sourceRaw), status: statusLabel(tx.statusRaw),
                 tags: tx.tags.map { $0.name }.sorted())
+        }
+    }
+
+    /// Etichete în română pentru valorile raw din store; necunoscut ⇒ valoarea raw.
+    static func sourceLabel(_ raw: String) -> String {
+        switch TransactionSource(rawValue: raw) {
+        case .applePay: String(localized: "Apple Pay")
+        case .manual: String(localized: "Manual")
+        case .receipt: String(localized: "Bon")
+        case .importFile: String(localized: "Import")
+        case nil: raw
+        }
+    }
+
+    static func statusLabel(_ raw: String) -> String {
+        switch TransactionStatus(rawValue: raw) {
+        case .pending: String(localized: "În așteptare")
+        case .confirmed: String(localized: "Confirmată")
+        case nil: raw
         }
     }
 

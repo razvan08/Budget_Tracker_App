@@ -53,9 +53,9 @@ struct CSVExportServiceTests {
 
         let out = lines(try CSVExportService.export(context: ctx, timeZone: utc))
         #expect(out[0] == CSVExporter.header)
-        #expect(out[1] == "2026-11-05 10:30;12,50;RON;Kaufland;Mâncare;Lactate;;lapte;manual;confirmed")
-        #expect(out[2] == "2026-11-06 08:00;5,00;EUR;POS 123;Transport;;;;manual;confirmed")
-        #expect(out[3] == "2026-11-07 09:05;-0,07;RON;;;;;;manual;confirmed")
+        #expect(out[1] == "2026-11-05 10:30;12,50;RON;Kaufland;Mâncare;Lactate;;lapte;Manual;Confirmată")
+        #expect(out[2] == "2026-11-06 08:00;5,00;EUR;POS 123;Transport;;;;Manual;Confirmată")
+        #expect(out[3] == "2026-11-07 09:05;-0,07;RON;;;;;;Manual;Confirmată")
     }
 
     @Test func rowsAreSortedByDateAscendingAndTagsByName() throws {
@@ -89,6 +89,15 @@ struct CSVExportServiceTests {
         #expect(try CSVExportService.rows(from: ctx).count == 4)
         let none = DateInterval(start: utcDate(2027, 1, 1), end: utcDate(2027, 2, 1))
         #expect(try CSVExportService.rows(from: ctx, interval: none).isEmpty)
+    }
+
+    @Test func sourceAndStatusLabelsAreRomanian() {
+        #expect(CSVExportService.sourceLabel("applePay") == "Apple Pay")
+        #expect(CSVExportService.sourceLabel("receipt") == "Bon")
+        #expect(CSVExportService.sourceLabel("import") == "Import")
+        #expect(CSVExportService.sourceLabel("altceva") == "altceva")
+        #expect(CSVExportService.statusLabel("pending") == "În așteptare")
+        #expect(CSVExportService.statusLabel("x") == "x")
     }
 
     @Test func emptyStoreProducesHeaderOnly() throws {

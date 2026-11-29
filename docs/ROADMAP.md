@@ -17,7 +17,7 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] BudgetCore: MerchantNormalizer, RulesEngine, Deduplicator, BudgetMath (+ teste)
 - [x] `SchemaV1` complet (model din ARCHITECTURE.md), seed categorii românești ierarhice
 - [x] StoreSnapshot + MigrationPlan + infrastructura de teste de migrare
-- [ ] Backup criptat (export/import) + export CSV
+- [x] Backup criptat (export/import) + export CSV
 
 ## M2 — Design system + introducere manuală · `todo`
 - Tokens Liquid Glass + neon, GlassCard, MeshGradient animat, haptics

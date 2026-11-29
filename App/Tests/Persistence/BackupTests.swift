@@ -137,6 +137,20 @@ struct BackupTests {
         #expect(try BackupCrypto.open(sealed, password: decomposed) == Data("x".utf8))
     }
 
+    @Test func headerIsAuthenticatedAndMatchesSerializedPrefix() throws {
+        let sealed = try BackupCrypto.seal(Data("conținut".utf8), password: password, iterations: testIterations)
+        let envelope = try BackupEnvelope.parse(sealed)
+        #expect(sealed.prefix(BackupEnvelope.headerLength) == BackupCrypto.header(iterations: envelope.iterations, salt: envelope.salt))
+
+        var iterationsFlipped = sealed
+        iterationsFlipped[9] ^= 0x01
+        #expect((capturedError { _ = try BackupCrypto.open(iterationsFlipped, password: password) } as? BackupError) == .wrongPasswordOrCorrupted)
+
+        var saltFlipped = sealed
+        saltFlipped[10] ^= 0x01
+        #expect((capturedError { _ = try BackupCrypto.open(saltFlipped, password: password) } as? BackupError) == .wrongPasswordOrCorrupted)
+    }
+
     @Test func tamperedOrTruncatedFilesFail() throws {
         let sealed = try BackupCrypto.seal(Data("conținut de test suficient de lung".utf8), password: password, iterations: testIterations)
 
