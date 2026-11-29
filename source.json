@@ -2,7 +2,7 @@
   "name": "Buget (privat)",
   "identifier": "com.razvan08.budgettracker.source",
   "subtitle": "Tracking local al bugetului",
-  "description": "Sursă SideStore pentru aplicația Buget. Toate datele rămân pe telefon.",
+  "description": "Sursă AltStore pentru aplicația Buget. Toate datele rămân pe telefon.",
   "tintColor": "00E5FF",
   "apps": [
     {
@@ -15,6 +15,15 @@
       "tintColor": "00E5FF",
       "category": "utilities",
       "versions": [
+        {
+          "version": "0.2.0",
+          "buildVersion": "11",
+          "date": "2026-11-29T00:25:06Z",
+          "localizedDescription": "M1 — Date: baza de date (SchemaV1) + categorii românești, snapshot automat la update, backup criptat și export CSV (fără ecran încă). Nimic nou vizibil; contorul de test rămâne.",
+          "downloadURL": "https://github.com/razvan08/Budget_Tracker_App/releases/download/v0.2.0/Budget.ipa",
+          "size": 878287,
+          "minOSVersion": "26.0"
+        },
         {
           "version": "0.1.1",
           "buildVersion": "4",
