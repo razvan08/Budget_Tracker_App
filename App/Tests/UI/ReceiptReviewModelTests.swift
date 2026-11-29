@@ -1,4 +1,5 @@
 import BudgetCore
+import CoreGraphics
 import Foundation
 import SwiftData
 import Testing
@@ -7,15 +8,17 @@ import Testing
 @MainActor
 @Suite("ReceiptReviewModel")
 struct ReceiptReviewModelTests {
+    private static var containers: [ModelContainer] = []
     private let day = Date(timeIntervalSince1970: 1_700_000_000)
     private let calendar = Calendar(identifier: .gregorian)
 
     private func makeContext() throws -> ModelContext {
         let container = try PersistenceController.makeContainer(inMemory: true)
+        Self.containers.append(container)  // mainContext nu trăiește fără container
         return container.mainContext
     }
 
-    private func result(merchant: String? = "Magazin Test") -> ReceiptScanResult {
+    private func result(merchant: String? = "Magazin Test", page: SendableImage? = nil) -> ReceiptScanResult {
         let lines = [
             ReceiptLine(rawName: "Lapte", lineTotal: Money(minorUnits: 1_000)),
             ReceiptLine(rawName: "Pâine", lineTotal: Money(minorUnits: 500)),
@@ -23,11 +26,25 @@ struct ReceiptReviewModelTests {
         let draft = ParsedReceiptDraft(
             merchantName: merchant, date: day, total: Money(minorUnits: 1_500), lines: lines,
             validation: .ok)
-        return ReceiptScanResult(draft: draft, ocrText: "ocr sintetic", firstPage: nil, source: .heuristic)
+        return ReceiptScanResult(draft: draft, ocrText: "ocr sintetic", firstPage: page, source: .heuristic)
     }
 
-    private func makeModel(_ context: ModelContext, merchant: String? = "Magazin Test") -> ReceiptReviewModel {
-        ReceiptReviewModel(result: result(merchant: merchant), context: context, calendar: calendar)
+    private func makeModel(
+        _ context: ModelContext, merchant: String? = "Magazin Test", page: SendableImage? = nil,
+        imageStore: ReceiptImageStore = ReceiptImageStore()
+    ) -> ReceiptReviewModel {
+        ReceiptReviewModel(
+            result: result(merchant: merchant, page: page), context: context,
+            imageStore: imageStore, calendar: calendar)
+    }
+
+    private func syntheticPage() throws -> SendableImage {
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let bitmap = CGContext(
+            data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0,
+            space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        let image = try #require(bitmap?.makeImage())
+        return SendableImage(image: image)
     }
 
     private func insertTransaction(_ context: ModelContext, merchant: String?) -> UUID {
@@ -138,5 +155,33 @@ struct ReceiptReviewModelTests {
         second.linkEnabled = true
         #expect(second.match == nil)
         #expect(second.link == .createNew)
+    }
+
+    @Test func doubleSaveCreatesOneReceiptAndOneTransaction() throws {
+        let context = try makeContext()
+        let model = makeModel(context)
+        #expect(model.save())
+        #expect(model.save())
+        #expect(model.isSaved)
+        #expect(try context.fetch(FetchDescriptor<BudgetReceipt>()).count == 1)
+        #expect(try context.fetch(FetchDescriptor<BudgetTransaction>()).count == 1)
+    }
+
+    @Test func failedSaveDeletesImage() throws {
+        let context = try makeContext()
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "receipt-test-" + UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ReceiptImageStore(directory: directory)
+        let page = try syntheticPage()
+        _ = insertTransaction(context, merchant: "Magazin Test")
+        let first = makeModel(context)
+        let second = makeModel(context, page: page, imageStore: store)
+        #expect(second.link != .createNew)
+        #expect(first.save())
+        #expect(!second.save())
+        #expect(second.errorMessage != nil)
+        let left = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        #expect(left.isEmpty)
     }
 }

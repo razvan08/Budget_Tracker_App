@@ -29,6 +29,7 @@ struct ReceiptReviewView: View {
         .task { loadCategories() }
         .onChange(of: model.totalText) { model.refreshMatch() }
         .onChange(of: model.date) { model.refreshMatch() }
+        .onChange(of: model.merchant) { model.refreshMatch() }
         .haptic(.success, trigger: saveTick)
         .modifier(ReceiptReviewDialogs(
             model: model, confirmCancel: $confirmCancel, confirmMismatch: $confirmMismatch,
@@ -120,7 +121,7 @@ struct ReceiptReviewView: View {
     private var saveBar: some View {
         Button { trySave() } label: { Text("Salvează").frame(maxWidth: .infinity) }
             .buttonStyle(.glassProminent)
-            .disabled(!model.canSave)
+            .disabled(!model.canSave || model.isSaved)
             .padding(Spacing.l)
     }
 
@@ -131,10 +132,7 @@ struct ReceiptReviewView: View {
     private func performSave() {
         guard model.save() else { return }
         saveTick += 1
-        Task {
-            try? await Task.sleep(for: .milliseconds(250))
-            onClose()
-        }
+        onClose()
     }
 
     private func loadCategories() {
@@ -161,6 +159,7 @@ private struct ReceiptReviewDialogs: ViewModifier {
                 titleVisibility: .visible
             ) {
                 Button("Salvează oricum") { onSave() }
+                    .disabled(model.isSaved)
                 Button("Revino la editare", role: .cancel) {}
             }
             .alert("Nu am putut salva bonul", isPresented: errorBinding) {

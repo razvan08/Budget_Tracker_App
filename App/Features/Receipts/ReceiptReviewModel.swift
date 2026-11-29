@@ -30,6 +30,7 @@ final class ReceiptReviewModel {
     var linkEnabled = false
     private(set) var match: ReceiptMatch?
     var errorMessage: String?
+    private(set) var isSaved = false
 
     let source: ReceiptSource
     private let ocrText: String
@@ -170,16 +171,19 @@ final class ReceiptReviewModel {
     }
 
     /// Imaginea se scrie doar aici; dacă salvarea în bază eșuează, fișierul se șterge.
+    /// Idempotent: după un succes, apelurile următoare nu mai creează nimic.
     @discardableResult
     func save() -> Bool {
-        let fileName: String? = firstPage.flatMap { try? imageStore.save($0) }
-        guard let input = makeInput(imageFileName: fileName) else {
-            discard(fileName)
+        guard !isSaved else { return true }
+        guard var input = makeInput(imageFileName: nil) else {
             errorMessage = Self.message(for: ReceiptStoreError.invalidTotal)
             return false
         }
+        let fileName: String? = firstPage.flatMap { try? imageStore.save($0) }
+        input.imageFileName = fileName
         do {
             try store.save(input, link: link)
+            isSaved = true
             return true
         } catch {
             discard(fileName)

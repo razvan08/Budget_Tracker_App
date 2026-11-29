@@ -7,6 +7,7 @@ struct ReceiptScanFlow: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @State private var phase: Phase = .scanning
+    @State private var processingTask: Task<Void, Never>?
 
     enum Phase {
         case scanning
@@ -23,6 +24,7 @@ struct ReceiptScanFlow: View {
             }
             .navigationBarTitleDisplayMode(.inline)
         }
+        .onDisappear { processingTask?.cancel() }
     }
 
     @ViewBuilder
@@ -53,6 +55,7 @@ struct ReceiptScanFlow: View {
         VStack(spacing: Spacing.l) {
             ProgressView().controlSize(.large).tint(Neon.cyan)
             Text("Citesc bonul…").font(.headline).foregroundStyle(.white)
+            Button("Anulează") { cancelProcessing() }.buttonStyle(.glass)
         }
         .accessibilityElement(children: .combine)
     }
@@ -79,10 +82,17 @@ struct ReceiptScanFlow: View {
         }
         phase = .processing
         let calendar = Calendar.current
-        Task {
+        processingTask = Task {
             let result = await ReceiptScanner().process(images: images, calendar: calendar)
+            guard !Task.isCancelled else { return }
             let model = ReceiptReviewModel(result: result, context: context, calendar: calendar)
             phase = .review(model)
         }
+    }
+
+    private func cancelProcessing() {
+        processingTask?.cancel()
+        processingTask = nil
+        dismiss()
     }
 }
