@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.4.0 — M3: Auto-detect Apple Pay
+Plățile făcute cu Apple Pay se pot înregistra singure, fără să deschizi aplicația.
+
+- **Plăți Apple Pay înregistrate automat**: acțiunea „Înregistrează plată” pentru automatizarea „Tranzacție” din Scurtături. Rulează fără să deschizi aplicația, recunoaște suma, comerciantul și categoria. Plățile duble în 10 minute sunt ignorate.
+- **Ghid în aplicație**: Gestionare → „Automatizare Apple Pay” (pași, buton spre Scurtături, „Ultima plată detectată”). Ghidul complet este în `docs/SHORTCUTS_SETUP.md`. Card în Tranzacții până la prima plată.
+- **Inbox „De verificat”**: plățile fără categorie sau cu sumă necitită. Alegi categoria (cu „Ține minte pentru <comerciant>”), apeși „Confirmă tot” sau ștergi, cu confirmare. Rândurile de verificat au un punct portocaliu.
+- **Notificări locale** (opțional, le activezi din ghid): confirmare după fiecare plată, cu „Confirmă” (cere deblocarea) și „Schimbă categoria”. Pe ecranul blocat, cu previzualizările ascunse, apare doar „Plată nouă”.
+- **Categorii propuse automat**: pentru comercianții noi, Apple Intelligence (pe telefon, fără internet) sau, dacă lipsește, recunoașterea lanțurilor cunoscute (Lidl, Kaufland, OMV, Glovo…). Propunerile apar ca „Sugestie” în inbox; tu confirmi.
+
+Fără migrare de date față de v0.3.0. Prima versiune care poate cere permisiunea de notificări (doar când apeși butonul din ghid).
+
 ## v0.3.0 — M2: Design system + introducere manuală
 Prima versiune în care poți folosi aplicația pentru cheltuieli.
 
