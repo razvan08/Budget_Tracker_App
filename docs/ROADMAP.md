@@ -13,13 +13,13 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] **(utilizator)** AltServer pe PC + AltStore pe iPhone + sursă adăugată (SideStore abandonat, ADR-0002)
 - [x] **Test critic:** contor 10 → v0.1.1 → update din AltStore → contorul a rămas 10 (2026-11-29)
 
-## M1 — Date · `in-progress`
+## M1 — Date · `done`
 - [x] BudgetCore: MerchantNormalizer, RulesEngine, Deduplicator, BudgetMath (+ teste)
 - [x] `SchemaV1` complet (model din ARCHITECTURE.md), seed categorii românești ierarhice
 - [x] StoreSnapshot + MigrationPlan + infrastructura de teste de migrare
 - [x] Backup criptat (export/import) + export CSV
 
-## M2 — Design system + introducere manuală · `todo`
+## M2 — Design system + introducere manuală · `in-progress`
 - Tokens Liquid Glass + neon, GlassCard, MeshGradient animat, haptics
 - AddExpense (tastatură custom, sugestii), listă tranzacții (search, filtre), editare
 - Ecrane categorii și comercianți (CRUD, ierarhie)
