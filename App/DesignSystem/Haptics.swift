@@ -24,6 +24,13 @@ extension View {
     func haptic<T: Equatable>(_ kind: HapticKind, trigger: T) -> some View {
         sensoryFeedback(kind.feedback, trigger: trigger)
     }
+
+    /// Ca mai sus, dar se declanșează doar când `condition(old, new)` e adevărată.
+    func haptic<T: Equatable>(
+        _ kind: HapticKind, trigger: T, condition: @escaping (_ old: T, _ new: T) -> Bool
+    ) -> some View {
+        sensoryFeedback(kind.feedback, trigger: trigger, condition: condition)
+    }
 }
 
 #Preview("Haptics") {
