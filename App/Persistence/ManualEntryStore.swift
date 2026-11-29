@@ -23,34 +23,57 @@ struct ManualEntryStore {
 
     // MARK: - CRUD
 
+    /// La orice eroare contextul e adus la starea de pe disc (`rollback`), ca un retry să nu dubleze
+    /// tranzacția sau comerciantul, iar o editare eșuată să nu lase câmpuri modificate în memorie.
     @discardableResult
     func createExpense(_ draft: ManualExpenseDraft) throws -> BudgetTransaction {
-        let tx = BudgetTransaction(
-            amountMinor: draft.amount.minorUnits,
-            currency: draft.amount.currency.rawValue,
-            amountBaseMinor: baseMinor(for: draft.amount),
-            date: draft.date,
-            source: .manual,
-            status: .confirmed)
-        context.insert(tx)
-        try apply(draft, to: tx)
-        try context.save()
-        return tx
+        do {
+            let tx = BudgetTransaction(
+                amountMinor: draft.amount.minorUnits,
+                currency: draft.amount.currency.rawValue,
+                amountBaseMinor: baseMinor(for: draft.amount),
+                date: draft.date,
+                source: .manual,
+                status: .confirmed)
+            context.insert(tx)
+            try apply(draft, to: tx)
+            try context.save()
+            return tx
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     func updateExpense(_ tx: BudgetTransaction, with draft: ManualExpenseDraft) throws {
-        tx.amountMinor = draft.amount.minorUnits
-        tx.currency = draft.amount.currency.rawValue
-        tx.amountBaseMinor = baseMinor(for: draft.amount)
-        tx.date = draft.date
-        try apply(draft, to: tx)
-        tx.updatedAt = Date()
-        try context.save()
+        do {
+            // Baza se recalculează doar dacă s-a schimbat suma sau moneda; altfel se păstrează
+            // valoarea existentă (ex. tranzacții importate în EUR/USD cu baza RON corectă).
+            let amountChanged = tx.amountMinor != draft.amount.minorUnits
+                || tx.currency != draft.amount.currency.rawValue
+            if amountChanged {
+                tx.amountMinor = draft.amount.minorUnits
+                tx.currency = draft.amount.currency.rawValue
+                tx.amountBaseMinor = baseMinor(for: draft.amount)
+            }
+            tx.date = draft.date
+            try apply(draft, to: tx)
+            tx.updatedAt = Date()
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     func delete(_ tx: BudgetTransaction) throws {
-        context.delete(tx)
-        try context.save()
+        do {
+            context.delete(tx)
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     // MARK: - Interogări pentru UI
@@ -103,13 +126,24 @@ struct ManualEntryStore {
         let category = try fetchCategory(id: draft.categoryID)
         tx.category = category
 
-        guard !trimmedName.isEmpty else {
+        // Nume gol sau doar punctuație (normalizat gol) = fără comerciant.
+        let key = MerchantNormalizer.normalize(trimmedName)
+        guard !key.isEmpty else {
             tx.merchant = nil
             tx.rawMerchant = nil
             return
         }
-        tx.rawMerchant = trimmedName
-        let merchant = try findOrCreateMerchant(named: trimmedName)
+        // Păstrează `rawMerchant` original (import/Apple Pay) dacă numele introdus e doar o
+        // reformulare a comerciantului curent sau a sursei existente.
+        var currentKeys: [String] = []
+        if let current = tx.merchant {
+            currentKeys += ([current.canonicalName] + current.aliases).map { MerchantNormalizer.normalize($0) }
+        }
+        if let raw = tx.rawMerchant { currentKeys.append(MerchantNormalizer.normalize(raw)) }
+        if tx.rawMerchant == nil || !currentKeys.contains(key) {
+            tx.rawMerchant = trimmedName
+        }
+        let merchant = try findOrCreateMerchant(named: trimmedName, key: key)
         tx.merchant = merchant
         if merchant.defaultCategory == nil, let category {
             merchant.defaultCategory = category
@@ -123,15 +157,12 @@ struct ManualEntryStore {
         return try context.fetch(descriptor).first
     }
 
-    private func findOrCreateMerchant(named name: String) throws -> BudgetMerchant {
-        let key = MerchantNormalizer.normalize(name)
-        if !key.isEmpty {
-            let existing = try context.fetch(FetchDescriptor<BudgetMerchant>())
-            if let found = existing.first(where: { merchant in
-                ([merchant.canonicalName] + merchant.aliases).contains { MerchantNormalizer.normalize($0) == key }
-            }) {
-                return found
-            }
+    private func findOrCreateMerchant(named name: String, key: String) throws -> BudgetMerchant {
+        let existing = try context.fetch(FetchDescriptor<BudgetMerchant>())
+        if let found = existing.first(where: { merchant in
+            ([merchant.canonicalName] + merchant.aliases).contains { MerchantNormalizer.normalize($0) == key }
+        }) {
+            return found
         }
         let display = MerchantNormalizer.displayName(name)
         let merchant = BudgetMerchant(canonicalName: display.isEmpty ? name : display)

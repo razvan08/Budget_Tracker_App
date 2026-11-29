@@ -97,6 +97,65 @@ struct ManualEntryStoreTests {
         #expect(before <= tx.updatedAt)
     }
 
+    @Test func updateKeepsBaseAmountWhenAmountAndCurrencyUnchanged() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let usd = Currency(rawValue: "USD")
+        let tx = BudgetTransaction(amountMinor: 1_000, currency: "USD", amountBaseMinor: 4_650,
+                                   date: Date(timeIntervalSince1970: 1_700_000_000),
+                                   source: .manual, status: .confirmed)
+        ctx.insert(tx)
+        try ctx.save()
+        let d = ManualExpenseDraft(amount: Money(minorUnits: 1_000, currency: usd), merchantName: "",
+                                   categoryID: nil, date: tx.date, note: "doar nota")
+        try store.updateExpense(tx, with: d)
+        #expect(tx.note == "doar nota")
+        #expect(tx.amountBaseMinor == 4_650)
+        // Schimbarea sumei recalculează baza (placeholder până la M6: baza = suma).
+        let d2 = ManualExpenseDraft(amount: Money(minorUnits: 2_000, currency: usd), merchantName: "",
+                                    categoryID: nil, date: tx.date, note: nil)
+        try store.updateExpense(tx, with: d2)
+        #expect(tx.amountBaseMinor == 2_000)
+    }
+
+    @Test func updateKeepsOriginalRawMerchantWhenNameIsEquivalent() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let tx = try store.createExpense(draft(merchant: "Magazin Test"))
+        tx.rawMerchant = "MAGAZIN TEST SRL 0123"  // sursă import
+        let merchant = try #require(tx.merchant)
+        // Același comerciant, scris diferit (case/diacritice) -> rawMerchant rămâne.
+        try store.updateExpense(tx, with: draft(merchant: "magazin  TEST"))
+        #expect(tx.merchant?.id == merchant.id)
+        #expect(tx.rawMerchant == "MAGAZIN TEST SRL 0123")
+        // Nume diferit -> rawMerchant înlocuit.
+        try store.updateExpense(tx, with: draft(merchant: "Alt Magazin"))
+        #expect(tx.rawMerchant == "Alt Magazin")
+        #expect(tx.merchant?.id != merchant.id)
+    }
+
+    @Test func punctuationOnlyMerchantMeansNoMerchant() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let tx = try store.createExpense(draft(merchant: " ... -- "))
+        #expect(tx.merchant == nil)
+        #expect(tx.rawMerchant == nil)
+        #expect(try ctx.fetch(FetchDescriptor<BudgetMerchant>()).isEmpty)
+    }
+
+    /// Nu putem forța `save()` să pice în mod sigur într-un store in-memory, deci ramura de `rollback`
+    /// nu e exercitată direct; verificăm măcar că o operație reușită nu lasă modificări nesalvate.
+    @Test func successfulOperationsLeaveNoPendingChanges() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let tx = try store.createExpense(draft())
+        #expect(!ctx.hasChanges)
+        try store.updateExpense(tx, with: draft(100, merchant: "Altul"))
+        #expect(!ctx.hasChanges)
+        try store.delete(tx)
+        #expect(!ctx.hasChanges)
+    }
+
     @Test func deleteRemovesTransactionButKeepsMerchant() throws {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
