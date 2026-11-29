@@ -36,7 +36,7 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] Trend, comparație MoM, heatmap, ore/zile (#24, #25)
 
 ## M5 — Bonuri · `in-progress`
-- [ ] Logică: `ReceiptLineParser` (fallback heuristic, bonuri românești) + validare total
+- [x] Logică: `ReceiptLineParser` (fallback heuristic, bonuri românești) + validare total (#27)
 - [ ] Logică: `ProductNormalizer` + potrivire bon ↔ tranzacție (`ReceiptMatcher`)
 - [ ] Persistență: `ReceiptStore` (Receipt + ReceiptItem + Product/PricePoint, legare de tranzacție)
 - [ ] Scanare: VisionKit + Vision OCR + `ParsedReceipt` (Foundation Models) cu fallback (permisiune cameră)
