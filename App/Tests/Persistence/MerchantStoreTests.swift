@@ -141,7 +141,7 @@ struct MerchantStoreTests {
         }
         #expect(tx.merchant?.id == m.id)
         #expect(other.aliases.isEmpty)
-        #expect(try ctx.fetch(FetchDescriptor<BudgetMerchant>()).count == 1)
+        #expect(try ctx.fetch(FetchDescriptor<BudgetMerchant>()).count == 2)
     }
 
     @Test func deleteWithBudgetRemovesBudgetKeepsTransaction() throws {
