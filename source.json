@@ -16,6 +16,15 @@
       "category": "utilities",
       "versions": [
         {
+          "version": "0.5.0",
+          "buildVersion": "32",
+          "date": "2026-11-29T16:30:52Z",
+          "localizedDescription": "M4: tab Acasă (inel de buget, Poți cheltui azi, proiecție, editor buget), Pe categorii (drill-down), Tendințe (trend, comparație MoM, heatmap). Fără migrare de date.",
+          "downloadURL": "https://github.com/razvan08/Budget_Tracker_App/releases/download/v0.5.0/Budget.ipa",
+          "size": 1642578,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.4.0",
           "buildVersion": "24",
           "date": "2026-11-29T13:17:08Z",
