@@ -168,4 +168,74 @@ struct ReceiptStoreTests {
         #expect(try ctx.fetch(FetchDescriptor<BudgetReceipt>()).count == 1)
         #expect(try ctx.fetch(FetchDescriptor<BudgetReceiptItem>()).isEmpty)
     }
+
+    @Test func matchSuggestionExcludesDayPlusTwoAndNegativeAmounts() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let cal = calendar
+        let receiptDay = cal.startOfDay(for: Self.day)
+        let later = try #require(cal.date(byAdding: .day, value: 2, to: receiptDay))
+        ctx.insert(BudgetTransaction(amountMinor: 2_000, date: later, source: .applePay, status: .confirmed))
+        ctx.insert(BudgetTransaction(amountMinor: -2_000, date: receiptDay, source: .manual, status: .confirmed))
+        try ctx.save()
+        let draft = input(lines: milkLines(), date: receiptDay.addingTimeInterval(3_600))
+        #expect(try store.matchSuggestion(for: draft, calendar: cal) == nil)
+    }
+
+    @Test func missingTransactionAndReceiptAreReported() throws {
+        let (container, _, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        #expect(throws: ReceiptStoreError.transactionNotFound) {
+            try store.save(input(lines: milkLines()), link: .existing(UUID()))
+        }
+        #expect(throws: ReceiptStoreError.receiptNotFound) {
+            try store.delete(receiptID: UUID())
+        }
+    }
+
+    @Test func unknownProductOnTwoReceiptsStaysOneProduct() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        try store.save(input(lines: [line("ZORZOANE XYQ", minor: 500)], total: 500), link: .createNew)
+        try store.save(input(lines: [line("ZORZOANE XYQ", minor: 520)], total: 520), link: .createNew)
+        #expect(try ctx.fetch(FetchDescriptor<BudgetProduct>()).count == 1)
+        #expect(try ctx.fetch(FetchDescriptor<BudgetPricePoint>()).count == 2)
+    }
+
+    @Test func existingLinkFillsMissingMerchant() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let tx = BudgetTransaction(amountMinor: 2_000, date: Self.day, source: .applePay, status: .pending)
+        ctx.insert(tx)
+        try ctx.save()
+        try store.save(input(lines: milkLines()), link: .existing(tx.id))
+        #expect(tx.merchant?.canonicalName == "Magazin Test")
+    }
+
+    @Test func lineWithoutUsableNameHasNoProductOrPrice() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        try store.save(input(lines: [line("", minor: 500)], total: 500), link: .createNew)
+        let items = try ctx.fetch(FetchDescriptor<BudgetReceiptItem>())
+        #expect(items.count == 1)
+        #expect(items.first?.product == nil)
+        #expect(try ctx.fetch(FetchDescriptor<BudgetProduct>()).isEmpty)
+        #expect(try ctx.fetch(FetchDescriptor<BudgetPricePoint>()).isEmpty)
+    }
+
+    @Test func deleteRemovesPricePointsEvenWithoutItemProduct() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        var draft = input(lines: milkLines())
+        draft.imageFileName = "bon-sintetic.heic"
+        let id = try store.save(draft, link: .createNew)
+        let items = try ctx.fetch(FetchDescriptor<BudgetReceiptItem>())
+        for item in items { item.product = nil }
+        try ctx.save()
+
+        let fileName = try store.delete(receiptID: id)
+        #expect(fileName == "bon-sintetic.heic")
+        #expect(try ctx.fetch(FetchDescriptor<BudgetPricePoint>()).isEmpty)
+        #expect(try ctx.fetch(FetchDescriptor<BudgetTransaction>()).count == 1)
+    }
 }

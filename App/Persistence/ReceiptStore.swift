@@ -39,17 +39,17 @@ struct ReceiptStore {
 
     // MARK: - Potrivire
 
-    /// Candidați: tranzacții (confirmate sau pending) fără bon, dată în [zi−1, zi+2), sumă pozitivă, în moneda de bază.
+    /// Candidați: tranzacții (confirmate sau pending) fără bon, dată în [zi−1, zi+2), sumă pozitivă, în moneda totalului bonului.
     func matchSuggestion(for input: ReceiptDraftInput, calendar: Calendar) throws -> ReceiptMatch? {
         let day = calendar.startOfDay(for: input.date)
         guard let start = calendar.date(byAdding: .day, value: -1, to: day) else { return nil }
         guard let end = calendar.date(byAdding: .day, value: 2, to: day) else { return nil }
         let predicate = #Predicate<BudgetTransaction> { $0.date >= start && $0.date < end }
         let found = try context.fetch(FetchDescriptor<BudgetTransaction>(predicate: predicate))
-        let base = BudgetStore.baseCurrency.rawValue
+        let currency = input.total.currency.rawValue
         var candidates: [TransactionCandidate] = []
         for tx in found {
-            guard tx.receipt == nil, tx.amountMinor > 0, tx.currency == base else { continue }
+            guard tx.receipt == nil, tx.amountMinor > 0, tx.currency == currency else { continue }
             candidates.append(candidate(from: tx))
         }
         return ReceiptMatcher.match(
@@ -65,7 +65,8 @@ struct ReceiptStore {
 
     // MARK: - Salvare
 
-    /// Atomic: la orice eroare contextul revine la starea de pe disc.
+    /// Atomic: la orice eroare se face `rollback()`, care aruncă TOATE modificările nesalvate din context,
+    /// nu doar pe cele ale acestui apel; apelantul trebuie deci să-și salveze munca înainte.
     @discardableResult
     func save(_ input: ReceiptDraftInput, link: ReceiptLink) throws -> UUID {
         guard input.total.minorUnits > 0 else { throw ReceiptStoreError.invalidTotal }
@@ -74,6 +75,9 @@ struct ReceiptStore {
             let category = try entries.fetchCategory(id: input.categoryID)
             let transaction = try resolveTransaction(input, link: link, category: category, entries: entries)
             let merchant = try priceMerchant(input, transaction: transaction, entries: entries)
+            if transaction.merchant == nil, let merchant {
+                transaction.merchant = merchant
+            }
 
             let receipt = BudgetReceipt(
                 imageFileName: input.imageFileName, ocrText: input.ocrText, scannedAt: Date())
@@ -169,8 +173,11 @@ struct ReceiptStore {
         return map
     }
 
-    private func product(for rawName: String, products: inout [String: BudgetProduct]) -> BudgetProduct {
+    /// `nil` pentru linii fără nume utilizabil (cheie goală sau doar „Produs” fără variantă).
+    private func resolveProduct(for rawName: String, products: inout [String: BudgetProduct]) -> BudgetProduct? {
         let normalized = ProductNormalizer.normalize(rawName)
+        if normalized.key.isEmpty { return nil }
+        if normalized.canonicalName == "Produs", normalized.variant == nil { return nil }
         if let found = products[normalized.key] { return found }
         let created = BudgetProduct(canonicalName: normalized.canonicalName, variant: normalized.variant)
         context.insert(created)
@@ -182,7 +189,7 @@ struct ReceiptStore {
         _ line: ReceiptLine, to receipt: BudgetReceipt, input: ReceiptDraftInput,
         category: BudgetCategory?, merchant: BudgetMerchant?, products: inout [String: BudgetProduct]
     ) {
-        let product = product(for: line.rawName, products: &products)
+        let product = resolveProduct(for: line.rawName, products: &products)
         let unit = unitPriceMinor(for: line)
         let currency = line.lineTotal.currency.rawValue
         let item = BudgetReceiptItem(
@@ -192,7 +199,7 @@ struct ReceiptStore {
         item.receipt = receipt
         item.product = product
         item.category = category
-        guard unit > 0 else { return }
+        guard let product, unit > 0 else { return }
         let point = BudgetPricePoint(id: item.id, date: input.date, unitPriceMinor: unit, currency: currency)
         context.insert(point)
         point.product = product
@@ -211,28 +218,32 @@ struct ReceiptStore {
 
     // MARK: - Ștergere
 
-    /// Șterge bonul, liniile (cascade) și `PricePoint`-urile lui. Tranzacția și produsele rămân.
-    func delete(receiptID: UUID) throws {
+    /// Șterge bonul, liniile (cascade) și `PricePoint`-urile lui. Tranzacția rămâne (confirmată, cu `source`
+    /// neschimbat) și produsele rămân. Întoarce `imageFileName` al bonului șters, ca apelantul să poată șterge
+    /// fișierul imaginii. La eroare se face `rollback()`, care aruncă modificările nesalvate din context.
+    @discardableResult
+    func delete(receiptID: UUID) throws -> String? {
         do {
             var descriptor = FetchDescriptor<BudgetReceipt>(predicate: #Predicate { $0.id == receiptID })
             descriptor.fetchLimit = 1
             guard let receipt = try context.fetch(descriptor).first else { throw ReceiptStoreError.receiptNotFound }
+            let imageFileName = receipt.imageFileName
             for item in receipt.items {
-                deletePricePoint(for: item)
+                try deletePricePoint(for: item)
             }
             context.delete(receipt)
             try context.save()
+            return imageFileName
         } catch {
             context.rollback()
             throw error
         }
     }
 
-    private func deletePricePoint(for item: BudgetReceiptItem) {
-        guard let product = item.product else { return }
+    private func deletePricePoint(for item: BudgetReceiptItem) throws {
         let itemID = item.id
-        let points = product.pricePoints.filter { $0.id == itemID }
-        for point in points {
+        let descriptor = FetchDescriptor<BudgetPricePoint>(predicate: #Predicate { $0.id == itemID })
+        for point in try context.fetch(descriptor) {
             context.delete(point)
         }
     }
