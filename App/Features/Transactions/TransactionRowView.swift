@@ -16,14 +16,21 @@ struct TransactionRowView: View {
             .dateTime.hour().minute().locale(Locale(identifier: "ro_RO")))
         let subtitle = [row.categoryName, time].compactMap { $0 }.joined(separator: " · ")
         let amount = MoneyFormatter.format(row.amount)
+        let isPending = transaction.status == .pending
 
         HStack(spacing: Spacing.m) {
             MerchantAvatar(name: name, color: color)
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(name)
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
+                HStack(spacing: Spacing.xs) {
+                    if isPending {
+                        Circle().fill(Neon.amber).frame(width: 8, height: 8)
+                            .accessibilityHidden(true)
+                    }
+                    Text(name)
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                }
                 Text(subtitle)
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.75))
@@ -41,7 +48,7 @@ struct TransactionRowView: View {
         .glassEffect(.regular, in: .rect(cornerRadius: Radius.chip + 6))
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(row.categoryName ?? String(localized: "fără categorie")), \(amount), \(time)")
+        .accessibilityLabel("\(name), \(row.categoryName ?? String(localized: "fără categorie")), \(amount), \(time)\(isPending ? ", " + String(localized: "de verificat") : "")")
     }
 
     private func displayName(_ row: TransactionRow) -> String {
