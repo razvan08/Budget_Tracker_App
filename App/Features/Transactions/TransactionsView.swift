@@ -1,0 +1,202 @@
+import BudgetCore
+import SwiftData
+import SwiftUI
+
+/// Lista tranzacțiilor: căutare, filtre, grupare pe zile, editare și ștergere.
+struct TransactionsView: View {
+    @Environment(\.modelContext) private var context
+    @Query(sort: \BudgetTransaction.date, order: .reverse) private var transactions: [BudgetTransaction]
+
+    @State private var filter = TransactionFilter()
+    @State private var showFilters = false
+    @State private var showAdd = false
+    @State private var editing: BudgetTransaction?
+    @State private var deleteFailed = false
+    @State private var pendingDelete: BudgetTransaction?
+    @State private var sections: [TransactionDaySection] = []
+    @State private var byID: [UUID: BudgetTransaction] = [:]
+    @State private var deleteTick = 0
+
+    private var calendar: Calendar {
+        var c = Calendar.current
+        c.locale = Locale(identifier: "ro_RO")
+        return c
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                NeonBackground().ignoresSafeArea()
+                if transactions.isEmpty {
+                    EmptyState(
+                        symbol: "tray",
+                        title: String(localized: "Nicio tranzacție încă"),
+                        message: String(localized: "Apasă + ca să adaugi prima cheltuială"))
+                } else if sections.isEmpty {
+                    EmptyState(
+                        symbol: "magnifyingglass",
+                        title: String(localized: "Niciun rezultat"),
+                        message: String(localized: "Schimbă căutarea sau filtrele"))
+                } else {
+                    list
+                }
+            }
+            .navigationTitle("Tranzacții")
+            .searchable(
+                text: $filter.query,
+                prompt: Text("Caută comerciant, categorie, sumă"))
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { showFilters = true } label: {
+                        Image(systemName: filter.isActive
+                            ? "line.3.horizontal.decrease.circle.fill"
+                            : "line.3.horizontal.decrease.circle")
+                    }
+                    .accessibilityLabel(String(localized: "Filtre"))
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showAdd = true } label: { Image(systemName: "plus") }
+                        .accessibilityLabel(String(localized: "Adaugă cheltuială"))
+                }
+            }
+            .sheet(isPresented: $showAdd) { AddExpenseView() }
+            .sheet(item: $editing) { tx in AddExpenseView(editing: tx) }
+            .sheet(isPresented: $showFilters) {
+                TransactionFilterSheet(filter: $filter)
+                    .presentationDetents([.medium, .large])
+            }
+            .alert("Nu am putut șterge tranzacția", isPresented: $deleteFailed) {
+                Button("Închide", role: .cancel) {}
+            } message: {
+                Text("Cheltuiala nu a putut fi ștearsă. Încearcă din nou.")
+            }
+            .confirmationDialog(
+                "Ștergi această cheltuială?",
+                isPresented: Binding(
+                    get: { pendingDelete != nil },
+                    set: { if !$0 { pendingDelete = nil } }),
+                titleVisibility: .visible
+            ) {
+                Button("Șterge", role: .destructive) {
+                    if let tx = pendingDelete { delete(tx) }
+                    pendingDelete = nil
+                }
+                Button("Anulează", role: .cancel) { pendingDelete = nil }
+            }
+            .onAppear { recompute() }
+            .onChange(of: transactions.count) { recompute() }
+            .onChange(of: transactions.map(\.updatedAt)) { recompute() }
+            .task(id: filter) {
+                do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
+                recompute()
+            }
+            .haptic(.warning, trigger: deleteTick)
+        }
+    }
+
+    private var list: some View {
+        List {
+            ForEach(sections, id: \.id) { section in
+                Section {
+                    ForEach(section.rows, id: \.id) { row in
+                        if let tx = byID[row.id] {
+                            Button { editing = tx } label: { TransactionRowView(transaction: tx) }
+                                .buttonStyle(.plain)
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                                .listRowInsets(EdgeInsets(
+                                    top: Spacing.xs, leading: Spacing.l, bottom: Spacing.xs, trailing: Spacing.l))
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button(role: .destructive) { pendingDelete = tx } label: {
+                                        Label("Șterge", systemImage: "trash")
+                                    }
+                                }
+                                .accessibilityAction(named: Text("Șterge")) { pendingDelete = tx }
+                        }
+                    }
+                } header: {
+                    header(for: section)
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+    }
+
+    private func header(for section: TransactionDaySection) -> some View {
+        let total = MoneyFormatter.format(section.total)
+        let title = dayTitle(section.id)
+        return HStack {
+            Text(title).font(.subheadline.weight(.semibold))
+            Spacer()
+            Text(total).font(.subheadline.weight(.semibold)).monospacedDigit()
+            if section.hasMixedCurrencies {
+                Text("+ alte monede").font(.caption).foregroundStyle(.white.opacity(0.6))
+            }
+        }
+        .foregroundStyle(.white.opacity(0.85))
+        .textCase(nil)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            section.hasMixedCurrencies
+                ? "\(title), total \(total) și alte monede"
+                : "\(title), total \(total)")
+    }
+
+    /// Recalculează filtrarea și gruparea; o singură dată `Calendar`/`Date` per apel.
+    private func recompute() {
+        let cal = calendar
+        let now = Date()
+        byID = Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let rows = transactions.map(\.row).filter { filter.matches($0, now: now, calendar: cal) }
+        sections = TransactionGrouping.byDay(rows, calendar: cal)
+    }
+
+    private func dayTitle(_ day: Date) -> String {
+        if calendar.isDateInToday(day) { return String(localized: "Azi") }
+        if calendar.isDateInYesterday(day) { return String(localized: "Ieri") }
+        return day.formatted(
+            .dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "ro_RO")))
+    }
+
+    private func delete(_ tx: BudgetTransaction) {
+        do {
+            try ManualEntryStore(context: context).delete(tx)
+            deleteTick += 1
+        } catch {
+            deleteFailed = true
+        }
+    }
+}
+
+#Preview("Tranzacții") {
+    if let container = try? PersistenceController.makeContainer(inMemory: true) {
+        let _ = TransactionsPreviewData.seed(container)
+        TransactionsView().modelContainer(container)
+    }
+}
+
+@MainActor
+enum TransactionsPreviewData {
+    static func seed(_ container: ModelContainer) {
+        let context = container.mainContext
+        let food = BudgetCategory(name: "Mâncare", icon: "fork.knife", colorHex: "#B6FF3B")
+        let transport = BudgetCategory(name: "Transport", icon: "car.fill", colorHex: "#00E5FF")
+        context.insert(food)
+        context.insert(transport)
+        let now = Date()
+        let samples: [(Int64, String, BudgetCategory?, TimeInterval)] = [
+            (4_599, "Mega Image", food, 0),
+            (1_250, "Bolt", transport, -3_600),
+            (8_900, "Cofetărie", nil, -86_400),
+            (32_000, "Benzinărie", transport, -3 * 86_400),
+        ]
+        for (minor, name, category, offset) in samples {
+            let tx = BudgetTransaction(
+                amountMinor: minor, date: now.addingTimeInterval(offset), rawMerchant: name)
+            context.insert(tx)
+            tx.category = category
+        }
+        try? context.save()
+    }
+}
