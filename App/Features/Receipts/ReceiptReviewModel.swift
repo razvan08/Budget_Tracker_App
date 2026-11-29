@@ -62,10 +62,15 @@ final class ReceiptReviewModel {
         self.source = result.source
         self.ocrText = result.ocrText
         self.firstPage = result.firstPage
-        self.merchant = draft.merchantName ?? ""
-        self.date = draft.date ?? Date()
-        self.totalText = draft.total.map { MoneyFormatter.amountString($0) } ?? ""
-        self.lines = draft.lines.map(Self.editable(from:))
+        // Valori locale: cu @Observable, citirea `self.x` înainte de inițializarea completă nu compilează.
+        let merchant = draft.merchantName ?? ""
+        let date = draft.date ?? Date()
+        let totalText = draft.total.map { MoneyFormatter.amountString($0) } ?? ""
+        let lines = draft.lines.map(Self.editable(from:))
+        self.merchant = merchant
+        self.date = date
+        self.totalText = totalText
+        self.lines = lines
         self.initial = Snapshot(
             merchant: merchant, date: date, totalText: totalText, categoryID: nil, lines: lines)
         refreshMatch()
