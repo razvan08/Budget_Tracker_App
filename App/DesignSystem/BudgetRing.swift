@@ -9,7 +9,7 @@ struct BudgetRing<Center: View>: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown: Double = 0
-    @State private var opacity: Double = 1
+    @State private var appeared = false
 
     init(progress: Double, lineWidth: CGFloat = 14, @ViewBuilder center: () -> Center) {
         self.progress = progress
@@ -31,29 +31,32 @@ struct BudgetRing<Center: View>: View {
         ZStack {
             Circle()
                 .stroke(.white.opacity(0.12), lineWidth: lineWidth)
-            Circle()
-                .trim(from: 0, to: min(shown, 1))
-                .stroke(
-                    AngularGradient(
-                        colors: colors,
-                        center: .center,
-                        startAngle: .degrees(0),
-                        endAngle: .degrees(360 * max(min(shown, 1), 0.01))
-                    ),
-                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                )
-                .rotationEffect(.degrees(-90))
-                .shadow(color: colors.last?.opacity(0.5) ?? .clear, radius: 8)
+            if shown > 0 {
+                Circle()
+                    .trim(from: 0, to: min(shown, 1))
+                    .stroke(
+                        AngularGradient(
+                            colors: colors,
+                            center: .center,
+                            startAngle: .degrees(0),
+                            endAngle: .degrees(360 * max(min(shown, 1), 0.01))
+                        ),
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(-90))
+                    .shadow(color: colors.last?.opacity(0.5) ?? .clear, radius: 8)
+            }
             center
         }
         .padding(lineWidth / 2)
-        .opacity(opacity)
+        // Cu reduceMotion: starea inițială e opacity 0, apoi fade-in la 1.
+        .opacity(reduceMotion && !appeared ? 0 : 1)
         .onAppear {
             if reduceMotion {
                 shown = clamped
-                opacity = 0
-                withAnimation(.easeIn(duration: 0.25)) { opacity = 1 }
+                withAnimation(.easeIn(duration: 0.25)) { appeared = true }
             } else {
+                appeared = true
                 withAnimation(Motion.standard) { shown = clamped }
             }
         }

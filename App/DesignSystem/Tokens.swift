@@ -14,6 +14,18 @@ extension Color {
     }
 }
 
+extension Color {
+    /// Parsează „#RRGGBB” sau „RRGGBB”; orice altceva dă `nil`.
+    init?(hexString: String) {
+        var s = hexString.trimmingCharacters(in: .whitespaces)
+        if s.hasPrefix("#") { s.removeFirst() }
+        guard s.count == 6, s.allSatisfy(\.isHexDigit), let value = UInt32(s, radix: 16) else {
+            return nil
+        }
+        self.init(hex: value)
+    }
+}
+
 /// Accente neon ale design system-ului.
 enum Neon {
     static let cyan = Color(hex: 0x00E5FF)
@@ -36,8 +48,9 @@ enum Neon {
         Color(hex: 0xFF8AD8), // roz
     ]
 
-    /// Culoarea determinist derivată din id-ul categoriei.
-    static func color(forCategory id: UUID) -> Color {
+    /// Culoarea categoriei: `hex` („#RRGGBB”) dacă e valid, altfel paleta derivată determinist din id.
+    static func color(forCategory id: UUID, hex: String?) -> Color {
+        if let hex, let parsed = Color(hexString: hex) { return parsed }
         let index = CategoryPalette.index(for: id, count: categoryPalette.count)
         return categoryPalette[min(max(index, 0), categoryPalette.count - 1)]
     }
@@ -85,6 +98,13 @@ enum Motion {
                 ForEach(Array(Neon.categoryPalette.enumerated()), id: \.offset) { _, c in
                     Circle().fill(c).frame(width: 24, height: 24)
                 }
+            }
+            // hex valid (cu/fără #), hex invalid → paletă, fără hex → paletă
+            HStack(spacing: Spacing.xs) {
+                Circle().fill(Neon.color(forCategory: UUID(), hex: "#FF7A3D")).frame(width: 24, height: 24)
+                Circle().fill(Neon.color(forCategory: UUID(), hex: "3D8BFF")).frame(width: 24, height: 24)
+                Circle().fill(Neon.color(forCategory: UUID(), hex: "zzz")).frame(width: 24, height: 24)
+                Circle().fill(Neon.color(forCategory: UUID(), hex: nil)).frame(width: 24, height: 24)
             }
         }
     }

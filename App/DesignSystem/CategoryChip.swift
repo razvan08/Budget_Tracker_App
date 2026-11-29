@@ -8,6 +8,8 @@ struct CategoryChip: View {
     var isSelected: Bool = false
     var action: () -> Void = {}
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         Button(action: action) {
             Label(name, systemImage: symbol)
@@ -18,8 +20,8 @@ struct CategoryChip: View {
         }
         .buttonStyle(.plain)
         .glassEffect(glass, in: .rect(cornerRadius: Radius.chip))
-        .scaleEffect(isSelected ? 1.04 : 1)
-        .animation(Motion.snappy, value: isSelected)
+        .scaleEffect(isSelected && !reduceMotion ? 1.04 : 1)
+        .animation(reduceMotion ? nil : Motion.snappy, value: isSelected)
         .sensoryFeedback(.selection, trigger: isSelected)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

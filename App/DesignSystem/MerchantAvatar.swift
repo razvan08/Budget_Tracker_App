@@ -1,3 +1,4 @@
+import BudgetCore
 import SwiftUI
 
 /// Avatar rotund cu inițialele comerciantului, colorat după categorie.
@@ -7,7 +8,7 @@ struct MerchantAvatar: View {
     var size: CGFloat = 44
 
     var body: some View {
-        Text(Self.initials(for: name))
+        Text(MerchantInitials.initials(for: name))
             .font(.system(size: size * 0.38, weight: .heavy, design: .rounded))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
@@ -19,16 +20,6 @@ struct MerchantAvatar: View {
             )
             .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 1))
             .accessibilityHidden(true)
-    }
-
-    /// Primele litere ale primelor două cuvinte (max. 2), majuscule; „?” dacă numele e gol.
-    static func initials(for name: String) -> String {
-        let letters = name
-            .split(whereSeparator: { !$0.isLetter && !$0.isNumber })
-            .prefix(2)
-            .compactMap { $0.first }
-        let result = String(letters).uppercased()
-        return result.isEmpty ? "?" : result
     }
 }
 

@@ -5,7 +5,8 @@ enum HapticKind {
     case success   // la salvare
     case warning   // la depășire de buget
     case selection // la scrub în chart / selecții
-    case increase  // la tastatura numerică
+    case increase  // valoare care crește (ex. pas la stepper)
+    case keyTap    // tastă de la tastatura numerică
 
     var feedback: SensoryFeedback {
         switch self {
@@ -13,6 +14,7 @@ enum HapticKind {
         case .warning: .warning
         case .selection: .selection
         case .increase: .increase
+        case .keyTap: .impact(weight: .light)
         }
     }
 }
