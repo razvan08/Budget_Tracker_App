@@ -12,6 +12,8 @@ enum SpendingLevel: Hashable {
     case merchants(UUID?)
     /// Doar înregistrările puse direct pe categorie (nu și pe subcategorii).
     case directMerchants(UUID)
+    /// Produsele cumpărate la un comerciant; `nil` = comerciant necunoscut.
+    case products(UUID?)
 }
 
 /// Un rând/felie afișabilă (titlu localizat, culoare, sumă, procent, destinația tap-ului).
@@ -40,8 +42,12 @@ struct SpendingRow: Identifiable {
 final class SpendingModel {
     private(set) var period: MonthPeriod
     private(set) var loadError: String?
+    private(set) var productsError: String?
+    private var wantsProducts = false
     private var records: [SpendRecord] = []
     private var nodes: [CategoryNode] = []
+    private var lines: [ProductLineRecord] = []
+    private var merchantNames: [UUID: String] = [:]
     private var colors: [UUID: Color] = [:]
     private let calendar: Calendar
     private let now: () -> Date
@@ -76,6 +82,32 @@ final class SpendingModel {
         } catch {
             loadError = String(localized: "Nu am putut încărca cheltuielile. Încearcă din nou.")
         }
+        if wantsProducts { reloadProducts() }
+    }
+
+    /// Liniile de bon și numele comercianților se încarcă doar cât timp e afișat nivelul `.products`.
+    func loadProducts(context: ModelContext) {
+        self.context = context
+        wantsProducts = true
+        reloadProducts()
+    }
+
+    func unloadProducts() {
+        wantsProducts = false
+    }
+
+    private func reloadProducts() {
+        guard let context else { return }
+        do {
+            let found = try ProductStore(context: context).productLines(from: period.start, to: period.end)
+            let merchants = try context.fetch(FetchDescriptor<BudgetMerchant>())
+            lines = found
+            merchantNames = Self.names(of: merchants)
+            productsError = nil
+        } catch {
+            lines = []
+            productsError = String(localized: "Nu am putut încărca produsele. Încearcă din nou.")
+        }
     }
 
     /// Nu se poate trece într-o lună din viitor.
@@ -109,7 +141,30 @@ final class SpendingModel {
         case .directMerchants(let id):
             let name = categoryName(id)
             return String(localized: "Direct în \(name)")
+        case .products(let id):
+            return merchantName(id)
         }
+    }
+
+    /// Produsele cumpărate la comerciant în luna aleasă (din liniile de bon), după total desc.
+    func productRows(at merchantID: UUID?) -> [ProductSpend] {
+        PriceStats.productsBought(at: merchantID, lines, in: period, currency: BudgetStore.baseCurrency)
+    }
+
+    /// „Linii fără produs” pentru liniile fără produs asociat.
+    static func productTitle(_ spend: ProductSpend) -> String {
+        spend.title ?? String(localized: "Linii fără produs")
+    }
+
+    private func merchantName(_ id: UUID?) -> String {
+        guard let id, let name = merchantNames[id] else { return String(localized: "Necunoscut") }
+        return name
+    }
+
+    private static func names(of merchants: [BudgetMerchant]) -> [UUID: String] {
+        var result: [UUID: String] = [:]
+        for merchant in merchants { result[merchant.id] = merchant.canonicalName }
+        return result
     }
 
     func rows(for level: SpendingLevel) -> [SpendingRow] {
@@ -125,6 +180,8 @@ final class SpendingModel {
         case .directMerchants(let parent):
             let direct = records.filter { $0.categoryID == parent }
             slices = SpendingBreakdown.merchants(in: parent, direct, categories: nodes, currency: currency)
+        case .products:
+            slices = []
         }
         return slices.map { row(for: $0, level: level) }
     }
@@ -146,7 +203,8 @@ final class SpendingModel {
         case .category(let id): hasChildren(id) ? SpendingLevel.children(id) : SpendingLevel.merchants(id)
         case .directInParent(let id): SpendingLevel.directMerchants(id)
         case .uncategorized: .merchants(nil)
-        case .merchant, .unknownMerchant: nil
+        case .merchant(let id): SpendingLevel.products(id)
+        case .unknownMerchant: SpendingLevel.products(nil)
         }
     }
 

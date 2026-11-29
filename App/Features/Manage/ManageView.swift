@@ -31,6 +31,14 @@ struct ManageView: View {
                             .foregroundStyle(.white)
                     }
                     .listRowBackground(Color.white.opacity(0.08))
+
+                    NavigationLink {
+                        ProductsView()
+                    } label: {
+                        Label("Produse și prețuri", systemImage: "cart")
+                            .foregroundStyle(.white)
+                    }
+                    .listRowBackground(Color.white.opacity(0.08))
                 }
                 .scrollContentBackground(.hidden)
             }
