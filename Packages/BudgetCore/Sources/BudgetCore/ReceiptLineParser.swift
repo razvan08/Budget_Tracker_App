@@ -88,26 +88,40 @@ public enum ReceiptLineParser {
         let rawLines = ocrText
             .split(whereSeparator: \.isNewline)
             .map { collapse(String($0)) }
-            .filter { !$0.isEmpty }
+            .filter { !$0.isEmpty && $0.count <= maxLineLength }
 
         var lines: [ReceiptLine] = []
         var total: Money?
         var pendingName: String?
         var seenTotal = false
 
-        for line in rawLines {
+        var index = 0
+        while index < rawLines.count {
+            defer { index += 1 }
+            let line = rawLines[index]
             let norm = fold(line)
 
             if firstWord(norm) == "total" {
                 pendingName = nil
-                seenTotal = true
                 guard !letterWords(norm).contains("tva") else { continue }
-                if total == nil { total = totalAmount(norm, currency: currency) }
+                var amount = totalAmount(norm, currency: currency)
+                if amount == nil, index + 1 < rawLines.count {
+                    // Suma poate fi pe rândul următor, singură.
+                    let next = rawLines[index + 1].split(separator: " ").map(String.init)
+                    if next.count == 1, let t = numericToken(next[0]), let m = money(t.body, currency) {
+                        amount = m
+                        index += 1
+                    }
+                }
+                if amount != nil || total != nil {
+                    if total == nil { total = amount }
+                    seenTotal = true
+                }
                 continue
             }
             if seenTotal { continue }
 
-            if isIgnored(norm) {
+            if isIgnored(norm) || (lines.isEmpty && headerNoiseFirstWords.contains(firstWord(norm))) {
                 pendingName = nil
                 continue
             }
@@ -156,13 +170,24 @@ public enum ReceiptLineParser {
     public static func validate(lines: [ReceiptLine], total: Money?, toleranceMinor: Int64 = 5) -> ReceiptValidation {
         guard !lines.isEmpty else { return .noLines }
         guard let total else { return .missingTotal }
-        let sum = lines.reduce(Int64(0)) { $0 + $1.lineTotal.minorUnits }
-        let difference = sum > total.minorUnits ? sum - total.minorUnits : total.minorUnits - sum
-        if difference > toleranceMinor {
+        var sum: Int64 = 0
+        for line in lines {
+            let (value, overflow) = sum.addingReportingOverflow(line.lineTotal.minorUnits)
+            sum = overflow ? (line.lineTotal.minorUnits > 0 ? Int64.max : Int64.min) : value
+        }
+        let (difference, overflow) = sum.subtractingReportingOverflow(total.minorUnits)
+        if overflow || difference.magnitude > UInt64(max(0, toleranceMinor)) {
             return .mismatch(linesSum: Money(minorUnits: sum, currency: total.currency), total: total)
         }
         return .ok
     }
+
+    // MARK: - Limite
+
+    /// Liniile mai lungi sunt zgomot OCR și se ignoră înainte de orice regex.
+    private static let maxLineLength = 120
+    /// 1.000.000 lei, în unități minore (2 zecimale).
+    private static let maxMinorUnits: Int64 = 100_000_000
 
     // MARK: - Text utilities
 
@@ -192,8 +217,8 @@ public enum ReceiptLineParser {
     }
 
     /// Grupurile de captură ale primei potriviri (index 0 = potrivirea întreagă).
-    private static func captures(_ pattern: String, in text: String) -> [String?]? {
-        guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { return nil }
+    private static func captures(_ regex: NSRegularExpression?, in text: String) -> [String?]? {
+        guard let regex else { return nil }
         let full = NSRange(text.startIndex..., in: text)
         guard let match = regex.firstMatch(in: text, options: [], range: full) else { return nil }
         return (0..<match.numberOfRanges).map { index in
@@ -207,7 +232,7 @@ public enum ReceiptLineParser {
 
     private static let ignoredFirstWords: Set<String> = [
         "tva", "subtotal", "numerar", "card", "rest", "cif", "cui", "casa", "casier",
-        "plata", "bon", "nr", "multumim", "multumiri",
+        "plata", "bon", "nr", "multumim", "multumiri", "data", "ora", "tel", "telefon",
     ]
 
     private static func isIgnored(_ norm: String) -> Bool {
@@ -217,7 +242,7 @@ public enum ReceiptLineParser {
         if norm.contains("bon fiscal") { return true }
         if matches(#"^z\s*:"#, norm) { return true }
         // Totaluri pe cote TVA: „A 19.00% 1.28”, „19% 1,28”.
-        if matches(#"^(?:[a-z]\s*[:=-]?\s*)?\d+(?:[.,]\d+)?\s*%"#, norm) { return true }
+        if matches(#"^(?:[a-z]\s*[:=-]?\s*)?\d{1,9}(?:[.,]\d{1,4})?\s*%"#, norm) { return true }
         return false
     }
 
@@ -230,7 +255,7 @@ public enum ReceiptLineParser {
     private struct NumericToken {
         var body: String
         var negative: Bool
-        var hasTwoDecimals: Bool
+        var isStrictAmount: Bool
     }
 
     /// Un token numeric (cu `O`/`o` în loc de `0`, minus în față sau la sfârșit).
@@ -239,27 +264,32 @@ public enum ReceiptLineParser {
         var negative = false
         if s.hasPrefix("-") { negative = true; s = s.dropFirst() }
         if s.hasSuffix("-") { negative = true; s = s.dropLast() }
-        guard !s.isEmpty,
+        guard !s.isEmpty, s.count <= 12,
             s.allSatisfy({ "0123456789Oo.,".contains($0) }),
             s.contains(where: { $0.isASCII && $0.isNumber })
         else { return nil }
         let body = String(s).replacingOccurrences(of: "O", with: "0").replacingOccurrences(of: "o", with: "0")
+        // Formă strictă pentru linii de produs: \d{1,7}[.,]\d{2}, fără separatori de mii.
         let chars = Array(body)
-        let two =
-            chars.count >= 3 && (chars[chars.count - 3] == "." || chars[chars.count - 3] == ",")
-            && chars[chars.count - 2].isASCII && chars[chars.count - 2].isNumber
-            && chars[chars.count - 1].isASCII && chars[chars.count - 1].isNumber
-        return NumericToken(body: body, negative: negative, hasTwoDecimals: two)
+        let strict =
+            (4...10).contains(chars.count)
+            && (chars[chars.count - 3] == "." || chars[chars.count - 3] == ",")
+            && chars.dropLast(3).allSatisfy({ $0.isASCII && $0.isNumber })
+            && chars.suffix(2).allSatisfy({ $0.isASCII && $0.isNumber })
+        return NumericToken(body: body, negative: negative, isStrictAmount: strict)
     }
 
     private static func money(_ body: String, _ currency: Currency) -> Money? {
-        AmountParser.parse(body, defaultCurrency: currency)
+        guard let parsed = AmountParser.parse(body, defaultCurrency: currency),
+            parsed.minorUnits <= maxMinorUnits
+        else { return nil }
+        return parsed
     }
 
     /// Ultimul token cu două zecimale (ex. valoarea unei reduceri).
     private static func lastAmount(_ tokens: [String]) -> NumericToken? {
         for token in tokens.reversed() {
-            if let t = numericToken(token), t.hasTwoDecimals { return t }
+            if let t = numericToken(token), t.isStrictAmount { return t }
         }
         return nil
     }
@@ -274,22 +304,40 @@ public enum ReceiptLineParser {
 
     private static func applying(discount: Money, to line: ReceiptLine) -> ReceiptLine {
         var result = line
-        result.discount = (line.discount ?? Money(minorUnits: 0, currency: discount.currency)) + discount
-        result.lineTotal = line.lineTotal - discount
+        let existing = line.discount?.minorUnits ?? 0
+        result.discount = Money(minorUnits: saturating(existing, plus: discount.minorUnits), currency: discount.currency)
+        result.lineTotal = Money(
+            minorUnits: saturating(line.lineTotal.minorUnits, plus: -discount.minorUnits),
+            currency: line.lineTotal.currency)
         return result
+    }
+
+    private static func saturating(_ a: Int64, plus b: Int64) -> Int64 {
+        let (value, overflow) = a.addingReportingOverflow(b)
+        return overflow ? (b > 0 ? Int64.max : Int64.min) : value
     }
 
     // MARK: - Linii de produs
 
-    private static let number = "[0-9Oo]+(?:[.,][0-9Oo]+)?"
+    private static let number = "[0-9Oo]{1,9}(?:[.,][0-9Oo]{1,3})?"
     private static let quantityPattern =
         "^(\(number))\\s*(?:(buc|bucati|kg|g|l|ml|pcs|set)\\.?)?\\s*[x*]\\s*(\(number))\\s*(?:lei|ron)?"
-        + "\\s*(?:=?\\s*(\(number)))?\\s*(?:lei|ron)?\\s*([A-Za-z])?$"
+        + "(?:(?:\\s*=\\s*|\\s+)(\(number)))?\\s*(?:lei|ron)?\\s*([A-Za-z])?$"
+
+    private static func compile(_ pattern: String) -> NSRegularExpression? {
+        try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+    }
+
+    private static let quantityRegex = compile(quantityPattern)
+    private static let dateYMDRegex = compile(#"(?<!\d)(\d{4})[./-](\d{1,2})[./-](\d{1,2})(?!\d)"#)
+    private static let dateDMYRegex = compile(#"(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?!\d)"#)
+    private static let dateDMYShortRegex = compile(#"(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{2})(?!\d)"#)
+    private static let timeRegex = compile(#"(?<!\d)(\d{1,2}):(\d{2})(?::(\d{2}))?(?!\d)"#)
 
     /// `1.000 BUC x 7.99 = 7.99 B` → linie (fără nume; îl completează apelantul).
     private static func quantityLine(_ line: String, currency: Currency) -> ReceiptLine? {
         let text = line.replacingOccurrences(of: "×", with: "x")
-        guard let c = captures(quantityPattern, in: text), c.count == 6,
+        guard let c = captures(quantityRegex, in: text), c.count == 6,
             let qtyRaw = c[1].flatMap(numericToken), let priceRaw = c[3].flatMap(numericToken),
             let quantity = Decimal(string: qtyRaw.body.replacingOccurrences(of: ",", with: ".")),
             let price = money(priceRaw.body, currency)
@@ -304,7 +352,9 @@ public enum ReceiptLineParser {
         default: unit = .other(unitText.uppercased())
         }
         let printedTotal = c[4].flatMap(numericToken).flatMap { money($0.body, currency) }
-        let lineTotal = printedTotal ?? Money(decimal: quantity * price.decimal, currency: currency)
+        let computed = quantity * price.decimal
+        guard printedTotal != nil || computed <= 1_000_000 else { return nil }
+        let lineTotal = printedTotal ?? Money(decimal: computed, currency: currency)
         return ReceiptLine(
             rawName: "", quantity: quantity, unit: unit, unitPrice: price,
             lineTotal: lineTotal, discount: nil, vatCode: c[5]?.uppercased())
@@ -318,7 +368,7 @@ public enum ReceiptLineParser {
             vat = last.uppercased()
             end -= 1
         }
-        guard end >= 2, let amount = numericToken(tokens[end - 1]), amount.hasTwoDecimals,
+        guard end >= 2, let amount = numericToken(tokens[end - 1]), amount.isStrictAmount,
             let price = money(amount.body, currency)
         else { return nil }
         let name = tokens[0..<(end - 1)].joined(separator: " ")
@@ -375,20 +425,24 @@ public enum ReceiptLineParser {
     private static func parseDate(_ lines: [String], calendar: Calendar) -> Date? {
         for line in lines {
             var parts: (y: Int, m: Int, d: Int)?
-            if let c = captures(#"(?<!\d)(\d{4})[./-](\d{1,2})[./-](\d{1,2})(?!\d)"#, in: line),
+            if let c = captures(dateYMDRegex, in: line),
                 let y = c[1].flatMap({ Int($0) }), let m = c[2].flatMap({ Int($0) }), let d = c[3].flatMap({ Int($0) })
             {
                 parts = (y, m, d)
-            } else if let c = captures(#"(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{4})(?!\d)"#, in: line),
+            } else if let c = captures(dateDMYRegex, in: line),
                 let d = c[1].flatMap({ Int($0) }), let m = c[2].flatMap({ Int($0) }), let y = c[3].flatMap({ Int($0) })
             {
                 parts = (y, m, d)
+            } else if let c = captures(dateDMYShortRegex, in: line),
+                let d = c[1].flatMap({ Int($0) }), let m = c[2].flatMap({ Int($0) }), let y = c[3].flatMap({ Int($0) })
+            {
+                parts = (y + 2000, m, d)
             }
             guard let parts, (1...12).contains(parts.m), (1...31).contains(parts.d), (1990...2100).contains(parts.y)
             else { continue }
 
             var components = DateComponents(year: parts.y, month: parts.m, day: parts.d)
-            if let t = captures(#"(?<!\d)(\d{1,2}):(\d{2})(?::(\d{2}))?(?!\d)"#, in: line),
+            if let t = captures(timeRegex, in: line),
                 let h = t[1].flatMap({ Int($0) }), let mi = t[2].flatMap({ Int($0) }), h < 24, mi < 60
             {
                 let s = t[3].flatMap { Int($0) } ?? 0

@@ -264,4 +264,70 @@ struct ReceiptLineParserTests {
         #expect(ReceiptLineParser.validate(lines: [line], total: nil) == .missingTotal)
         #expect(ReceiptLineParser.validate(lines: [], total: ron(1000)) == .noLines)
     }
+
+    // MARK: - Robustețe
+
+    @Test(arguments: [3000, 10_000])
+    func longDigitLinesAreFast(_ count: Int) {
+        let clock = ContinuousClock()
+        let elapsed = clock.measure {
+            let text = "MAGAZIN TEST SRL\n1 x " + String(repeating: "0", count: count) + "!\n"
+                + String(repeating: "0", count: count) + "\nTOTAL 1,00"
+            _ = parse(text)
+            _ = parse("1 x " + String(repeating: "0", count: 110) + "!")
+        }
+        #expect(elapsed < .milliseconds(500))
+    }
+
+    @Test func hugeAmountsDoNotCrash() {
+        let huge = parse("SUPER EXEMPLU\nPAINE 92233720368547758,07 A\nTOTAL 1,00")
+        #expect(huge.lines.isEmpty)
+        #expect(huge.validation == .noLines)
+        #expect(parse("SUPER EXEMPLU\nPAINE 3,50 A\nTOTAL 92233720368547758,07").total == nil)
+        #expect(parse("SUPER EXEMPLU\nPAINE 1000000,01 A").lines.isEmpty)
+        #expect(parse("SUPER EXEMPLU\nPAINE 1000000,00 A").lines.count == 1)
+        #expect(parse("SUPER EXEMPLU\nPAINE\n999999999 x 999999999 B").lines.isEmpty)
+
+        let big = ReceiptLine(rawName: "X", lineTotal: Money(minorUnits: Int64.max))
+        let result = ReceiptLineParser.validate(lines: [big, big], total: Money(minorUnits: Int64.min))
+        #expect(result != .ok)
+    }
+
+    @Test func dateAndTimeLinesAreNotProducts() {
+        let short = parse("MAGAZIN TEST SRL\nDATA 12.03.25\nORA 14.30\nTEL 021.00\nPAINE 3,50 B\nTOTAL 3,50")
+        #expect(short.lines.count == 1)
+        #expect(short.validation == .ok)
+        let comps = calendar.dateComponents([.year, .month, .day], from: short.date!)
+        #expect(comps.year == 2025 && comps.month == 3 && comps.day == 12)
+
+        let dashed = parse("MAGAZIN TEST SRL\nDATA: 12-03-25 ORA 14:30\nPAINE 3,50 B")
+        let c2 = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: dashed.date!)
+        #expect(c2.year == 2025 && c2.day == 12 && c2.hour == 14 && c2.minute == 30)
+    }
+
+    @Test func merchantSurvivesDateInHeader() {
+        #expect(parse("DATA 12.03.25\n12.03.25 14:30\nSUPER EXEMPLU\nPAINE 3,50 B").merchantName == "SUPER EXEMPLU")
+    }
+
+    @Test func totalAmountOnNextLine() {
+        let draft = parse("PAINE 5,00 A\nTOTAL\n5,00")
+        #expect(draft.total == ron(500))
+        #expect(draft.validation == .ok)
+    }
+
+    @Test func discountAfterSubtotalStillApplies() {
+        let draft = parse(
+            """
+            SUPER EXEMPLU
+            CAFEA DEMO
+            1.000 BUC x 15.49 = 15.49 A
+            SUBTOTAL 15.49
+            REDUCERE -2.00
+            TOTAL 13.49
+            """)
+        #expect(draft.lines.count == 1)
+        #expect(draft.lines[0].discount == ron(200))
+        #expect(draft.total == ron(1349))
+        #expect(draft.validation == .ok)
+    }
 }
