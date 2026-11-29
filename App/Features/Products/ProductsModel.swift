@@ -1,0 +1,116 @@
+import BudgetCore
+import Foundation
+import Observation
+import SwiftData
+import SwiftUI
+
+/// Formatări comune ecranelor de produse.
+enum ProductFormat {
+    static let locale = Locale(identifier: "ro_RO")
+
+    static func date(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))
+    }
+
+    static func priceCountText(_ count: Int) -> String {
+        count == 1 ? String(localized: "1 preț") : String(localized: "\(count) prețuri")
+    }
+}
+
+/// Lista de produse + căutare. Datele vin din `ProductStore`.
+@MainActor @Observable
+final class ProductsModel {
+    private(set) var items: [ProductListItem] = []
+    private(set) var loadError: String?
+    var query: String = ""
+
+    var visibleItems: [ProductListItem] { Self.filter(items, query: query) }
+
+    func load(context: ModelContext) {
+        do {
+            items = try ProductStore(context: context).products()
+            loadError = nil
+        } catch {
+            loadError = String(localized: "Nu am putut încărca produsele. Încearcă din nou.")
+        }
+    }
+
+    /// Căutare fără diferență de majuscule sau diacritice; interogarea goală returnează tot.
+    static func filter(_ items: [ProductListItem], query: String) -> [ProductListItem] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !needle.isEmpty else { return items }
+        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+        return items.filter { $0.title.range(of: needle, options: options) != nil }
+    }
+}
+
+/// Detaliul unui produs: sumar, istoric pentru chart și comparația pe magazine (calculele sunt în `PriceStats`).
+@MainActor @Observable
+final class ProductDetailModel {
+    let productID: UUID
+    private(set) var summary: PriceSummary?
+    private(set) var history: [PriceObservation] = []
+    private(set) var stores: [StorePrice] = []
+    private(set) var loadError: String?
+
+    init(productID: UUID) {
+        self.productID = productID
+    }
+
+    func load(context: ModelContext) {
+        do {
+            let observations = try ProductStore(context: context).observations(productID: productID)
+            let currency = BudgetStore.baseCurrency
+            history = PriceStats.history(for: productID, observations, currency: currency)
+            summary = PriceStats.summary(for: productID, observations, currency: currency)
+            stores = PriceStats.storeComparison(for: productID, observations, currency: currency)
+            loadError = nil
+        } catch {
+            loadError = String(localized: "Nu am putut încărca prețurile. Încearcă din nou.")
+        }
+    }
+
+    // MARK: - Helperi (statici, testabili)
+
+    /// „+0,50 lei (+4,2%)”; doar suma dacă procentul nu se poate calcula; `nil` la un singur preț.
+    static func changeText(_ summary: PriceSummary) -> String? {
+        guard let change = summary.changeFromPrevious else { return nil }
+        let amount = MoneyFormatter.format(change, showSign: true)
+        guard let ratio = summary.changeRatio else { return amount }
+        return amount + " (" + percentText(ratio) + ")"
+    }
+
+    static func percentText(_ ratio: Decimal) -> String {
+        let magnitude: Decimal = ratio < 0 ? -ratio : ratio
+        let style = Decimal.FormatStyle.Percent(locale: ProductFormat.locale).precision(.fractionLength(1))
+        let text = magnitude.formatted(style)
+        if ratio > 0 { return "+" + text }
+        if ratio < 0 { return "-" + text }
+        return text
+    }
+
+    /// Roșu dacă prețul a crescut, cyan dacă a scăzut, alb estompat dacă e neschimbat sau necunoscut.
+    static func changeColor(_ change: Money?) -> Color {
+        guard let change else { return Color.white.opacity(0.7) }
+        if change.minorUnits > 0 { return Neon.red }
+        if change.minorUnits < 0 { return Neon.cyan }
+        return Color.white.opacity(0.7)
+    }
+
+    /// Badge-ul „Cel mai ieftin” are sens doar când există cel puțin două magazine.
+    static func showsCheapestBadge(_ store: StorePrice, among stores: [StorePrice]) -> Bool {
+        stores.count > 1 && store.isCheapest
+    }
+
+    static func storeName(_ store: StorePrice) -> String {
+        store.merchantName ?? String(localized: "Necunoscut")
+    }
+
+    static func chartSummary(title: String, summary: PriceSummary) -> String {
+        let count = summary.count
+        let low = MoneyFormatter.format(summary.minimum)
+        let high = MoneyFormatter.format(summary.maximum)
+        let last = MoneyFormatter.format(summary.last.unitPrice)
+        return String(localized: "Evoluția prețului pentru \(title): \(count) observații, între \(low) și \(high), ultimul preț \(last)")
+    }
+}

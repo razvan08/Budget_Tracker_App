@@ -11,8 +11,17 @@ struct SpendingRootView: View {
     var body: some View {
         SpendingBreakdownView(model: model, level: .root)
             .navigationDestination(for: SpendingLevel.self) { level in
-                SpendingBreakdownView(model: model, level: level)
+                destination(level)
             }
+    }
+
+    @ViewBuilder
+    private func destination(_ level: SpendingLevel) -> some View {
+        if case .products(let merchantID) = level {
+            SpendingProductsView(model: model, merchantID: merchantID)
+        } else {
+            SpendingBreakdownView(model: model, level: level)
+        }
     }
 }
 
@@ -59,7 +68,7 @@ struct SpendingBreakdownView: View {
     private var isMerchantLevel: Bool {
         switch level {
         case .merchants, .directMerchants: return true
-        case .root, .children: return false
+        case .root, .children, .products: return false
         }
     }
 
