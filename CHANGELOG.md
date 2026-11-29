@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.6.0 — M5: Bonuri
+Scanezi bonul cu camera, iar aplicația completează singură cheltuiala și produsele de pe el.
+
+- **Scanează bon**: buton nou în Tranzacții. Camera încadrează automat bonul. Textul se citește pe telefon, cu Apple Intelligence dacă e disponibil; altfel se folosește un cititor propriu pentru bonurile fiscale românești. Nu se folosește internetul.
+- **Review editabil**:
+  - comerciant, dată, total, categorie, plus linii (nume, cantitate, total) care se pot adăuga sau șterge;
+  - verificare live dacă suma liniilor dă totalul;
+  - etichetă „Citit cu Apple Intelligence” sau „Citit automat”.
+- **Legare cu plata existentă**: dacă există deja o plată (Apple Pay sau manuală) cu aceeași sumă (±2%), în aceeași zi (±1) și la același comerciant, bonul se leagă de ea și nu se dublează cheltuiala. Când nu e sigur, aplicația propune legarea, iar tu decizi. Altfel creează o cheltuială nouă.
+- **Poza bonului**: se păstrează comprimată, doar pe telefon (în containerul aplicației), și se salvează doar când apeși „Salvează”. Pozele rămase fără bon se curăță automat.
+- **Produse și prețuri** (Gestionare):
+  - lista produselor de pe bonuri, cu căutare;
+  - detaliu cu istoricul prețului (grafic), ultimul preț față de cel anterior, minim, maxim și medie;
+  - comparație pe magazine, cu „Cel mai ieftin”.
+- **Din „Pe categorii”**: tap pe un comerciant arată produsele cumpărate acolo în luna aleasă.
+- **Permisiune nouă: camera**. Se cere o singură dată, la prima scanare: „Folosim camera ca să scanezi bonuri. Imaginile rămân doar pe telefon.”
+
+Fără migrare de date față de v0.5.0.
+
 ## v0.5.0 — M4: Dashboard și charturi
 Aplicația se deschide acum pe Acasă, unde vezi dintr-o privire cum stai cu bugetul.
 

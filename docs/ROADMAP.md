@@ -35,13 +35,13 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] Drill-down categorie → subcategorie → comerciant (#22, #23); nivelul „produs” se mută în M5 (depinde de bonuri)
 - [x] Trend, comparație MoM, heatmap, ore/zile (#24, #25)
 
-## M5 — Bonuri · `in-progress`
+## M5 — Bonuri · `done`
 - [x] Logică: `ReceiptLineParser` (fallback heuristic, bonuri românești) + validare total (#27)
 - [x] Logică: `ProductNormalizer` + potrivire bon ↔ tranzacție (`ReceiptMatcher`) (#28)
 - [x] Persistență: `ReceiptStore` (Receipt + ReceiptItem + Product/PricePoint, legare de tranzacție) (#29)
 - [x] Scanare: VisionKit + Vision OCR + `ParsedReceipt` (Foundation Models) cu fallback (permisiune cameră) (#30)
 - [x] UI: review bon editabil, salvare (#31)
-- [ ] Istoric de prețuri, comparație între magazine, drill-down comerciant → produs (preluat din M4)
+- [x] Istoric de prețuri, comparație între magazine, drill-down comerciant → produs (#32, #33)
 
 ## M6 — Extra · `todo`
 - Bugete + alerte 80/100%, RecurrenceDetector + calendar abonamente
