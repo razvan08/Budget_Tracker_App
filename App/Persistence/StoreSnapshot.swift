@@ -126,6 +126,19 @@ struct StoreSnapshot {
         return try createSnapshot(label: label)
     }
 
+    /// Snapshot forțat (ex. înainte de un import de backup), indiferent de marker. Store inexistent → `nil`
+    /// (nu e nimic de protejat). `label` e sanitizat (doar litere/cifre/`.`; restul `_`), deoarece numele
+    /// directorului folosește `-` ca separator. Intră în retenția obișnuită (`retentionLimit`).
+    /// Același avertisment ca la restul clasei: copiază fișiere brute; apelantul trebuie să fi salvat contextul.
+    @discardableResult
+    func forceSnapshot(label: String) throws -> StoreSnapshotInfo? {
+        guard fileManager.fileExists(atPath: storeURL.path) else { return nil }
+        let safe = String(label.unicodeScalars.map { scalar -> Character in
+            (scalar.isASCII && (CharacterSet.alphanumerics.contains(scalar) || scalar == ".")) ? Character(scalar) : "_"
+        })
+        return try createSnapshot(label: safe.isEmpty ? "manual" : safe)
+    }
+
     /// Snapshot-urile existente, de la cel mai vechi la cel mai nou (numele încep cu timestamp UTC).
     func snapshots() -> [StoreSnapshotInfo] {
         let urls = (try? fileManager.contentsOfDirectory(at: snapshotsDirectory, includingPropertiesForKeys: [.isDirectoryKey],
