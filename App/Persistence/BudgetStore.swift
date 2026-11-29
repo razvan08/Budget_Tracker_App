@@ -24,7 +24,7 @@ struct BudgetStore {
             BudgetLimitCandidate(
                 id: budget.id,
                 month: budget.month,
-                limit: Money(minorUnits: budget.limitMinor, currency: Currency(rawValue: budget.currency) ?? .ron),
+                limit: Money(minorUnits: budget.limitMinor, currency: Currency(rawValue: budget.currency)),
                 alertThresholds: budget.alertThresholds)
         }
     }
