@@ -2,9 +2,16 @@ import BudgetCore
 import SwiftData
 import SwiftUI
 
+/// Snapshot fără model: sheet-ul rezolvă categoria din `@Query` după id.
 private struct CategoryEditorTarget: Identifiable {
     let id = UUID()
-    let category: BudgetCategory?
+    let categoryID: UUID?
+}
+
+/// Snapshot pentru ștergere: id + nume afișat, fără referință la model.
+private struct CategoryDeleteTarget: Identifiable {
+    let id: UUID
+    let name: String
 }
 
 private struct CategoryRowItem: Identifiable {
@@ -20,10 +27,11 @@ struct CategoriesView: View {
     @Query(sort: \BudgetCategory.sortOrder) private var categories: [BudgetCategory]
 
     @State private var editor: CategoryEditorTarget?
-    @State private var deleting: BudgetCategory?
+    @State private var deleting: CategoryDeleteTarget?
     @State private var editMode: EditMode = .inactive
     @State private var errorMessage: String?
     @State private var moveTick = 0
+    @State private var deleteTick = 0
 
     private var items: [CategoryRowItem] {
         let nodes = categories.map {
@@ -62,16 +70,20 @@ struct CategoriesView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button { editor = CategoryEditorTarget(category: nil) } label: { Image(systemName: "plus") }
+                Button { editor = CategoryEditorTarget(categoryID: nil) } label: { Image(systemName: "plus") }
                     .accessibilityLabel(String(localized: "Adaugă categorie"))
             }
         }
         .sheet(item: $editor) { target in
-            CategoryEditorView(category: target.category)
+            CategoryEditorView(category: target.categoryID.flatMap { byID[$0] })
         }
-        .sheet(item: $deleting) { category in
-            CategoryDeleteSheet(category: category)
-                .presentationDetents([.medium, .large])
+        .sheet(item: $deleting) { target in
+            CategoryDeleteSheet(categoryID: target.id, name: target.name) {
+                // Imediat după succes: nu mai păstrăm nimic despre categoria ștearsă.
+                deleting = nil
+                deleteTick += 1
+            }
+            .presentationDetents([.medium, .large])
         }
         .alert("Nu s-a putut muta categoria", isPresented: errorBinding) {
             Button("Închide", role: .cancel) {}
@@ -79,6 +91,7 @@ struct CategoriesView: View {
             Text(errorMessage ?? "")
         }
         .haptic(.selection, trigger: moveTick)
+        .haptic(.success, trigger: deleteTick)
     }
 
     private var list: some View {
@@ -87,20 +100,24 @@ struct CategoriesView: View {
         return List {
             ForEach(rows) { item in
                 if let category = lookup[item.id] {
-                    Button { editor = CategoryEditorTarget(category: category) } label: {
+                    Button { editor = CategoryEditorTarget(categoryID: category.id) } label: {
                         CategoryRow(category: category, depth: item.depth)
                     }
                     .buttonStyle(.plain)
+                    // În modul de editare tap-ul nu deschide editorul; handle-urile de mutare rămân active.
+                    .disabled(editMode.isEditing)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                     .listRowInsets(EdgeInsets(
                         top: Spacing.xs, leading: Spacing.l, bottom: Spacing.xs, trailing: Spacing.l))
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                        Button(role: .destructive) { deleting = category } label: {
+                        Button(role: .destructive) { deleting = CategoryDeleteTarget(id: category.id, name: category.name) } label: {
                             Label("Șterge", systemImage: "trash")
                         }
                     }
-                    .accessibilityAction(named: Text("Șterge")) { deleting = category }
+                    .accessibilityAction(named: Text("Șterge")) {
+                        deleting = CategoryDeleteTarget(id: category.id, name: category.name)
+                    }
                 }
             }
             .onMove { source, destination in

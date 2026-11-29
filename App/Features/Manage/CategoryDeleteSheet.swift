@@ -3,12 +3,12 @@ import SwiftData
 import SwiftUI
 
 /// Confirmarea ștergerii unei categorii: arată impactul și permite mutarea tranzacțiilor.
-/// Datele afișate sunt copiate la creare, ca view-ul să nu citească modelul după ștergere.
+/// Primește doar id + nume (snapshot); modelul se rezolvă din `@Query` când e nevoie și nu se
+/// mai citește după ștergere. `onDeleted` e apelat imediat după succes (părintele închide sheet-ul).
 struct CategoryDeleteSheet: View {
-    private let category: BudgetCategory
     private let categoryID: UUID
     private let categoryName: String
-    private let isSystem: Bool
+    private let onDeleted: () -> Void
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -17,16 +17,17 @@ struct CategoryDeleteSheet: View {
     @State private var impact: CategoryDeletionImpact?
     @State private var targetID: UUID?
     @State private var errorMessage: String?
-    @State private var tick = 0
     /// Blochează apeluri repetate (dublu-tap) între ștergere și închidere.
     @State private var isFinishing = false
+    @State private var showBudgetConfirm = false
 
-    init(category: BudgetCategory) {
-        self.category = category
-        categoryID = category.id
-        categoryName = category.name
-        isSystem = category.isSystem
+    init(categoryID: UUID, name: String, onDeleted: @escaping () -> Void) {
+        self.categoryID = categoryID
+        categoryName = name
+        self.onDeleted = onDeleted
     }
+
+    private var category: BudgetCategory? { categories.first { $0.id == categoryID } }
 
     private var targets: [CategoryNode] {
         let nodes = categories.map {
@@ -41,13 +42,24 @@ struct CategoryDeleteSheet: View {
                 NeonBackground().ignoresSafeArea()
                 Form {
                     Section {
-                        Text(impactSummary)
-                            .foregroundStyle(.white)
-                            .listRowBackground(rowBackground)
+                        VStack(alignment: .leading, spacing: Spacing.xs) {
+                            Text(impactSummary)
+                                .foregroundStyle(.white)
+                            if let impact, impact.budgets > 0 {
+                                Text(budgetsWarning(impact.budgets))
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(Neon.red)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .listRowBackground(rowBackground)
                     } header: {
                         Text("Ce se întâmplă")
                     } footer: {
-                        Text("Subcategoriile devin categorii principale. Regulile și bugetele categoriei se șterg.")
+                        VStack(alignment: .leading, spacing: Spacing.xs) {
+                            Text("Subcategoriile devin categorii principale și își păstrează tranzacțiile.")
+                            Text("Regulile categoriei se șterg.")
+                        }
                     }
 
                     Section("Mută tranzacțiile în") {
@@ -61,14 +73,14 @@ struct CategoryDeleteSheet: View {
                     }
 
                     Section {
-                        Button(role: .destructive) { delete() } label: {
+                        Button(role: .destructive) { requestDelete() } label: {
                             Text("Șterge categoria")
                                 .frame(maxWidth: .infinity)
                         }
                         .disabled(impact == nil || isFinishing)
                         .listRowBackground(rowBackground)
                     } footer: {
-                        if isSystem {
+                        if category?.isSystem == true {
                             Text("Nu va reapărea la actualizări.")
                         }
                     }
@@ -82,6 +94,16 @@ struct CategoryDeleteSheet: View {
                     Button("Anulează") { dismiss() }.disabled(isFinishing)
                 }
             }
+            .confirmationDialog(
+                "Ștergi și bugetele?",
+                isPresented: $showBudgetConfirm,
+                titleVisibility: .visible
+            ) {
+                Button("Șterge categoria și bugetele", role: .destructive) { delete() }
+                Button("Anulează", role: .cancel) {}
+            } message: {
+                Text(budgetsWarning(impact?.budgets ?? 0))
+            }
             .alert("Nu s-a putut șterge", isPresented: errorBinding) {
                 Button("Închide", role: .cancel) {}
             } message: {
@@ -89,7 +111,6 @@ struct CategoryDeleteSheet: View {
             }
         }
         .preferredColorScheme(.dark)
-        .haptic(.success, trigger: tick)
         .interactiveDismissDisabled(isFinishing)
         .task { loadImpact() }
     }
@@ -104,16 +125,19 @@ struct CategoryDeleteSheet: View {
             ? String(localized: "o subcategorie") : String(localized: "\(impact.children) subcategorii")
         let rules = impact.rules == 1
             ? String(localized: "o regulă") : String(localized: "\(impact.rules) reguli")
-        let budgets = impact.budgets == 1
-            ? String(localized: "un buget") : String(localized: "\(impact.budgets) bugete")
-        return "\(transactions), \(children), \(rules), \(budgets)"
+        return "\(transactions), \(children), \(rules)"
     }
 
     private var errorBinding: Binding<Bool> {
         Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
     }
 
+    private func budgetsWarning(_ count: Int) -> String {
+        count == 1 ? String(localized: "Un buget va fi șters") : String(localized: "\(count) bugete vor fi șterse")
+    }
+
     private func loadImpact() {
+        guard let category else { return }
         do {
             impact = try CategoryStore(context: context).deletionImpact(of: category)
         } catch {
@@ -121,17 +145,23 @@ struct CategoryDeleteSheet: View {
         }
     }
 
-    private func delete() {
+    private func requestDelete() {
         guard !isFinishing else { return }
+        if let impact, impact.budgets > 0 {
+            showBudgetConfirm = true
+        } else {
+            delete()
+        }
+    }
+
+    private func delete() {
+        guard !isFinishing, let category else { return }
         isFinishing = true
         let target = targetID.flatMap { id in categories.first { $0.id == id } }
         do {
             try CategoryStore(context: context).delete(category, reassignTo: target)
-            tick += 1
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(180))
-                dismiss()
-            }
+            // Modelul e șters: de aici nu îl mai atingem; părintele resetează state-ul și închide sheet-ul.
+            onDeleted()
         } catch {
             isFinishing = false
             errorMessage = ManageErrorText.message(for: error)
@@ -142,6 +172,7 @@ struct CategoryDeleteSheet: View {
 #Preview("Șterge categoria") {
     if let container = try? PersistenceController.makeContainer(inMemory: true) {
         let seeded = ManagePreviewData.seed(container)
-        CategoryDeleteSheet(category: seeded.food).modelContainer(container)
+        CategoryDeleteSheet(categoryID: seeded.food.id, name: seeded.food.name, onDeleted: {})
+            .modelContainer(container)
     }
 }

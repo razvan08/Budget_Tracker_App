@@ -2,24 +2,28 @@ import BudgetCore
 import SwiftData
 import SwiftUI
 
+/// Snapshot fără model (id + nume afișat) pentru sheet și dialog.
+private struct MerchantTarget: Identifiable {
+    let id: UUID
+    let name: String
+}
+
 /// Lista comercianților: căutare, editare și ștergere (tranzacțiile rămân, fără comerciant).
 struct MerchantsView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \BudgetMerchant.canonicalName) private var merchants: [BudgetMerchant]
 
     @State private var query = ""
-    @State private var editing: BudgetMerchant?
-    @State private var pendingDelete: BudgetMerchant?
+    @State private var editing: MerchantTarget?
+    @State private var pendingDelete: MerchantTarget?
     @State private var errorMessage: String?
     @State private var deleteTick = 0
 
     private var visible: [BudgetMerchant] {
-        let sorted = merchants.sorted {
-            $0.canonicalName.localizedStandardCompare($1.canonicalName) == .orderedAscending
-        }
+        // `@Query` e deja sortat după `canonicalName`.
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !q.isEmpty else { return sorted }
-        return sorted.filter { merchant in
+        guard !q.isEmpty else { return merchants }
+        return merchants.filter { merchant in
             merchant.canonicalName.localizedStandardContains(q)
                 || merchant.aliases.contains { $0.localizedStandardContains(q) }
         }
@@ -44,8 +48,10 @@ struct MerchantsView: View {
         }
         .navigationTitle("Comercianți")
         .searchable(text: $query, prompt: Text("Caută comerciant"))
-        .sheet(item: $editing) { merchant in
-            MerchantEditorView(merchant: merchant)
+        .sheet(item: $editing) { target in
+            if let merchant = merchants.first(where: { $0.id == target.id }) {
+                MerchantEditorView(merchant: merchant)
+            }
         }
         .confirmationDialog(
             "Ștergi comerciantul?",
@@ -54,14 +60,11 @@ struct MerchantsView: View {
                 set: { if !$0 { pendingDelete = nil } }),
             titleVisibility: .visible,
             presenting: pendingDelete
-        ) { merchant in
-            Button("Șterge", role: .destructive) {
-                delete(merchant)
-                pendingDelete = nil
-            }
+        ) { target in
+            Button("Șterge", role: .destructive) { delete(target) }
             Button("Anulează", role: .cancel) { pendingDelete = nil }
-        } message: { _ in
-            Text("Tranzacțiile rămân, fără comerciant.")
+        } message: { target in
+            Text(deleteMessage(for: target))
         }
         .alert("Nu s-a putut șterge", isPresented: Binding(
             get: { errorMessage != nil },
@@ -78,7 +81,7 @@ struct MerchantsView: View {
         let store = MerchantStore(context: context)
         return List {
             ForEach(visible) { merchant in
-                Button { editing = merchant } label: {
+                Button { editing = MerchantTarget(id: merchant.id, name: merchant.canonicalName) } label: {
                     MerchantRow(merchant: merchant, transactionCount: store.transactionCount(of: merchant))
                 }
                 .buttonStyle(.plain)
@@ -87,18 +90,41 @@ struct MerchantsView: View {
                 .listRowInsets(EdgeInsets(
                     top: Spacing.xs, leading: Spacing.l, bottom: Spacing.xs, trailing: Spacing.l))
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    Button(role: .destructive) { pendingDelete = merchant } label: {
+                    Button(role: .destructive) {
+                        pendingDelete = MerchantTarget(id: merchant.id, name: merchant.canonicalName)
+                    } label: {
                         Label("Șterge", systemImage: "trash")
                     }
                 }
-                .accessibilityAction(named: Text("Șterge")) { pendingDelete = merchant }
+                .accessibilityAction(named: Text("Șterge")) {
+                    pendingDelete = MerchantTarget(id: merchant.id, name: merchant.canonicalName)
+                }
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
     }
 
-    private func delete(_ merchant: BudgetMerchant) {
+    private func deleteMessage(for target: MerchantTarget) -> String {
+        guard let merchant = merchants.first(where: { $0.id == target.id }) else { return "" }
+        let impact = MerchantStore(context: context).deletionImpact(of: merchant)
+        var lines = [String(localized: "Tranzacțiile (\(impact.transactions)) rămân, fără comerciant.")]
+        if impact.budgets > 0 {
+            lines.append(impact.budgets == 1
+                ? String(localized: "Se șterge un buget.") : String(localized: "Se șterg \(impact.budgets) bugete."))
+        }
+        if impact.recurringRules > 0 {
+            lines.append(impact.recurringRules == 1
+                ? String(localized: "O regulă recurentă rămâne fără comerciant.")
+                : String(localized: "\(impact.recurringRules) reguli recurente rămân fără comerciant."))
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    private func delete(_ target: MerchantTarget) {
+        // State-ul se golește înainte de ștergere; după succes nu mai există model de citit.
+        pendingDelete = nil
+        guard let merchant = merchants.first(where: { $0.id == target.id }) else { return }
         do {
             try MerchantStore(context: context).delete(merchant)
             deleteTick += 1

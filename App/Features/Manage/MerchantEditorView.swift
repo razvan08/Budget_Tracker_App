@@ -8,6 +8,11 @@ private struct CategoryChoice: Identifiable {
     var id: UUID { node.id }
 }
 
+private struct MergeTarget: Identifiable {
+    let id: UUID
+    let name: String
+}
+
 private struct AliasItem: Identifiable {
     let id = UUID()
     var text: String
@@ -15,14 +20,15 @@ private struct AliasItem: Identifiable {
 
 /// Editare comerciant: nume, aliasuri, categorie implicită și unire cu alt comerciant.
 struct MerchantEditorView: View {
-    private let merchant: BudgetMerchant
-    /// Numele de la deschidere, pentru mesajul de unire (modelul nu se mai citește după ștergere).
+    /// Doar snapshot (id + nume); modelul se rezolvă din `@Query` și nu se mai citește după unire.
+    private let merchantID: UUID
     private let originalName: String
     private static let maxNameLength = 60
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \BudgetCategory.sortOrder) private var categories: [BudgetCategory]
+    @Query private var merchants: [BudgetMerchant]
 
     @State private var name: String
     @State private var aliases: [AliasItem]
@@ -33,11 +39,12 @@ struct MerchantEditorView: View {
     /// Blochează apeluri repetate (dublu-tap) între salvare/unire și închidere.
     @State private var isFinishing = false
     @State private var showMergePicker = false
-    @State private var mergeTarget: BudgetMerchant?
+    @State private var mergeTarget: MergeTarget?
     @State private var showMergeConfirm = false
+    @State private var droppedBudgets: Int?
 
     init(merchant: BudgetMerchant) {
-        self.merchant = merchant
+        merchantID = merchant.id
         originalName = merchant.canonicalName
         _name = State(initialValue: merchant.canonicalName)
         _aliases = State(initialValue: merchant.aliases.map { AliasItem(text: $0) })
@@ -110,7 +117,9 @@ struct MerchantEditorView: View {
             .sheet(isPresented: $showMergePicker, onDismiss: {
                 if mergeTarget != nil { showMergeConfirm = true }
             }) {
-                MerchantMergePicker(excluding: merchant.id) { target in mergeTarget = target }
+                MerchantMergePicker(excluding: merchantID) { target in
+                    mergeTarget = MergeTarget(id: target.id, name: target.canonicalName)
+                }
             }
             .confirmationDialog(
                 "Unești comercianții?",
@@ -121,7 +130,15 @@ struct MerchantEditorView: View {
                 Button("Unește", role: .destructive) { merge(into: target) }
                 Button("Anulează", role: .cancel) { mergeTarget = nil }
             } message: { target in
-                Text("Toate tranzacțiile lui \(originalName) trec la \(target.canonicalName). Nu se poate anula.")
+                Text("Toate tranzacțiile lui \(originalName) trec la \(target.name). Nu se poate anula.")
+            }
+            .alert("Bugete unite", isPresented: Binding(
+                get: { droppedBudgets != nil },
+                set: { if !$0 { droppedBudgets = nil; dismiss() } })
+            ) {
+                Button("Am înțeles", role: .cancel) {}
+            } message: {
+                Text(droppedBudgetsMessage)
             }
             .alert("Nu s-a putut salva", isPresented: Binding(
                 get: { errorMessage != nil },
@@ -177,8 +194,15 @@ struct MerchantEditorView: View {
         newAlias = ""
     }
 
+    private var droppedBudgetsMessage: String {
+        let count = droppedBudgets ?? 0
+        return count == 1
+            ? String(localized: "Am păstrat bugetul existent; un buget duplicat a fost eliminat.")
+            : String(localized: "Am păstrat bugetul existent; \(count) bugete duplicate au fost eliminate.")
+    }
+
     private func save() {
-        guard canSave else { return }
+        guard canSave, let merchant = merchants.first(where: { $0.id == merchantID }) else { return }
         isFinishing = true
         addAlias()
         do {
@@ -191,12 +215,21 @@ struct MerchantEditorView: View {
         }
     }
 
-    private func merge(into target: BudgetMerchant) {
-        guard !isFinishing else { return }
+    private func merge(into target: MergeTarget) {
+        guard !isFinishing,
+              let merchant = merchants.first(where: { $0.id == merchantID }),
+              let targetModel = merchants.first(where: { $0.id == target.id }) else { return }
         isFinishing = true
         do {
-            try MerchantStore(context: context).merge(merchant, into: target)
-            finish()
+            let result = try MerchantStore(context: context).merge(merchant, into: targetModel)
+            // Sursa e ștearsă: golim state-ul imediat; de aici nu mai citim niciun model.
+            mergeTarget = nil
+            if result.droppedDuplicateBudgets > 0 {
+                saveTick += 1
+                droppedBudgets = result.droppedDuplicateBudgets
+            } else {
+                finish()
+            }
         } catch {
             isFinishing = false
             mergeTarget = nil
