@@ -28,6 +28,8 @@ struct TrendsView: View {
             if model.hasLoaded && !model.hasData && model.loadError == nil {
                 emptyCard
             } else if model.hasData {
+                InsightsCard(
+                    insights: model.insights, isNarrating: model.isNarrating, monthHasData: model.monthHasData)
                 overviewCards
                 monthCards
             }
