@@ -1,6 +1,66 @@
 {
   "sourceLanguage" : "ro",
   "strings" : {
+    "Alertă de buget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget alert"
+          }
+        }
+      }
+    },
+    "Ai depășit bugetul lunar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have exceeded the monthly budget."
+          }
+        }
+      }
+    },
+    "Ai folosit %lld%% din bugetul lunar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have used %lld%% of the monthly budget."
+          }
+        }
+      }
+    },
+    "o categorie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a category"
+          }
+        }
+      }
+    },
+    "Ai depășit bugetul pentru %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have exceeded the budget for %@."
+          }
+        }
+      }
+    },
+    "Ai folosit %lld%% din bugetul pentru %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have used %lld%% of the budget for %@."
+          }
+        }
+      }
+    },
     "Buget" : {
       "localizations" : {
         "en" : {

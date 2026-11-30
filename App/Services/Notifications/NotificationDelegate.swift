@@ -39,7 +39,17 @@ final class NotificationResponder: NSObject, UNUserNotificationCenterDelegate, @
         let confirmed = await MainActor.run { Self.handle(action: action, txID: txID) }
         if confirmed {
             UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [identifier])
+            if action == TransactionNotifier.confirmAction {
+                await Self.evaluateBudgetAlerts()
+            }
         }
+    }
+
+    /// Best-effort, după o confirmare reușită; erorile se înghit.
+    @MainActor
+    private static func evaluateBudgetAlerts() async {
+        guard let container = try? SharedModelContainer.container() else { return }
+        await BudgetAlertService.evaluate(container: container)
     }
 
     /// `true` dacă tranzacția a fost confirmată din notificare.

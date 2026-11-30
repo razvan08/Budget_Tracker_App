@@ -15,7 +15,7 @@ struct BudgetAlertContentTests {
     @Test func categoryAt80() {
         let a = alert(80, category: categoryID)
         let draft = BudgetAlertContent.make(for: a, categoryName: "Alimente")
-        #expect(draft.title == "Buget aproape atins")
+        #expect(draft.title == "Alertă de buget")
         #expect(draft.body == "Ai folosit 80% din bugetul pentru Alimente.")
         #expect(draft.identifier == a.key)
         #expect(draft.threadIdentifier == "budget-alerts")
@@ -24,7 +24,7 @@ struct BudgetAlertContentTests {
 
     @Test func categoryAt100() {
         let draft = BudgetAlertContent.make(for: alert(100, category: categoryID), categoryName: "Alimente")
-        #expect(draft.title == "Buget depășit")
+        #expect(draft.title == "Alertă de buget")
         #expect(draft.body == "Ai depășit bugetul pentru Alimente.")
     }
 

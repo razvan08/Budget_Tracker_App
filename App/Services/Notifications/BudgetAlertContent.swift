@@ -8,12 +8,8 @@ enum BudgetAlertContent {
 
     /// `categoryName == nil` pentru bugetul total (sau categorie necunoscută).
     static func make(for alert: BudgetAlert, categoryName: String?) -> NotificationDraft {
-        let exceeded = alert.threshold >= 100
-        let title = exceeded
-            ? String(localized: "Buget depășit")
-            : String(localized: "Buget aproape atins")
         return NotificationDraft(
-            title: title,
+            title: String(localized: "Alertă de buget"),  // generic: titlul nu se ascunde pe ecranul blocat
             body: body(threshold: alert.threshold, isTotal: alert.categoryID == nil, categoryName: categoryName),
             categoryIdentifier: category,
             userInfo: [:],
