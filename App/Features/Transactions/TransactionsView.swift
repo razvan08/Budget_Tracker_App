@@ -213,8 +213,8 @@ enum TransactionsPreviewData {
         context.insert(transport)
         let now = Date()
         let samples: [(Int64, String, BudgetCategory?, TimeInterval)] = [
-            (4_599, "Mega Image", food, 0),
-            (1_250, "Bolt", transport, -3_600),
+            (4_599, "Magazin Test", food, 0),
+            (1_250, "Transport Demo", transport, -3_600),
             (8_900, "Cofetărie", nil, -86_400),
             (32_000, "Benzinărie", transport, -3 * 86_400),
         ]

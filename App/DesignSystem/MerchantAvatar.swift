@@ -27,8 +27,8 @@ struct MerchantAvatar: View {
     ZStack {
         NeonBackground().ignoresSafeArea()
         HStack(spacing: Spacing.m) {
-            MerchantAvatar(name: "Mega Image", color: Neon.lime)
-            MerchantAvatar(name: "bolt", color: Neon.cyan)
+            MerchantAvatar(name: "Magazin Test", color: Neon.lime)
+            MerchantAvatar(name: "Transport Demo", color: Neon.cyan)
             MerchantAvatar(name: "", color: Neon.magenta, size: 56)
         }
     }
