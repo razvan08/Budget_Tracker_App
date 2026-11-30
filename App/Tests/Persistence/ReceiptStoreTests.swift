@@ -35,7 +35,7 @@ struct ReceiptStoreTests {
     }
 
     private func milkLines() -> [ReceiptLine] {
-        [line("LAPTE ZUZU 1.5% 1L", minor: 899), line("PAINE ALBA", minor: 350, quantity: 2)]
+        [line("LAPTE DEMO 1.5% 1L", minor: 899), line("PAINE ALBA", minor: 350, quantity: 2)]
     }
 
     @Test func createNewStoresTransactionReceiptItemsProductsAndPrices() throws {
@@ -107,8 +107,8 @@ struct ReceiptStoreTests {
     @Test func sameProductAcrossReceiptsReusesProduct() throws {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
-        try store.save(input(lines: [line("LAPTE ZUZU 1.5% 1L", minor: 899)], total: 899), link: .createNew)
-        try store.save(input(lines: [line("LAPTE ZUZU 1.5% 1000ML", minor: 929)], total: 929), link: .createNew)
+        try store.save(input(lines: [line("LAPTE DEMO 1.5% 1L", minor: 899)], total: 899), link: .createNew)
+        try store.save(input(lines: [line("LAPTE DEMO 1.5% 1000ML", minor: 929)], total: 929), link: .createNew)
 
         let products = try ctx.fetch(FetchDescriptor<BudgetProduct>())
         #expect(products.count == 1)
@@ -121,7 +121,7 @@ struct ReceiptStoreTests {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
         let first = try store.save(input(lines: milkLines()), link: .createNew)
-        try store.save(input(lines: [line("LAPTE ZUZU 1.5% 1L", minor: 929)], total: 929), link: .createNew)
+        try store.save(input(lines: [line("LAPTE DEMO 1.5% 1L", minor: 929)], total: 929), link: .createNew)
 
         try store.delete(receiptID: first)
         #expect(try ctx.fetch(FetchDescriptor<BudgetReceipt>()).count == 1)
@@ -237,5 +237,42 @@ struct ReceiptStoreTests {
         #expect(fileName == "bon-sintetic.heic")
         #expect(try ctx.fetch(FetchDescriptor<BudgetPricePoint>()).isEmpty)
         #expect(try ctx.fetch(FetchDescriptor<BudgetTransaction>()).count == 1)
+    }
+
+    // MARK: - Aliasuri (ADR-0004)
+
+    @Test func scanAfterRenameMatchesExistingProductViaAlias() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        try store.save(input(lines: [line("LAPTE DEMO 1.5% 1L", minor: 899)], total: 899), link: .createNew)
+        let product = try #require(try ctx.fetch(FetchDescriptor<BudgetProduct>()).first)
+        let renamed = try ProductStore(context: ctx).rename(product.id, canonicalName: "Lapte Alfa", variant: nil)
+        #expect(renamed == .renamed)
+
+        try store.save(input(lines: [line("LAPTE DEMO 1.5% 1L", minor: 920)], total: 920), link: .createNew)
+        let products = try ctx.fetch(FetchDescriptor<BudgetProduct>())
+        #expect(products.count == 1)
+        #expect(products.first?.pricePoints.count == 2)
+    }
+
+    @Test func scanAfterMergeMatchesTargetWithoutNewProduct() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        try store.save(input(lines: milkLines(), total: 1_249), link: .createNew)
+        let products = try ctx.fetch(FetchDescriptor<BudgetProduct>())
+        #expect(products.count == 2)
+        // Normalizatorul poate pune diacritice („Pâine”): comparație fără diacritice.
+        let bread = try #require(products.first {
+            $0.canonicalName.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).contains("paine")
+        })
+        let milk = try #require(products.first { $0.id != bread.id })
+        let productStore = ProductStore(context: ctx, premergeSnapshot: {})
+        try productStore.merge(sources: [bread.id], into: milk.id)
+
+        try store.save(input(lines: [line("PAINE ALBA", minor: 360)], total: 360), link: .createNew)
+        let after = try ctx.fetch(FetchDescriptor<BudgetProduct>())
+        #expect(after.count == 1)
+        #expect(after.first?.id == milk.id)
+        #expect(milk.pricePoints.count == 3)
     }
 }

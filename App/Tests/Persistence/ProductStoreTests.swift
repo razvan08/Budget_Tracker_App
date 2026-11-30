@@ -132,4 +132,170 @@ struct ProductStoreTests {
         #expect(unmatched.title == nil)
         #expect(unmatched.productID == nil)
     }
+
+    // MARK: - Redenumire și unire (ADR-0004)
+
+    private struct SnapshotBoom: Error {}
+
+    private final class Counter { var value = 0 }
+
+    private func makeStack(snapshot: @escaping @MainActor () throws -> Void)
+        throws -> (container: ModelContainer, context: ModelContext, store: ProductStore) {
+        let container = try PersistenceController.makeContainer(inMemory: true)
+        let context = ModelContext(container)
+        return (container, context, ProductStore(context: context, premergeSnapshot: snapshot))
+    }
+
+    private func addLine(_ ctx: ModelContext, product: BudgetProduct, minor: Int64) {
+        let item = BudgetReceiptItem(rawText: "linie sintetica", unitPriceMinor: minor, totalMinor: minor)
+        ctx.insert(item)
+        item.product = product
+    }
+
+    @Test func renameAddsOldTitleAsAlias() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let product = addProduct(ctx, name: "Lapte Demo")
+        try ctx.save()
+
+        let result = try store.rename(product.id, canonicalName: "Lapte Alfa", variant: nil)
+        #expect(result == .renamed)
+        #expect(product.canonicalName == "Lapte Alfa")
+        #expect(product.aliases == ["Lapte Demo"])
+    }
+
+    @Test func renameToSameKeyIsUnchangedWithoutAlias() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let product = addProduct(ctx, name: "Lapte Demo")
+        try ctx.save()
+
+        let result = try store.rename(product.id, canonicalName: "Lapte Demo", variant: nil)
+        #expect(result == .unchanged)
+        #expect(product.aliases.isEmpty)
+    }
+
+    @Test func renameToSameKeyWithDifferentTextAppliesTextWithoutAlias() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let product = addProduct(ctx, name: "LAPTE DEMO")
+        try ctx.save()
+
+        let result = try store.rename(product.id, canonicalName: "Lapte Demo", variant: nil)
+        #expect(result == .renamed)
+        #expect(product.canonicalName == "Lapte Demo")
+        #expect(product.aliases.isEmpty)
+    }
+
+    @Test func renameConflictWritesNothing() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let product = addProduct(ctx, name: "Lapte Demo")
+        let other = addProduct(ctx, name: "Iaurt Alfa")
+        try ctx.save()
+
+        let result = try store.rename(product.id, canonicalName: "Iaurt Alfa", variant: nil)
+        #expect(result == .conflict(existingID: other.id))
+        #expect(product.canonicalName == "Lapte Demo")
+        #expect(product.aliases.isEmpty)
+        #expect(other.aliases.isEmpty)
+    }
+
+    @Test func renameRejectsEmptyNameAndUnknownProduct() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let product = addProduct(ctx, name: "Lapte Demo")
+        try ctx.save()
+        #expect(throws: ProductStoreError.invalidName) {
+            try store.rename(product.id, canonicalName: "  ", variant: nil)
+        }
+        #expect(throws: ProductStoreError.notFound) {
+            try store.rename(UUID(), canonicalName: "Pateu Test", variant: nil)
+        }
+    }
+
+    @Test func mergeMovesPricesAndLinesKeepsAliasesAndDeletesSources() throws {
+        let calls = Counter()
+        let (container, ctx, store) = try makeStack(snapshot: { calls.value += 1 })
+        defer { withExtendedLifetime(container) {} }
+        let target = addProduct(ctx, name: "Lapte Demo")
+        let sourceA = addProduct(ctx, name: "Lapte Alfa")
+        let sourceB = addProduct(ctx, name: "Lapte Beta")
+        sourceB.aliases = ["Lapte Vechi"]
+        let cat = BudgetCategory(name: "Alimente")
+        ctx.insert(cat)
+        sourceA.category = cat
+        addPrice(ctx, product: target, merchant: nil, minor: 800, date: day(1))
+        addPrice(ctx, product: sourceA, merchant: nil, minor: 850, date: day(2))
+        addPrice(ctx, product: sourceA, merchant: nil, minor: 860, date: day(3))
+        addPrice(ctx, product: sourceB, merchant: nil, minor: 900, date: day(4))
+        addLine(ctx, product: sourceA, minor: 850)
+        addLine(ctx, product: sourceB, minor: 900)
+        try ctx.save()
+        let pointsBefore = try ctx.fetch(FetchDescriptor<BudgetPricePoint>()).count
+        let itemsBefore = try ctx.fetch(FetchDescriptor<BudgetReceiptItem>()).count
+
+        let impact = try store.mergeImpact(sources: [sourceA.id, sourceB.id])
+        #expect(impact.pricePoints == 3)
+        #expect(impact.receiptLines == 2)
+
+        try store.merge(sources: [sourceA.id, sourceB.id], into: target.id)
+        #expect(calls.value == 1)
+        #expect(try ctx.fetch(FetchDescriptor<BudgetPricePoint>()).count == pointsBefore)
+        #expect(try ctx.fetch(FetchDescriptor<BudgetReceiptItem>()).count == itemsBefore)
+        let products = try ctx.fetch(FetchDescriptor<BudgetProduct>())
+        #expect(products.map(\.id) == [target.id])
+        #expect(target.pricePoints.count == 4)
+        #expect(target.receiptItems.count == 2)
+        #expect(target.category?.id == cat.id)
+        #expect(Set(target.aliases) == ["Lapte Alfa", "Lapte Beta", "Lapte Vechi"])
+    }
+
+    @Test func mergeKeepsTargetCategory() throws {
+        let (container, ctx, store) = try makeStack(snapshot: {})
+        defer { withExtendedLifetime(container) {} }
+        let target = addProduct(ctx, name: "Lapte Demo")
+        let source = addProduct(ctx, name: "Lapte Alfa")
+        let targetCat = BudgetCategory(name: "Alimente")
+        let sourceCat = BudgetCategory(name: "Altele")
+        ctx.insert(targetCat)
+        ctx.insert(sourceCat)
+        target.category = targetCat
+        source.category = sourceCat
+        try ctx.save()
+
+        try store.merge(sources: [source.id], into: target.id)
+        #expect(target.category?.id == targetCat.id)
+    }
+
+    @Test func mergeWithFailedSnapshotWritesNothing() throws {
+        let (container, ctx, store) = try makeStack(snapshot: { throw SnapshotBoom() })
+        defer { withExtendedLifetime(container) {} }
+        let target = addProduct(ctx, name: "Lapte Demo")
+        let source = addProduct(ctx, name: "Lapte Alfa")
+        addPrice(ctx, product: source, merchant: nil, minor: 850, date: day(2))
+        try ctx.save()
+
+        #expect(throws: ProductStoreError.snapshotFailed) {
+            try store.merge(sources: [source.id], into: target.id)
+        }
+        #expect(try ctx.fetch(FetchDescriptor<BudgetProduct>()).count == 2)
+        #expect(source.pricePoints.count == 1)
+        #expect(target.pricePoints.isEmpty)
+        #expect(target.aliases.isEmpty)
+    }
+
+    @Test func mergeIntoSelfIsRefusedBeforeSnapshot() throws {
+        let calls = Counter()
+        let (container, ctx, store) = try makeStack(snapshot: { calls.value += 1 })
+        defer { withExtendedLifetime(container) {} }
+        let product = addProduct(ctx, name: "Lapte Demo")
+        try ctx.save()
+
+        #expect(throws: ProductStoreError.mergeIntoSelf) {
+            try store.merge(sources: [product.id], into: product.id)
+        }
+        #expect(calls.value == 0)
+        #expect(try ctx.fetch(FetchDescriptor<BudgetProduct>()).count == 1)
+    }
 }

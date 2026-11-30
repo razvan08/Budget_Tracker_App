@@ -53,6 +53,12 @@ final class ProductDetailModel {
     private(set) var history: [PriceObservation] = []
     private(set) var stores: [StorePrice] = []
     private(set) var loadError: String?
+    private(set) var canonicalName = ""
+    private(set) var variant: String?
+    private(set) var aliases: [String] = []
+    private(set) var renameError: String?
+    /// Produsul existent care blochează redenumirea (oferta de unire).
+    private(set) var conflict: ProductListItem?
 
     init(productID: UUID) {
         self.productID = productID
@@ -60,6 +66,7 @@ final class ProductDetailModel {
 
     func load(context: ModelContext) {
         do {
+            loadIdentity(context: context)
             let observations = try ProductStore(context: context).observations(productID: productID)
             let currency = BudgetStore.baseCurrency
             history = PriceStats.history(for: productID, observations, currency: currency)
@@ -72,6 +79,53 @@ final class ProductDetailModel {
             stores = []
             loadError = String(localized: "Nu am putut încărca prețurile. Încearcă din nou.")
         }
+    }
+
+    private func loadIdentity(context: ModelContext) {
+        let id = productID
+        var descriptor = FetchDescriptor<BudgetProduct>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        guard let product = try? context.fetch(descriptor).first else { return }
+        canonicalName = product.canonicalName
+        variant = product.variant
+        aliases = product.aliases
+    }
+
+    var title: String? {
+        canonicalName.isEmpty ? nil : ProductStore.title(canonicalName: canonicalName, variant: variant)
+    }
+
+    /// `true` dacă s-a încheiat (redenumit sau neschimbat); la conflict păstrează `conflict` pentru alertă.
+    func rename(_ draft: ProductRenameDraft, context: ModelContext) -> Bool {
+        guard draft.isValid else { return false }
+        do {
+            let store = ProductStore(context: context)
+            switch try store.rename(productID, canonicalName: draft.trimmedName, variant: draft.normalizedVariant) {
+            case .renamed:
+                load(context: context)
+                return true
+            case .unchanged:
+                return true
+            case .conflict(let existingID):
+                conflict = try store.products().first { $0.id == existingID }
+                if conflict == nil { renameError = Self.renameFailure }
+                return conflict == nil
+            }
+        } catch {
+            renameError = Self.renameFailure
+            return false
+        }
+    }
+
+    func clearConflict() { conflict = nil }
+    func clearRenameError() { renameError = nil }
+
+    static var renameFailure: String { String(localized: "Nu am putut redenumi produsul. Încearcă din nou.") }
+
+    /// „Recunoscut și ca: A, B”; `nil` fără aliasuri.
+    var aliasesText: String? {
+        guard !aliases.isEmpty else { return nil }
+        return String(localized: "Recunoscut și ca: \(aliases.joined(separator: ", "))")
     }
 
     // MARK: - Helperi (statici, testabili)

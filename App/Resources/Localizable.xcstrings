@@ -5113,6 +5113,270 @@
           }
         }
       }
+    },
+    "%@ vor fi șterse. Numele lor vor fi recunoscute automat la scanările următoare." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ will be deleted. Their names will be recognized automatically in future scans."
+          }
+        }
+      }
+    },
+    "Acțiuni produs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Product actions"
+          }
+        }
+      }
+    },
+    "Atinge ca să incluzi sau să excluzi produsul din unire" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap to include or exclude this product from the merge"
+          }
+        }
+      }
+    },
+    "Continuă" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        }
+      }
+    },
+    "De exemplu mărimea sau ambalajul" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For example the size or packaging"
+          }
+        }
+      }
+    },
+    "Eroare" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Error"
+          }
+        }
+      }
+    },
+    "Există deja «%@». Vrei să le unești?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” already exists. Do you want to merge them?"
+          }
+        }
+      }
+    },
+    "Înapoi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back"
+          }
+        }
+      }
+    },
+    "Mută prețurile și liniile de bon și șterge produsele sursă" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moves the prices and receipt lines and deletes the source products"
+          }
+        }
+      }
+    },
+    "Niciun alt produs" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No other products"
+          }
+        }
+      }
+    },
+    "Nu am putut redenumi produsul. Încearcă din nou." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't rename the product. Try again."
+          }
+        }
+      }
+    },
+    "Nu am putut uni produsele. Nu s-a modificat nimic. Încearcă din nou." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't merge the products. Nothing was changed. Try again."
+          }
+        }
+      }
+    },
+    "Nu există alte produse cu care să unești." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There are no other products to merge with."
+          }
+        }
+      }
+    },
+    "Numele produsului, obligatoriu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Product name, required"
+          }
+        }
+      }
+    },
+    "Numele vechi rămâne recunoscut la scanările următoare." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The old name stays recognized in future scans."
+          }
+        }
+      }
+    },
+    "OK" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "Recunoscut și ca: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also recognized as: %@"
+          }
+        }
+      }
+    },
+    "Redenumește" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename"
+          }
+        }
+      }
+    },
+    "Redenumirea nu s-a aplicat." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The rename was not applied."
+          }
+        }
+      }
+    },
+    "Se face automat o copie de siguranță înainte." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A safety backup is made automatically beforehand."
+          }
+        }
+      }
+    },
+    "Se mută %lld prețuri și %lld linii de bon în «%@»." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moving %1$lld prices and %2$lld receipt lines into “%3$@”."
+          }
+        }
+      }
+    },
+    "Unește produse" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge products"
+          }
+        }
+      }
+    },
+    "Unește…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merge…"
+          }
+        }
+      }
+    },
+    "Variantă (opțional)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Variant (optional)"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
