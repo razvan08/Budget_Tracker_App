@@ -15,8 +15,10 @@ struct BudgetAlertContentTests {
     @Test func categoryAt80() {
         let a = alert(80, category: categoryID)
         let draft = BudgetAlertContent.make(for: a, categoryName: "Alimente")
-        #expect(draft.title == "Alertă de buget")
-        #expect(draft.body == "Ai folosit 80% din bugetul pentru Alimente.")
+        // Comparăm cu același lookup localizat: simulatorul din CI poate rula în engleză.
+        #expect(draft.title == String(localized: "Alertă de buget"))
+        let name = "Alimente"
+        #expect(draft.body == String(localized: "Ai folosit \(80)% din bugetul pentru \(name)."))
         #expect(draft.identifier == a.key)
         #expect(draft.threadIdentifier == "budget-alerts")
         #expect(draft.categoryIdentifier == "BUDGET_ALERT")
@@ -24,15 +26,16 @@ struct BudgetAlertContentTests {
 
     @Test func categoryAt100() {
         let draft = BudgetAlertContent.make(for: alert(100, category: categoryID), categoryName: "Alimente")
-        #expect(draft.title == "Alertă de buget")
-        #expect(draft.body == "Ai depășit bugetul pentru Alimente.")
+        #expect(draft.title == String(localized: "Alertă de buget"))
+        let name = "Alimente"
+        #expect(draft.body == String(localized: "Ai depășit bugetul pentru \(name)."))
     }
 
     @Test func totalBudget() {
         let at80 = BudgetAlertContent.make(for: alert(80, category: nil), categoryName: nil)
         let at100 = BudgetAlertContent.make(for: alert(100, category: nil), categoryName: nil)
-        #expect(at80.body == "Ai folosit 80% din bugetul lunar.")
-        #expect(at100.body == "Ai depășit bugetul lunar.")
+        #expect(at80.body == String(localized: "Ai folosit \(80)% din bugetul lunar."))
+        #expect(at100.body == String(localized: "Ai depășit bugetul lunar."))
     }
 
     @Test func exceededBodyHasNoDigits() {
