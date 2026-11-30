@@ -261,7 +261,10 @@ struct ReceiptStoreTests {
         try store.save(input(lines: milkLines(), total: 1_249), link: .createNew)
         let products = try ctx.fetch(FetchDescriptor<BudgetProduct>())
         #expect(products.count == 2)
-        let bread = try #require(products.first { $0.canonicalName.lowercased().contains("paine") })
+        // Normalizatorul poate pune diacritice („Pâine”): comparație fără diacritice.
+        let bread = try #require(products.first {
+            $0.canonicalName.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).contains("paine")
+        })
         let milk = try #require(products.first { $0.id != bread.id })
         let productStore = ProductStore(context: ctx, premergeSnapshot: {})
         try productStore.merge(sources: [bread.id], into: milk.id)
