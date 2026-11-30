@@ -38,16 +38,10 @@ struct WidgetRing: View {
 }
 
 private func percentText(_ progress: Decimal) -> String {
-    let pct = NSDecimalNumber(decimal: progress * 100).intValue
-    return "\(pct)%"
-}
-
-private func levelColor(_ level: BudgetLevel) -> Color {
-    switch level {
-    case .ok: Neon.cyan
-    case .warning: Neon.amber
-    case .over: Neon.red
-    }
+    var value = progress * 100
+    var rounded = Decimal()
+    NSDecimalRound(&rounded, &value, 0, .plain)
+    return "\(NSDecimalNumber(decimal: rounded).intValue)%"
 }
 
 // MARK: - Intrarea principală
@@ -117,7 +111,7 @@ private struct SmallView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         case .budget(_, _, _, let safeToday, let progress, let level):
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text("Rămas azi").font(.caption.weight(.semibold)).foregroundStyle(levelColor(level)).widgetAccentable()
+                Text("Rămas azi").font(.caption.weight(.semibold)).foregroundStyle(Neon.cyan).widgetAccentable()
                 Text(verbatim: MoneyFormatter.format(safeToday))
                     .font(.system(.title2, design: .rounded).weight(.heavy)).monospacedDigit()
                     .minimumScaleFactor(0.6).lineLimit(1).foregroundStyle(.white).privacySensitive()
@@ -172,7 +166,7 @@ private struct MediumView: View {
                         Text(verbatim: percentText(progress)).font(.footnote.weight(.heavy)).monospacedDigit()
                             .foregroundStyle(.white).privacySensitive()
                     }
-                Text("Rămas luna asta").font(.caption2).foregroundStyle(levelColor(level)).widgetAccentable()
+                Text("Rămas luna asta").font(.caption2).foregroundStyle(Neon.cyan).widgetAccentable()
                 Text(verbatim: MoneyFormatter.format(remaining)).font(.footnote.weight(.bold)).monospacedDigit()
                     .minimumScaleFactor(0.6).lineLimit(1).foregroundStyle(.white).privacySensitive()
             }
