@@ -59,12 +59,12 @@ struct RootView: View {
         // Sugestii de categorie on-device pentru „De verificat”; la deschidere și la revenirea în foreground.
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
+            // Luna/ziua s-au putut schimba de la ultima scriere a snapshot-ului (ADR-0003).
+            WidgetSnapshotService.shared.refreshNow(context: modelContext)
             await PendingAutoCategorizer.run(container: modelContext.container)
             await BudgetAlertService.evaluate(container: modelContext.container)
             // Backup săptămânal: tăcut; rezultatul se înregistrează în settings (vizibil în „Backup și restaurare”).
             _ = await AutoBackupService().runIfDue(context: modelContext)
-            // Luna/ziua s-au putut schimba de la ultima scriere a snapshot-ului (ADR-0003).
-            WidgetSnapshotService.shared.refreshNow(context: modelContext)
         }
         // Imagini de bonuri rămase orfane (anulări, crash-uri): se șterg o dată la pornire.
         .task { sweepReceiptImages() }

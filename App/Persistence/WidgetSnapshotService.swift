@@ -53,10 +53,16 @@ final class WidgetSnapshotService {
         guard observerTask == nil else { return }
         observerTask = Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: ModelContext.didSave) {
-                guard let self else { return }
-                self.scheduleRefresh(container: container)
+                self?.scheduleRefresh(container: container)
             }
         }
+    }
+
+    func stopObserving() {
+        observerTask?.cancel()
+        observerTask = nil
+        refreshTask?.cancel()
+        refreshTask = nil
     }
 
     /// Doar reîncarcă timeline-urile (ex. la comutarea blocării aplicației).

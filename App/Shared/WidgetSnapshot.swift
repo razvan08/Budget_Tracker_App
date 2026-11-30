@@ -31,7 +31,8 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
     init(version: Int = WidgetSnapshot.currentVersion, generatedAt: Date, monthKey: String, currency: String,
          spentMinor: Int64, limitMinor: Int64?, recent: [RecentExpense]) {
         self.version = version
-        self.generatedAt = generatedAt
+        // Secunde întregi: `.iso8601` pierde fracțiunile, iar comparația cu fișierul existent trebuie să fie stabilă.
+        self.generatedAt = Self.wholeSeconds(generatedAt)
         self.monthKey = monthKey
         self.currency = currency
         self.spentMinor = spentMinor
@@ -39,8 +40,13 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
         self.recent = Array(recent.prefix(Self.maxRecent)).map { item in
             var item = item
             item.title = String(item.title.prefix(Self.maxTitleLength))
+            item.date = Self.wholeSeconds(item.date)
             return item
         }
+    }
+
+    static func wholeSeconds(_ date: Date) -> Date {
+        Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down))
     }
 
     /// Conținutul fără `generatedAt`: decide dacă fișierul trebuie rescris.
@@ -84,13 +90,21 @@ enum WidgetSnapshotFile {
     /// Scrie doar dacă s-a schimbat conținutul. Întoarce `true` dacă fișierul a fost rescris.
     @discardableResult
     static func save(_ snapshot: WidgetSnapshot, to url: URL = defaultURL) throws -> Bool {
-        if let existing = load(from: url), existing.hasSameContent(as: snapshot) { return false }
+        if let existing = load(from: url), existing.hasSameContent(as: snapshot) {
+            excludeFromBackup(url)  // reaplicat: un eșec anterior nu rămâne permanent
+            return false
+        }
         let data = try makeEncoder().encode(snapshot)
         try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        excludeFromBackup(url)
+        return true
+    }
+
+    /// Copie derivată, regenerabilă: nu intră în backup-ul iCloud/Finder al telefonului.
+    private static func excludeFromBackup(_ url: URL) {
         var target = url
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? target.setResourceValues(values)
-        return true
     }
 }

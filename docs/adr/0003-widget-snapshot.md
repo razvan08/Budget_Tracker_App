@@ -21,7 +21,7 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
     var limitMinor: Int64?        // bugetul total efectiv (BudgetResolver); nil = fără buget
     var recent: [RecentExpense]   // max 3, confirmate, cele mai noi întâi
     struct RecentExpense: Codable, Equatable, Sendable {
-        var title: String         // Merchant.canonicalName ?? rawMerchant ?? numele categoriei; max 40 caractere
+        var title: String         // Merchant.canonicalName ?? numele categoriei (fără rawMerchant: textul brut al băncii poate conține fragmente de card); max 40 caractere
         var amountMinor: Int64    // suma plătită (amountMinor), cu moneda ei
         var currency: String
         var date: Date
@@ -35,7 +35,7 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
 
 **Fișier:** `AppGroup.storageDirectory/widget-snapshot.json`. Scrierea folosește `.atomic` + `.completeFileProtectionUntilFirstUserAuthentication` (aceeași clasă ca store-ul, pentru reîncărcări în background după primul unlock) și `isExcludedFromBackup = true`, fiindcă e o copie derivată și regenerabilă. Se suprascrie doar dacă s-a schimbat conținutul (fără `generatedAt`). Abia apoi se cheamă `WidgetCenter.shared.reloadAllTimelines()`.
 
-**Cine scrie:** `App/Persistence/WidgetSnapshotBuilder.swift` (`@MainActor`, construiește din `ModelContext` și reutilizează `BudgetStore.monthlySummary`) + `App/Services/Widgets/WidgetSnapshotService.swift` (debounce, I/O, `WidgetCenter`). Codul de citire și scriere a fișierului (`WidgetSnapshotFile`) stă în `App/Shared`.
+**Cine scrie:** `App/Persistence/WidgetSnapshotBuilder.swift` (`@MainActor`, construiește din `ModelContext` și reutilizează `BudgetStore.monthlySummary`) + `App/Persistence/WidgetSnapshotService.swift` (debounce, I/O, `WidgetCenter`). Codul de citire și scriere a fișierului (`WidgetSnapshotFile`) stă în `App/Shared`.
 
 **Când se actualizează:**
 1. La `ModelContext.didSave` din proces, cu debounce de ~1 s. Acoperă UI, notificările cu acțiuni și auto-categorizarea.

@@ -36,9 +36,10 @@ enum WidgetSnapshotBuilder {
         }
     }
 
-    /// Comerciant canonic, apoi textul brut, apoi categoria, apoi un text generic; șirurile goale se sar.
+    /// Comerciant canonic, apoi categoria, apoi un text generic; șirurile goale se sar.
+    /// `rawMerchant` nu se folosește: textul brut al băncii poate conține fragmente de card.
     private static func title(for tx: BudgetTransaction) -> String {
-        let candidates = [tx.merchant?.canonicalName, tx.rawMerchant, tx.category?.name]
+        let candidates = [tx.merchant?.canonicalName, tx.category?.name]
         for candidate in candidates {
             if let text = candidate?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
                 return String(text.prefix(WidgetSnapshot.maxTitleLength))

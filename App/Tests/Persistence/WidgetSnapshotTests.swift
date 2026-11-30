@@ -43,7 +43,8 @@ private func addTx(_ ctx: ModelContext, _ minor: Int64, day d: Int, status: Tran
 @Suite(.serialized)
 struct WidgetSnapshotTests {
     @Test func recentKeepsOnlyConfirmedPositiveNewestFirstMaxThree() throws {
-        let (_, ctx) = try makeContext()
+        let (container, ctx) = try makeContext()
+        defer { withExtendedLifetime(container) {} }
         let shop = BudgetMerchant(canonicalName: "Magazin Fictiv")
         ctx.insert(shop)
         addTx(ctx, 1000, day: 1, merchant: shop)
@@ -61,25 +62,28 @@ struct WidgetSnapshotTests {
     }
 
     @Test func titleFallbacksAndSymbol() throws {
-        let (_, ctx) = try makeContext()
+        let (container, ctx) = try makeContext()
+        defer { withExtendedLifetime(container) {} }
         let cat = BudgetCategory(name: "Cafenele", icon: "cup.and.saucer")
         ctx.insert(cat)
         let merchant = BudgetMerchant(canonicalName: "Brutărie Imaginară")
         ctx.insert(merchant)
         addTx(ctx, 100, day: 1, category: nil)
         addTx(ctx, 200, day: 2, category: cat)
-        addTx(ctx, 300, day: 3, category: cat, raw: "PLATA POS 77")
+        addTx(ctx, 300, day: 3, category: cat, raw: "PLATA POS 77 CARD 1234")
         addTx(ctx, 400, day: 4, merchant: merchant, category: cat, raw: "ignorat")
         try ctx.save()
 
         let recent = try WidgetSnapshotBuilder.make(context: ctx, now: day(20), calendar: utc).recent
-        #expect(recent.map(\.title) == ["Brutărie Imaginară", "PLATA POS 77", "Cafenele"])
+        // rawMerchant nu intră niciodată în titlu (poate conține fragmente de card).
+        #expect(recent.map(\.title) == ["Brutărie Imaginară", "Cafenele", "Cafenele"])
         #expect(recent[0].categorySymbol == "cup.and.saucer")
         #expect(recent[2].categorySymbol == "cup.and.saucer")
     }
 
     @Test func genericTitleWhenNothingElse() throws {
-        let (_, ctx) = try makeContext()
+        let (container, ctx) = try makeContext()
+        defer { withExtendedLifetime(container) {} }
         addTx(ctx, 100, day: 1)
         try ctx.save()
         let recent = try WidgetSnapshotBuilder.make(context: ctx, now: day(20), calendar: utc).recent
@@ -88,7 +92,8 @@ struct WidgetSnapshotTests {
     }
 
     @Test func titleTruncatedTo40() throws {
-        let (_, ctx) = try makeContext()
+        let (container, ctx) = try makeContext()
+        defer { withExtendedLifetime(container) {} }
         let long = BudgetMerchant(canonicalName: String(repeating: "Ab", count: 40))
         ctx.insert(long)
         addTx(ctx, 100, day: 1, merchant: long)
@@ -98,7 +103,8 @@ struct WidgetSnapshotTests {
     }
 
     @Test func totalsMatchBudgetStore() throws {
-        let (_, ctx) = try makeContext()
+        let (container, ctx) = try makeContext()
+        defer { withExtendedLifetime(container) {} }
         ctx.insert(BudgetLimit(limitMinor: 500_000))
         addTx(ctx, 12_345, day: 3)
         addTx(ctx, 5_000, day: 10)
@@ -117,7 +123,8 @@ struct WidgetSnapshotTests {
     }
 
     @Test func noBudgetMeansNilLimit() throws {
-        let (_, ctx) = try makeContext()
+        let (container, ctx) = try makeContext()
+        defer { withExtendedLifetime(container) {} }
         let snapshot = try WidgetSnapshotBuilder.make(context: ctx, now: day(20), calendar: utc)
         #expect(snapshot.limitMinor == nil)
         #expect(snapshot.spentMinor == 0)
@@ -170,7 +177,8 @@ struct WidgetSnapshotTests {
     }
 
     @Test func serviceWritesOnceAndReloadsOnlyOnChange() throws {
-        let (_, ctx) = try makeContext()
+        let (container, ctx) = try makeContext()
+        defer { withExtendedLifetime(container) {} }
         let url = tempURL()
         defer { try? FileManager.default.removeItem(at: url) }
         let counter = ReloadCounter()
@@ -193,5 +201,21 @@ struct WidgetSnapshotTests {
 
         service.reloadWidgetsOnly()
         #expect(counter.count == 3)
+    }
+
+    @Test func fractionalDatesDoNotCauseRewrite() throws {
+        let (container, ctx) = try makeContext()
+        defer { withExtendedLifetime(container) {} }
+        let url = tempURL()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let counter = ReloadCounter()
+        let service = WidgetSnapshotService(fileURL: url, reload: { counter.count += 1 })
+        let tx = BudgetTransaction(amountMinor: 1500, date: Date(timeIntervalSince1970: 1_800_000_000.567))
+        ctx.insert(tx)
+        try ctx.save()
+
+        service.refreshNow(context: ctx, now: day(20), calendar: utc)
+        service.refreshNow(context: ctx, now: day(20, hour: 18), calendar: utc)
+        #expect(counter.count == 1)
     }
 }

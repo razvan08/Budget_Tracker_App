@@ -13,7 +13,6 @@ enum SharedModelContainer {
         let opened = try PersistenceController.openStore()
         cached = opened
         WidgetSnapshotService.shared.startObserving(container: opened)
-        WidgetSnapshotService.shared.refreshNow(context: opened.mainContext)
         return opened
     }
 }
