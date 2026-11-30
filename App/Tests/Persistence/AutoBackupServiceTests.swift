@@ -17,6 +17,7 @@ struct AutoBackupServiceTests {
         let folder: URL
         let passwords: InMemoryBackupPasswordStore
         let settings: AutoBackupSettings
+        let suite: String
         let service: AutoBackupService
 
         init(password: String? = AutoBackupServiceTests.password, folderURL: URL? = nil, enabled: Bool = true) throws {
@@ -32,7 +33,7 @@ struct AutoBackupServiceTests {
                     .appending(path: "AutoBackupTests-\(UUID().uuidString)", directoryHint: .isDirectory)
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             }
-            let suite = "AutoBackupServiceTests.\(UUID().uuidString)"
+            suite = "AutoBackupServiceTests.\(UUID().uuidString)"
             settings = AutoBackupSettings(defaults: try #require(UserDefaults(suiteName: suite)))
             settings.isEnabled = enabled
             passwords = InMemoryBackupPasswordStore(password: password)
@@ -45,7 +46,10 @@ struct AutoBackupServiceTests {
             try FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false)).sorted()
         }
 
-        func cleanUp() { try? FileManager.default.removeItem(at: folder) }
+        func cleanUp() {
+            try? FileManager.default.removeItem(at: folder)
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
     }
 
     @Test func disabledDoesNothing() async throws {
@@ -84,6 +88,7 @@ struct AutoBackupServiceTests {
                                         iterations: BackupEnvelope.minimumIterations)
         #expect(f.settings.folderBookmark == nil)
         #expect(await service.runIfDue(context: f.context, now: Self.now) == .missingFolder)
+        #expect(try f.files().isEmpty)
         #expect(f.settings.lastBackupAt == nil)
         #expect(f.settings.lastErrorDescription != nil)
     }
@@ -132,6 +137,29 @@ struct AutoBackupServiceTests {
         #expect(remaining.contains(unrelated))
     }
 
+    @Test func neverPrunesTheFileJustWritten() async throws {
+        let f = try Fixture()
+        defer { f.cleanUp() }
+        let future = (1...4).map { "Buget-2099-01-0\($0)-1200.\(BackupService.fileExtension)" }
+        for name in future { try Data("x".utf8).write(to: f.folder.appending(path: name, directoryHint: .notDirectory)) }
+
+        let outcome = await f.service.runNow(context: f.context, now: Self.now)
+        guard case .succeeded(let newName) = outcome else { Issue.record("așteptat succes, primit \(outcome)"); return }
+        #expect(try f.files().contains(newName))
+    }
+
+    @Test func reentrantRunIsRejected() async throws {
+        let f = try Fixture()
+        defer { f.cleanUp() }
+        async let first = f.service.runNow(context: f.context, now: Self.now)
+        async let second = f.service.runNow(context: f.context, now: Self.now)
+        let outcomes = await [first, second]
+        let succeeded = outcomes.filter { if case .succeeded = $0 { true } else { false } }
+        let failed = outcomes.filter { if case .failed = $0 { true } else { false } }
+        #expect(succeeded.count == 1)
+        #expect(failed.count == 1)
+    }
+
     @Test func writeFailureReportsFailedAndKeepsLastBackup() async throws {
         let missing = FileManager.default.temporaryDirectory
             .appending(path: "inexistent-\(UUID().uuidString)", directoryHint: .isDirectory)
@@ -153,5 +181,6 @@ struct AutoBackupServiceTests {
         #expect(try store.read() == "abc")
         try store.delete()
         #expect(try store.read() == nil)
+        #expect(throws: BackupPasswordStoreError.self) { try store.save("") }
     }
 }

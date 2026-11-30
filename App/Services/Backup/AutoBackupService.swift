@@ -15,23 +15,30 @@ enum AutoBackupOutcome: Equatable, Sendable {
 /// Folderul nu poate fi folosit (bookmark invalid / ștearsă / fără permisiune).
 struct BackupFolderUnavailableError: Error, Equatable {}
 
-/// Dă acces temporar la folderul de backup. `nil` = nicio destinație aleasă; `BackupFolderUnavailableError` =
-/// destinația există, dar nu mai poate fi deschisă. Erorile lui `body` se propagă neschimbate.
-protocol BackupFolderProviding {
-    func withFolder<T>(_ body: (URL) throws -> T) throws -> T?
+/// Dă acces temporar la folderul de backup. Sendable: `withFolder` rulează în afara MainActor (I/O pe fișiere).
+/// `nil` = nicio destinație aleasă; `BackupFolderUnavailableError` = destinația există, dar nu mai poate fi deschisă.
+/// Erorile lui `body` se propagă neschimbate.
+protocol BackupFolderProviding: Sendable {
+    /// Verificare ieftină, făcută înainte de PBKDF2: există o destinație configurată?
+    var hasFolder: Bool { get }
+    func withFolder<T: Sendable>(_ body: (URL) throws -> T) throws -> T?
 }
 
 /// Folder dat direct (teste, preview-uri). Nu verifică existența: scrierea eșuează în `body`.
 struct DirectoryBackupFolderProvider: BackupFolderProviding {
     let url: URL
-    func withFolder<T>(_ body: (URL) throws -> T) throws -> T? { try body(url) }
+    var hasFolder: Bool { true }
+    func withFolder<T: Sendable>(_ body: (URL) throws -> T) throws -> T? { try body(url) }
 }
 
-/// Folder ales de utilizator, păstrat ca bookmark în `AutoBackupSettings`.
+/// Folder ales de utilizator, păstrat ca bookmark în `AutoBackupSettings`. La bookmark stale, noul bookmark se
+/// salvează în settings (UserDefaults e thread-safe).
 struct BookmarkBackupFolderProvider: BackupFolderProviding {
     let settings: AutoBackupSettings
 
-    func withFolder<T>(_ body: (URL) throws -> T) throws -> T? {
+    var hasFolder: Bool { settings.folderBookmark != nil }
+
+    func withFolder<T: Sendable>(_ body: (URL) throws -> T) throws -> T? {
         guard let bookmark = settings.folderBookmark else { return nil }
         var isStale = false
         let url: URL
@@ -97,17 +104,20 @@ final class AutoBackupService {
             return record(.failed(String(localized: "Parola backup-ului nu poate fi citită din Keychain.")))
         }
 
-        do {
-            let json = try BackupService.makePayloadJSON(context: context, now: now)
-            let iterations = self.iterations
-            let sealed = try await Task.detached(priority: .utility) {
-                try BackupCrypto.seal(json, password: password, iterations: iterations)
-            }.value
+        // Fără folder, nu irosim PBKDF2.
+        guard folderProvider.hasFolder else { return record(.missingFolder) }
 
+        do {
+            let json = try BackupService.makePayloadJSON(context: context, now: now) // modele: doar pe MainActor
+            let iterations = self.iterations
+            let provider = folderProvider
             let fileName = BackupService.suggestedFileName(now: now)
-            guard try folderProvider.withFolder({ folder in try Self.store(sealed, named: fileName, in: folder) }) != nil else {
-                return record(.missingFolder)
-            }
+            // Criptare + I/O pe fișiere în afara MainActor; în task intră doar valori Sendable.
+            let written: Bool = try await Task.detached(priority: .utility) {
+                let sealed = try BackupCrypto.seal(json, password: password, iterations: iterations)
+                return try provider.withFolder { folder in try Self.store(sealed, named: fileName, in: folder) } != nil
+            }.value
+            guard written else { return record(.missingFolder) }
             settings.lastBackupAt = now
             settings.lastErrorDescription = nil
             return .succeeded(fileName: fileName)
@@ -127,7 +137,8 @@ final class AutoBackupService {
     private nonisolated static func store(_ data: Data, named fileName: String, in folder: URL) throws {
         try data.write(to: folder.appending(path: fileName, directoryHint: .notDirectory), options: .atomic)
         guard let urls = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) else { return }
-        for old in BackupSchedule.filesToPrune(urls.map(\.lastPathComponent)) {
+        // Fișierul abia scris nu se șterge niciodată (ex. ceasul telefonului a fost dat înapoi).
+        for old in BackupSchedule.filesToPrune(urls.map(\.lastPathComponent)) where old != fileName {
             try? FileManager.default.removeItem(at: folder.appending(path: old, directoryHint: .notDirectory))
         }
     }

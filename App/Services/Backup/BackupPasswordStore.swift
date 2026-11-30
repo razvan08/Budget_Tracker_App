@@ -47,6 +47,7 @@ struct KeychainBackupPasswordStore: BackupPasswordStoring {
     }
 
     func save(_ password: String) throws {
+        guard !password.isEmpty else { throw BackupPasswordStoreError(status: errSecParam) }
         let data = Data(password.utf8)
         let update = SecItemUpdate(baseQuery as CFDictionary, [kSecValueData as String: data] as CFDictionary)
         if update == errSecSuccess { return }
@@ -74,6 +75,9 @@ final class InMemoryBackupPasswordStore: BackupPasswordStoring, @unchecked Senda
     init(password: String? = nil) { self.password = password }
 
     func read() throws -> String? { lock.withLock { password } }
-    func save(_ password: String) throws { lock.withLock { self.password = password } }
+    func save(_ password: String) throws {
+        guard !password.isEmpty else { throw BackupPasswordStoreError(status: errSecParam) }
+        lock.withLock { self.password = password }
+    }
     func delete() throws { lock.withLock { password = nil } }
 }

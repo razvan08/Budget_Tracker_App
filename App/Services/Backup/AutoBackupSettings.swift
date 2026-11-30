@@ -2,7 +2,8 @@ import Foundation
 
 /// Preferințe și metadate ale backup-ului automat (UserDefaults, implicit App Group).
 /// Doar stare operațională: fără parolă (Keychain), fără sume sau alte date financiare.
-struct AutoBackupSettings {
+/// `@unchecked Sendable`: singurul câmp e `UserDefaults`, documentat ca thread-safe.
+struct AutoBackupSettings: @unchecked Sendable {
     private enum Key {
         static let isEnabled = "autoBackup.isEnabled"
         static let lastBackupAt = "autoBackup.lastBackupAt"
