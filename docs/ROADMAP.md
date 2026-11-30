@@ -43,16 +43,16 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] UI: review bon editabil, salvare (#31)
 - [x] Istoric de prețuri, comparație între magazine, drill-down comerciant → produs (#32, #33)
 
-## M6 — Extra · `in-progress`
+## M6 — Extra · `done`
 - [x] Bugete pe categorii + alerte 80/100% (logică, persistență, UI, notificări locale) (#35, #36)
 - [x] RecurrenceDetector + calendar abonamente (#37, #39)
 - [x] Backup automat săptămânal (#40, #41)
 - [x] Face ID + blur în app switcher pentru ecranele cu sume (#42)
 - [x] Widgets: mic, mediu și ecran blocat, pe snapshot-ul din App Group (ADR-0003) (#43, #45). Live Activity a fost amânată în M7
 - [x] Insights lunare on-device: constatări deterministe + text Foundation Models cu fallback pe șabloane, card în Trends (#46, #47)
-- [ ] Redenumire/unire produse (alias persistent pentru potrivire → schemă nouă + migrare, necesită aprobare)
 
 ## M7 — Polish · `todo`
+- Redenumire/unire produse (alias persistent pentru potrivire → schemă nouă + migrare, necesită aprobare). Mutat din M6; release separat, cu backup înainte.
 - Live Activity (amânată din M6)
 - Animații, accesibilitate, performanță (10k tranzacții), localizare EN
 - Conversia fixture-urilor istorice cu mărci reale la nume inventate (fișierele marcate „fixture istoric”)
