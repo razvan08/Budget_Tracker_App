@@ -46,9 +46,12 @@ final class AppLockController {
     }
 
     func didBecomeActive() {
+        // Fără `.background` de la ultima activare (ex. revenire din prompt-ul Face ID) nu reevaluăm:
+        // `AppLockPolicy` tratează `nil` ca pornire la rece (blocare), caz acoperit deja de `init`.
+        guard let last = lastBackgroundAt else { return }
         isLocked = isLocked || AppLockPolicy.shouldLock(
             isEnabled: isEnabled,
-            lastBackgroundAt: lastBackgroundAt,
+            lastBackgroundAt: last,
             now: now()
         )
         lastBackgroundAt = nil
