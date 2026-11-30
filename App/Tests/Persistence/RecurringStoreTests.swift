@@ -47,7 +47,7 @@ struct RecurringStoreTests {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
         let asOf = date(2026, 6, 15)
-        let merchant = BudgetMerchant(canonicalName: "Netflix")
+        let merchant = BudgetMerchant(canonicalName: "Serviciu Test A")
         ctx.insert(merchant)
         let okTx = BudgetTransaction(amountMinor: 4_000, date: date(2026, 5, 1))
         let pendingTx = BudgetTransaction(amountMinor: 4_100, date: date(2026, 5, 2), status: .pending)
@@ -61,7 +61,7 @@ struct RecurringStoreTests {
         #expect(obs.count == 1)
         #expect(obs.first?.transactionID == okTx.id)
         #expect(obs.first?.merchantKey == merchant.id.uuidString)
-        #expect(obs.first?.merchantName == "Netflix")
+        #expect(obs.first?.merchantName == "Serviciu Test A")
         #expect(obs.first?.amount.minorUnits == 4_000)
     }
 
@@ -69,7 +69,7 @@ struct RecurringStoreTests {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
         let asOf = date(2026, 6, 15)
-        let merchant = try seedMonthly(ctx, name: "Spotify", count: 5, asOf: asOf)
+        let merchant = try seedMonthly(ctx, name: "Serviciu Test B", count: 5, asOf: asOf)
         let candidate = try firstCandidate(store, asOf: asOf)
         #expect(candidate.merchantKey == merchant.id.uuidString)
         try store.confirm(candidate)
@@ -88,7 +88,7 @@ struct RecurringStoreTests {
     @Test func dismissCreatesUnconfirmedRule() throws {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
-        let merchant = BudgetMerchant(canonicalName: "Kaufland")
+        let merchant = BudgetMerchant(canonicalName: "Magazin Test C")
         ctx.insert(merchant)
         try ctx.save()
         try store.dismiss(merchantKey: merchant.id.uuidString)
@@ -101,7 +101,7 @@ struct RecurringStoreTests {
     @Test func deleteRemovesRule() throws {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
-        let merchant = BudgetMerchant(canonicalName: "Kaufland")
+        let merchant = BudgetMerchant(canonicalName: "Magazin Test C")
         ctx.insert(merchant)
         try ctx.save()
         try store.dismiss(merchantKey: merchant.id.uuidString)

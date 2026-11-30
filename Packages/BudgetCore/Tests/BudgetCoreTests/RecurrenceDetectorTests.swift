@@ -81,7 +81,7 @@ struct RecurrenceDetectorTests {
 
     @Test func irregularRejected() {
         let dates = [Self.d(2026, 1, 3), Self.d(2026, 1, 20), Self.d(2026, 3, 9), Self.d(2026, 3, 11), Self.d(2026, 5, 30)]
-        #expect(Self.detect(dates.map { Self.obs("kaufland 2341", 5000, $0) }, asOf: Self.d(2026, 6, 1)).isEmpty)
+        #expect(Self.detect(dates.map { Self.obs("magazin test 0001", 5000, $0) }, asOf: Self.d(2026, 6, 1)).isEmpty)
     }
 
     @Test func tooFewOccurrencesRejected() {
