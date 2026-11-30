@@ -49,7 +49,7 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] Backup automat săptămânal (#40, #41)
 - [x] Face ID + blur în app switcher pentru ecranele cu sume (#42)
 - [x] Widgets: mic, mediu și ecran blocat, pe snapshot-ul din App Group (ADR-0003) (#43, #45). Live Activity a fost amânată în M7
-- [ ] Insights lunare on-device
+- [x] Insights lunare on-device: constatări deterministe + text Foundation Models cu fallback pe șabloane, card în Trends (#46, #47)
 - [ ] Redenumire/unire produse (alias persistent pentru potrivire → schemă nouă + migrare, necesită aprobare)
 
 ## M7 — Polish · `todo`

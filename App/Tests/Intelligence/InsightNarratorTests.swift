@@ -85,6 +85,8 @@ import Testing
         #expect(!InsightTextValidator.accepts(rewritten: String(repeating: "a", count: 400), template: "Nimic"))
         // 135% nu înlocuiește 35%.
         #expect(!InsightTextValidator.accepts(rewritten: "1.350,00 lei și 1.000,00 lei, 135%.", template: t))
+        // Un număr inventat de model (în plus față de șablon) → respins.
+        #expect(!InsightTextValidator.accepts(rewritten: "Mâncarea a urcat cu 35%: 1.350,00 lei față de 1.000,00 lei, cam 50% din buget.", template: t))
     }
 
     @Test func numberTokenExtraction() {

@@ -124,6 +124,11 @@ final class TrendsModel: MonthNavigating {
             try refreshInsights(context: context, names: names, asOf: asOf)
             loadError = nil
         } catch {
+            // Fără insights vechi (altă lună) după un eșec de încărcare.
+            insightsTask?.cancel()
+            insightsTask = nil
+            insights = []
+            isNarrating = false
             loadError = String(localized: "Nu am putut încărca cheltuielile. Încearcă din nou.")
         }
         hasLoaded = true

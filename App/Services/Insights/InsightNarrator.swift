@@ -112,12 +112,12 @@ enum InsightTextValidator {
         return tokens
     }
 
-    /// Acceptă dacă textul rescris e nevid, rezonabil de scurt și conține fiecare număr din șablon.
+    /// Acceptă dacă textul rescris e nevid, rezonabil de scurt și conține exact numerele din șablon (fără altele noi).
     static func accepts(rewritten: String, template: String) -> Bool {
         let trimmed = rewritten.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed.count <= maxLength else { return false }
-        let found = Set(numberTokens(in: trimmed))
-        return numberTokens(in: template).allSatisfy(found.contains)
+        // Exact aceleași numere: toate cele din șablon și niciunul inventat de model.
+        return Set(numberTokens(in: trimmed)) == Set(numberTokens(in: template))
     }
 }
 
