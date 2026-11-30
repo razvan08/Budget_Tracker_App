@@ -33,7 +33,7 @@ struct RecurringStore {
     // MARK: - Citire
 
     /// Tranzacțiile confirmate din ultimele `months` luni (până la `asOf` inclusiv), cu sumă pozitivă și comerciant.
-    func observations(months: Int = 14, asOf: Date, calendar: Calendar) throws -> [RecurrenceObservation] {
+    func observations(months: Int = 26, asOf: Date, calendar: Calendar) throws -> [RecurrenceObservation] {
         let shifted: Date? = calendar.date(byAdding: .month, value: -months, to: asOf)
         let start: Date = shifted ?? asOf
         let confirmed = TransactionStatus.confirmed.rawValue
@@ -138,21 +138,38 @@ struct RecurringStore {
         }
     }
 
-    /// Avansează `nextDate` al regulilor confirmate depășite până la prima dată >= `now`.
-    /// Pașii se calculează din data originală (n pași), ca 31 ian → 28 feb → 31 mar să nu derapeze.
+    /// Avansează `nextDate` al regulilor confirmate cu data înainte de începutul zilei `now` (plata de azi rămâne).
+    /// Ancora lunii nu derapează între apeluri: `RecurrenceDetector.advance` tratează ultima zi a lunii ca 31
+    /// (31 ian → 28 feb → 31 mar), fără câmp persistat. Numărul de pași se calculează direct, nu în buclă lungă.
     func rollForward(now: Date, calendar: Calendar) throws {
+        let threshold = calendar.startOfDay(for: now)
         let confirmed = true
         let descriptor = FetchDescriptor<BudgetRecurringRule>(
-            predicate: #Predicate { $0.isConfirmed == confirmed && $0.nextDate < now })
+            predicate: #Predicate { $0.isConfirmed == confirmed && $0.nextDate < threshold })
         do {
             for rule in try context.fetch(descriptor) {
-                rule.nextDate = Self.advanced(rule.nextDate, cadence: rule.cadence, pastOrAt: now, calendar: calendar)
+                let cadence = Cadence(rawValue: rule.cadenceRaw) ?? .monthly
+                rule.nextDate = Self.advanced(rule.nextDate, cadence: cadence, to: threshold, calendar: calendar)
             }
             try context.save()
         } catch {
             context.rollback()
             throw error
         }
+    }
+
+    /// Cheile comercianților respinși (`isConfirmed == false`), ca UI-ul să filtreze candidații.
+    func dismissedMerchantKeys() throws -> Set<String> {
+        let confirmed = false
+        let descriptor = FetchDescriptor<BudgetRecurringRule>(
+            predicate: #Predicate { $0.isConfirmed == confirmed })
+        var keys: Set<String> = []
+        for rule in try context.fetch(descriptor) {
+            if let merchant = rule.merchant {
+                keys.insert(merchant.id.uuidString)
+            }
+        }
+        return keys
     }
 
     // MARK: - Intern
@@ -165,27 +182,28 @@ struct RecurringStore {
         return found
     }
 
-    nonisolated private static func component(for cadence: RecurrenceCadence) -> (Calendar.Component, Int) {
-        switch cadence {
-        case .weekly: return (.day, 7)
-        case .biweekly: return (.day, 14)
-        case .monthly: return (.month, 1)
-        case .quarterly: return (.month, 3)
-        case .yearly: return (.year, 1)
-        }
-    }
-
+    /// Prima dată `>= threshold` din secvența `start + n * cadență` (n >= 1).
     nonisolated private static func advanced(
-        _ start: Date, cadence: RecurrenceCadence, pastOrAt now: Date, calendar: Calendar
+        _ start: Date, cadence: Cadence, to threshold: Date, calendar: Calendar
     ) -> Date {
-        let (unit, step) = component(for: cadence)
-        var n = 1
-        while n <= 1_000 {
-            let candidate: Date? = calendar.date(byAdding: unit, value: step * n, to: start)
-            guard let date = candidate else { return start }
-            if date >= now { return date }
-            n += 1
+        let unit: Calendar.Component
+        let step: Int
+        switch cadence {
+        case .weekly: unit = .day; step = 7
+        case .biweekly: unit = .day; step = 14
+        case .monthly: unit = .month; step = 1
+        case .quarterly: unit = .month; step = 3
+        case .yearly: unit = .year; step = 1
         }
-        return start
+        let whole: Int = calendar.dateComponents([unit], from: start, to: threshold).value(for: unit) ?? 0
+        var n = max(1, whole / step)
+        var date = RecurrenceDetector.advance(start, cadence: cadence, steps: n, calendar: calendar)
+        var guardCount = 0
+        while date < threshold && guardCount < 12 {
+            n += 1
+            guardCount += 1
+            date = RecurrenceDetector.advance(start, cadence: cadence, steps: n, calendar: calendar)
+        }
+        return date
     }
 }

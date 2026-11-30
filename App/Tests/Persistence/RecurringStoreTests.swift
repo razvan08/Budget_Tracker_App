@@ -151,4 +151,56 @@ struct RecurringStoreTests {
         }
         #expect(try store.rules().isEmpty)
     }
+
+    @Test func rollForwardDoesNotDriftAcrossCalls() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let rule = BudgetRecurringRule(expectedAmountMinor: 1_000, cadence: .monthly,
+                                       nextDate: date(2026, 1, 31), isConfirmed: true)
+        ctx.insert(rule)
+        try ctx.save()
+        try store.rollForward(now: date(2026, 2, 5), calendar: Self.calendar)
+        #expect(rule.nextDate == date(2026, 2, 28))
+        try store.rollForward(now: date(2026, 3, 5), calendar: Self.calendar)
+        #expect(rule.nextDate == date(2026, 3, 31))
+    }
+
+    @Test func rollForwardKeepsPaymentDueToday() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let rule = BudgetRecurringRule(expectedAmountMinor: 1_000, cadence: .monthly,
+                                       nextDate: date(2026, 3, 10, hour: 9), isConfirmed: true)
+        ctx.insert(rule)
+        try ctx.save()
+        try store.rollForward(now: date(2026, 3, 10, hour: 18), calendar: Self.calendar)
+        #expect(rule.nextDate == date(2026, 3, 10, hour: 9))
+    }
+
+    @Test func observationsDefaultWindowCoversYearlyPayments() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let merchant = BudgetMerchant(canonicalName: "Domeniu")
+        ctx.insert(merchant)
+        let first = BudgetTransaction(amountMinor: 9_000, date: date(2024, 6, 1))
+        let second = BudgetTransaction(amountMinor: 9_000, date: date(2025, 6, 1))
+        for tx in [first, second] { ctx.insert(tx); tx.merchant = merchant }
+        try ctx.save()
+        let obs = try store.observations(asOf: date(2025, 12, 1), calendar: Self.calendar)
+        #expect(obs.count == 2)
+    }
+
+    @Test func dismissedMerchantKeysListsOnlyUnconfirmed() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let dismissed = BudgetMerchant(canonicalName: "Kaufland")
+        let confirmedMerchant = BudgetMerchant(canonicalName: "Netflix")
+        ctx.insert(dismissed)
+        ctx.insert(confirmedMerchant)
+        let rule = BudgetRecurringRule(expectedAmountMinor: 1_000, isConfirmed: true)
+        ctx.insert(rule)
+        rule.merchant = confirmedMerchant
+        try ctx.save()
+        try store.dismiss(merchantKey: dismissed.id.uuidString)
+        #expect(try store.dismissedMerchantKeys() == [dismissed.id.uuidString])
+    }
 }
