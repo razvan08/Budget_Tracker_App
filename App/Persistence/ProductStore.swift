@@ -169,7 +169,7 @@ extension ProductStore {
     }
 
     /// Redenumire: numele vechi devine alias; la conflict (cheia nouă sau un alias rezultat aparține altui produs)
-    /// nu se scrie nimic. Aceeași cheie ca a produsului curent → `.unchanged`, fără scriere.
+    /// nu se scrie nimic. Titlu identic → `.unchanged` (fără scriere); aceeași cheie, text diferit → `.renamed` fără alias.
     func rename(_ productID: UUID, canonicalName: String, variant: String?) throws -> ProductRenameResult {
         let name = canonicalName.trimmingCharacters(in: .whitespacesAndNewlines)
         var newVariant = variant?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -180,7 +180,19 @@ extension ProductStore {
         guard let product = try fetchProduct(productID) else { throw ProductStoreError.notFound }
 
         let old = Self.entry(of: product)
-        if old.key == newKey { return .unchanged }
+        if product.canonicalName == name && product.variant == newVariant { return .unchanged }
+        if old.key == newKey {
+            // Aceeași cheie, text diferit (litere mari, diacritice, spații): se aplică textul, fără alias.
+            do {
+                product.canonicalName = name
+                product.variant = newVariant
+                try context.save()
+                return .renamed
+            } catch {
+                context.rollback()
+                throw error
+            }
+        }
 
         let others = try context.fetch(FetchDescriptor<BudgetProduct>())
             .filter { $0.id != productID }

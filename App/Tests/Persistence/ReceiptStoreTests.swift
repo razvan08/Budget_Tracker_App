@@ -35,7 +35,7 @@ struct ReceiptStoreTests {
     }
 
     private func milkLines() -> [ReceiptLine] {
-        [line("LAPTE ZUZU 1.5% 1L", minor: 899), line("PAINE ALBA", minor: 350, quantity: 2)]
+        [line("LAPTE DEMO 1.5% 1L", minor: 899), line("PAINE ALBA", minor: 350, quantity: 2)]
     }
 
     @Test func createNewStoresTransactionReceiptItemsProductsAndPrices() throws {
@@ -107,8 +107,8 @@ struct ReceiptStoreTests {
     @Test func sameProductAcrossReceiptsReusesProduct() throws {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
-        try store.save(input(lines: [line("LAPTE ZUZU 1.5% 1L", minor: 899)], total: 899), link: .createNew)
-        try store.save(input(lines: [line("LAPTE ZUZU 1.5% 1000ML", minor: 929)], total: 929), link: .createNew)
+        try store.save(input(lines: [line("LAPTE DEMO 1.5% 1L", minor: 899)], total: 899), link: .createNew)
+        try store.save(input(lines: [line("LAPTE DEMO 1.5% 1000ML", minor: 929)], total: 929), link: .createNew)
 
         let products = try ctx.fetch(FetchDescriptor<BudgetProduct>())
         #expect(products.count == 1)
@@ -121,7 +121,7 @@ struct ReceiptStoreTests {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
         let first = try store.save(input(lines: milkLines()), link: .createNew)
-        try store.save(input(lines: [line("LAPTE ZUZU 1.5% 1L", minor: 929)], total: 929), link: .createNew)
+        try store.save(input(lines: [line("LAPTE DEMO 1.5% 1L", minor: 929)], total: 929), link: .createNew)
 
         try store.delete(receiptID: first)
         #expect(try ctx.fetch(FetchDescriptor<BudgetReceipt>()).count == 1)
@@ -244,12 +244,12 @@ struct ReceiptStoreTests {
     @Test func scanAfterRenameMatchesExistingProductViaAlias() throws {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
-        try store.save(input(lines: [line("LAPTE ZUZU 1.5% 1L", minor: 899)], total: 899), link: .createNew)
+        try store.save(input(lines: [line("LAPTE DEMO 1.5% 1L", minor: 899)], total: 899), link: .createNew)
         let product = try #require(try ctx.fetch(FetchDescriptor<BudgetProduct>()).first)
         let renamed = try ProductStore(context: ctx).rename(product.id, canonicalName: "Lapte Vlad", variant: nil)
         #expect(renamed == .renamed)
 
-        try store.save(input(lines: [line("LAPTE ZUZU 1.5% 1L", minor: 920)], total: 920), link: .createNew)
+        try store.save(input(lines: [line("LAPTE DEMO 1.5% 1L", minor: 920)], total: 920), link: .createNew)
         let products = try ctx.fetch(FetchDescriptor<BudgetProduct>())
         #expect(products.count == 1)
         #expect(products.first?.pricePoints.count == 2)

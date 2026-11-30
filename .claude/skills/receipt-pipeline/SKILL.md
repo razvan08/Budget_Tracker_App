@@ -16,7 +16,7 @@ Vision RecognizeDocumentsRequest (iOS 26)  ──▶ text pe linii + structură 
         └── altfel ──▶ BudgetCore.ReceiptLineParser (heuristic)
         │
         ▼
-ProductNormalizer (BudgetCore): „LAPTE ZUZU 1.5% 1L” → Product(canonical: „Lapte”, variant: „Zuzu 1,5% 1L”)
+ProductNormalizer (BudgetCore): „LAPTE DEMO 1.5% 1L” → Product(canonical: „Lapte”, variant: „Demo 1,5% 1L”)
         │
         ▼
 ReceiptReviewView (editabil) ──▶ salvare: Receipt + ReceiptItem[] + Product/PricePoint
