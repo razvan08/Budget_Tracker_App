@@ -4,6 +4,8 @@ import SwiftUI
 /// Punct de intrare pentru gestionarea categoriilor și a comercianților.
 struct ManageView: View {
     @Environment(AppLockController.self) private var appLock
+    /// Valoarea afișată; resincronizată explicit cu `appLock.isEnabled` după fiecare încercare.
+    @State private var lockOn = false
 
     var body: some View {
         NavigationStack {
@@ -67,12 +69,21 @@ struct ManageView: View {
                     .listRowBackground(Color.white.opacity(0.08))
 
                     Section {
-                        Toggle(isOn: lockBinding) {
+                        Toggle(isOn: $lockOn) {
                             Label("Blocare cu Face ID", systemImage: "faceid")
                                 .foregroundStyle(.white)
                         }
                         .disabled(!appLock.isAvailable && !appLock.isEnabled)
                         .listRowBackground(Color.white.opacity(0.08))
+                        .onAppear { lockOn = appLock.isEnabled }
+                        .onChange(of: appLock.isEnabled) { _, value in lockOn = value }
+                        .onChange(of: lockOn) { _, value in
+                            guard value != appLock.isEnabled else { return }
+                            Task {
+                                await appLock.setEnabled(value)
+                                lockOn = appLock.isEnabled
+                            }
+                        }
                     } footer: {
                         if !appLock.isAvailable && !appLock.isEnabled {
                             Text("Setează un cod pe telefon ca să folosești blocarea")
@@ -83,16 +94,6 @@ struct ManageView: View {
             }
             .navigationTitle("Gestionare")
         }
-    }
-}
-
-extension ManageView {
-    /// Valoarea vine din controller; dacă `setEnabled` eșuează, `isEnabled` nu se schimbă și toggle-ul revine.
-    fileprivate var lockBinding: Binding<Bool> {
-        Binding(
-            get: { appLock.isEnabled },
-            set: { newValue in Task { await appLock.setEnabled(newValue) } }
-        )
     }
 }
 

@@ -11,7 +11,10 @@ struct RootView: View {
     @State private var appLock = AppLockController()
     /// Adevărat după `.background`, ca doar o revenire reală să pornească Face ID automat
     /// (nu și revenirea din prompt sau din centrul de notificări).
-    @State private var returningFromBackground = false
+    /// Inițial `true`: la pornirea la rece, prima trecere la `.active` cere automat autentificarea.
+    @State private var returningFromBackground = true
+    /// Fereastra UIKit care ține scutul și ecranul de blocare deasupra sheet-urilor.
+    @State private var secureOverlay = SecureOverlayController()
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
 
@@ -32,16 +35,10 @@ struct RootView: View {
         }
         .environment(appLock)
         .accessibilityHidden(overlay != .none)
-        .overlay {
-            switch overlay {
-            case .none: EmptyView()
-            case .shield: PrivacyShield().transition(.opacity)
-            case .lock: LockScreenView(appLock: appLock).transition(.opacity)
-            }
-        }
-        .animation(.easeOut(duration: 0.15), value: overlay)
         .haptic(.success, trigger: appLock.isLocked) { old, new in old && !new }
-        .onChange(of: scenePhase) { _, phase in
+        .onChange(of: appLock.isLocked) { _, _ in updateOverlay(scenePhase) }
+        .onAppear { updateOverlay(scenePhase) }
+        .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
             case .background:
                 appLock.didEnterBackground()
@@ -55,10 +52,8 @@ struct RootView: View {
             default:
                 break
             }
-        }
-        // Pornire la rece: `onChange` nu se declanșează dacă faza inițială e deja `.active`.
-        .task {
-            if scenePhase == .active, appLock.isLocked { await appLock.unlock() }
+            // Sincron, după actualizarea stării: scutul trebuie să existe înainte de snapshot.
+            updateOverlay(phase)
         }
         // Sugestii de categorie on-device pentru „De verificat”; la deschidere și la revenirea în foreground.
         .task(id: scenePhase) {
@@ -70,6 +65,11 @@ struct RootView: View {
         }
         // Imagini de bonuri rămase orfane (anulări, crash-uri): se șterg o dată la pornire.
         .task { sweepReceiptImages() }
+    }
+
+    private func updateOverlay(_ phase: ScenePhase) {
+        secureOverlay.update(
+            LockOverlay.resolve(scenePhase: phase, isLocked: appLock.isLocked), appLock: appLock)
     }
 
     private var overlay: LockOverlay {
