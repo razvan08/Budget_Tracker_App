@@ -7,6 +7,11 @@ struct RootView: View {
     @State private var probe = ProbeStore.loadRegisteringLaunch()
 
     @State private var router = AppRouter.shared
+    /// Instanță unică a blocării; ManageView o primește prin `.environment`.
+    @State private var appLock = AppLockController()
+    /// Adevărat după `.background`, ca doar o revenire reală să pornească Face ID automat
+    /// (nu și revenirea din prompt sau din centrul de notificări).
+    @State private var returningFromBackground = false
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
 
@@ -25,6 +30,36 @@ struct RootView: View {
                 ContentView(probe: $probe)
             }
         }
+        .environment(appLock)
+        .accessibilityHidden(overlay != .none)
+        .overlay {
+            switch overlay {
+            case .none: EmptyView()
+            case .shield: PrivacyShield().transition(.opacity)
+            case .lock: LockScreenView(appLock: appLock).transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.15), value: overlay)
+        .haptic(.success, trigger: appLock.isLocked) { old, new in old && !new }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background:
+                appLock.didEnterBackground()
+                returningFromBackground = true
+            case .active:
+                appLock.didBecomeActive()
+                if appLock.isLocked, returningFromBackground {
+                    Task { await appLock.unlock() }
+                }
+                returningFromBackground = false
+            default:
+                break
+            }
+        }
+        // Pornire la rece: `onChange` nu se declanșează dacă faza inițială e deja `.active`.
+        .task {
+            if scenePhase == .active, appLock.isLocked { await appLock.unlock() }
+        }
         // Sugestii de categorie on-device pentru „De verificat”; la deschidere și la revenirea în foreground.
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
@@ -35,6 +70,10 @@ struct RootView: View {
         }
         // Imagini de bonuri rămase orfane (anulări, crash-uri): se șterg o dată la pornire.
         .task { sweepReceiptImages() }
+    }
+
+    private var overlay: LockOverlay {
+        LockOverlay.resolve(scenePhase: scenePhase, isLocked: appLock.isLocked)
     }
 
     /// Dacă citirea eșuează nu ștergem nimic (un set gol ar șterge toate imaginile).
