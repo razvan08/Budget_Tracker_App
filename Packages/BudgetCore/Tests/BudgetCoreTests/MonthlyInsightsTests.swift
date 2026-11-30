@@ -118,20 +118,20 @@ import Testing
 
     @Test func topMerchant() {
         let out = Self.run([
-            Self.rec(120, 6, 2, merchant: Self.shopA, name: "MAGAZINUL ZORILOR SRL"),
-            Self.rec(80, 6, 5, merchant: Self.shopA, name: "MAGAZINUL ZORILOR SRL"),
-            Self.rec(150, 6, 6, merchant: Self.shopB, name: "Brutaria Dunarea"),
+            Self.rec(120, 6, 2, merchant: Self.shopA, name: "Magazin Test A"),
+            Self.rec(80, 6, 5, merchant: Self.shopA, name: "Magazin Test A"),
+            Self.rec(150, 6, 6, merchant: Self.shopB, name: "Brutăria Demo"),
         ])
         guard case let .topMerchant(id, name, total, count)? = out.first(where: { $0.id.hasPrefix("topMerchant") })?.kind else {
             Issue.record("lipsește topMerchant"); return
         }
-        #expect(id == Self.shopA && name == "MAGAZINUL ZORILOR SRL" && count == 2 && total.minorUnits == 20_000)
+        #expect(id == Self.shopA && name == "Magazin Test A" && count == 2 && total.minorUnits == 20_000)
     }
 
     @Test func orderingIsStableAndLimited() {
         let records = [
-            Self.rec(200, 5, 3, cat: Self.food), Self.rec(400, 6, 3, cat: Self.food, merchant: Self.shopA, name: "Cofetaria Ștefan"),
-            Self.rec(300, 6, 4, cat: Self.fun, merchant: Self.shopA, name: "Cofetaria Ștefan"),
+            Self.rec(200, 5, 3, cat: Self.food), Self.rec(400, 6, 3, cat: Self.food, merchant: Self.shopA, name: "Cofetăria Exemplu"),
+            Self.rec(300, 6, 4, cat: Self.fun, merchant: Self.shopA, name: "Cofetăria Exemplu"),
         ]
         let budget = Money(minorUnits: 100_000)
         let all = Self.run(records, budget: budget, limit: 10)
@@ -155,16 +155,44 @@ import Testing
     @Test func weekendShareDetected() {
         // 2026-06-06 și 06-07 sunt sâmbătă/duminică
         let weekend = (0..<5).map { Self.rec(100, 6, $0 < 3 ? 6 : 7) }
-        let out = Self.run(weekend + [Self.rec(100, 6, 3)])
+        let out = Self.run(weekend + [Self.rec(100, 6, 3)], dayOfMonth: 20)
         guard case let .weekendShare(p)? = out.first(where: { $0.id == "weekendShare" })?.kind else {
             Issue.record("lipsește weekendShare"); return
         }
         #expect(p == 83)
         let weekdays = (1...6).map { Self.rec(100, 6, $0 == 6 ? 8 : $0) }  // luni-vineri
-        #expect(!Self.run(weekdays).contains { $0.id == "weekendShare" })
+        #expect(!Self.run(weekdays, dayOfMonth: 20).contains { $0.id == "weekendShare" })
+        // sub 14 zile scurse nu raportăm, chiar dacă ponderea e mare
+        #expect(!Self.run(weekend + [Self.rec(100, 6, 3)], dayOfMonth: 13).contains { $0.id == "weekendShare" })
     }
 
     @Test func futureRecordsAreIgnored() {
         #expect(Self.run([Self.rec(900, 6, 20)]).isEmpty)
+    }
+
+    @Test func firstDayOfMonthHasNoComparisons() {
+        let out = Self.run([Self.rec(200, 5, 1, cat: Self.food), Self.rec(900, 6, 1, cat: Self.food)], dayOfMonth: 1)
+        #expect(!out.contains { $0.id.hasPrefix("categoryIncrease") || $0.id == "totalChange" })
+    }
+
+    @Test func saturatesAtInt64Max() {
+        let big = SpendRecord(
+            amount: Money(minorUnits: Int64.max), date: Self.day(6, 2), categoryID: nil, merchantID: nil, merchantName: nil)
+        let out = Self.run([big, big], budget: Money(minorUnits: 100_000))
+        #expect(out.contains { $0.id == "projectedOverBudget" })
+        #expect(MonthlyInsights.percent(Int64.max, of: 1) == Int(100 * Decimal(Int64.max) > Decimal(Int.max) ? Int.max : 0))
+    }
+
+    @Test func invalidBudgetIgnored() {
+        let records = [Self.rec(750, 6, 2)]
+        #expect(!Self.run(records, budget: Money(minorUnits: 0)).contains { $0.id.hasPrefix("projected") })
+        #expect(!Self.run(records, budget: Money(minorUnits: -5)).contains { $0.id.hasPrefix("projected") })
+        let eur = Money(minorUnits: 100_000, currency: .eur)
+        #expect(!Self.run(records, budget: eur).contains { $0.id.hasPrefix("projected") })
+    }
+
+    @Test func idsContainNoFinancialData() {
+        let out = Self.run([Self.rec(750, 6, 2, cat: Self.food)])
+        #expect(out.first { $0.id == "biggestExpense" } != nil)
     }
 }

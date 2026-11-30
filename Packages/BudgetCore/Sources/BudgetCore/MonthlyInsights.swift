@@ -40,8 +40,8 @@ public struct Insight: Sendable, Hashable, Identifiable {
         case .projectedOverBudget: return "projectedOverBudget"
         case .projectedUnderBudget: return "projectedUnderBudget"
         case let .topMerchant(m, _, _, _): return "topMerchant:" + m.uuidString
-        case let .biggestExpense(amount, date, _, _):
-            return "biggestExpense:\(amount.minorUnits):\(Int64(date.timeIntervalSince1970))"
+        case .biggestExpense:
+            return "biggestExpense"
         case .weekendShare: return "weekendShare"
         case .totalChange: return "totalChange"
         }
@@ -58,6 +58,10 @@ public enum MonthlyInsights {
     public static let minTotalDeltaMajor: Int64 = 100
     /// Zile scurse minime (inclusiv ziua curentă) pentru proiecția de buget.
     public static let minDaysForProjection = 5
+    /// Zile scurse minime (inclusiv ziua curentă) pentru comparația cu luna trecută.
+    public static let minDaysForComparison = 5
+    /// Zile scurse minime pentru insight-ul de weekend.
+    public static let minDaysForWeekend = 14
     /// Pondere weekend (Sâmbătă+Duminică) de la care raportăm; uniform ar fi ~29%.
     public static let weekendSharePercentThreshold = 45
     /// Total minim în lună (unități majore) și număr minim de cheltuieli pentru weekend.
@@ -85,14 +89,15 @@ public enum MonthlyInsights {
         let monthRecords = records.filter {
             $0.amount.currency == currency && $0.date >= period.start && $0.date < end
         }
-        let spent = monthRecords.reduce(into: Int64(0)) { $0 = saturatingAdd($0, $1.amount.minorUnits) }
         guard !monthRecords.isEmpty else { return [] }
+        let daysElapsed = period.daysElapsed(asOf: date)
 
         var out: [Insight] = []
 
         // Comparație cu luna trecută — doar dacă există date acolo.
         let mom = StatsAggregator.monthOverMonth(records, asOf: date, calendar: calendar, currency: currency)
-        if mom.previous.minorUnits > 0 {
+        let spent = mom.current.minorUnits
+        if daysElapsed >= minDaysForComparison, mom.previous.minorUnits > 0 {
             if let p = percent(mom.delta.minorUnits, of: mom.previous.minorUnits),
                abs(p) >= minChangePercent, mom.delta.minorUnits.magnitude >= UInt64(minor(minTotalDeltaMajor)) {
                 out.append(Insight(
@@ -118,7 +123,7 @@ public enum MonthlyInsights {
 
         // Proiecția de buget.
         if let budget = budgetLimit, budget.currency == currency, budget.minorUnits > 0,
-           period.daysElapsed(asOf: date) >= minDaysForProjection {
+           daysElapsed >= minDaysForProjection {
             let projected = BudgetMath.projectedMonthEnd(
                 spent: Money(minorUnits: spent, currency: currency), asOf: date, period: period)
             if projected > budget {
@@ -155,7 +160,8 @@ public enum MonthlyInsights {
         if let big = monthRecords.filter({ $0.amount.minorUnits > 0 }).max(by: { a, b in
             if a.amount.minorUnits != b.amount.minorUnits { return a.amount.minorUnits < b.amount.minorUnits }
             if a.date != b.date { return a.date < b.date }
-            return (a.merchantName ?? "") < (b.merchantName ?? "")
+            if a.merchantName != b.merchantName { return (a.merchantName ?? "") < (b.merchantName ?? "") }
+            return (a.categoryID?.uuidString ?? "") < (b.categoryID?.uuidString ?? "")
         }), big.amount.minorUnits >= minor(biggestExpenseMinMajor) {
             out.append(Insight(
                 kind: .biggestExpense(
@@ -166,8 +172,8 @@ public enum MonthlyInsights {
         // Pondere weekend.
         let positives = monthRecords.filter { $0.amount.minorUnits > 0 }
         let positiveTotal = positives.reduce(into: Int64(0)) { $0 = saturatingAdd($0, $1.amount.minorUnits) }
-        if positives.count >= weekendMinCount, positiveTotal >= minor(weekendMinTotalMajor) {
-            let weekend = positives.filter { calendar.isDateInWeekend($0.date) }
+        if daysElapsed >= minDaysForWeekend, positives.count >= weekendMinCount, positiveTotal >= minor(weekendMinTotalMajor) {
+            let weekend = positives.filter { [1, 7].contains(calendar.component(.weekday, from: $0.date)) }
                 .reduce(into: Int64(0)) { $0 = saturatingAdd($0, $1.amount.minorUnits) }
             if let p = percent(weekend, of: positiveTotal), p >= weekendSharePercentThreshold {
                 out.append(Insight(kind: .weekendShare(percent: p), score: 30 + (p - weekendSharePercentThreshold) / 5))
@@ -184,6 +190,8 @@ public enum MonthlyInsights {
         var value = Decimal(part) * 100 / Decimal(whole)
         var rounded = Decimal()
         NSDecimalRound(&rounded, &value, 0, .bankers)
+        if rounded >= Decimal(Int.max) { return Int.max }
+        if rounded <= Decimal(Int.min) { return Int.min }
         return NSDecimalNumber(decimal: rounded).intValue
     }
 
