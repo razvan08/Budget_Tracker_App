@@ -2390,6 +2390,366 @@
           }
         }
       }
+    },
+    "Parola trebuie să aibă cel puțin 8 caractere." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The password must be at least 8 characters."
+          }
+        }
+      }
+    },
+    "Parolele nu coincid." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The passwords do not match."
+          }
+        }
+      }
+    },
+    "Parola nu a putut fi salvată în Keychain." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The password could not be saved to the Keychain."
+          }
+        }
+      }
+    },
+    "Folderul nu a putut fi ales." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder could not be chosen."
+          }
+        }
+      }
+    },
+    "Fișierul nu a putut fi citit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file could not be read."
+          }
+        }
+      }
+    },
+    "Restaurarea a eșuat. Datele actuale nu au fost modificate." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore failed. Your current data was not changed."
+          }
+        }
+      }
+    },
+    "Backup-ul automat este oprit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic backup is off."
+          }
+        }
+      }
+    },
+    "Următorul backup nu este încă scadent." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The next backup is not due yet."
+          }
+        }
+      }
+    },
+    "Reintrodu parola de backup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Re-enter the backup password"
+          }
+        }
+      }
+    },
+    "Alege din nou folderul de backup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the backup folder again"
+          }
+        }
+      }
+    },
+    "Backup creat: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup created: %@"
+          }
+        }
+      }
+    },
+    "Backup și restaurare" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup and restore"
+          }
+        }
+      }
+    },
+    "Restaurare" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore"
+          }
+        }
+      }
+    },
+    "Restaurează" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore"
+          }
+        }
+      }
+    },
+    "Restaurarea înlocuiește toate datele actuale. Se face automat un snapshot înainte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restoring replaces all current data. A snapshot is taken automatically first."
+          }
+        }
+      }
+    },
+    "Backup automat săptămânal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly automatic backup"
+          }
+        }
+      }
+    },
+    "niciunul încă" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "none yet"
+          }
+        }
+      }
+    },
+    "Ultimul backup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last backup"
+          }
+        }
+      }
+    },
+    "Următorul backup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next backup"
+          }
+        }
+      }
+    },
+    "Fă backup acum" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back up now"
+          }
+        }
+      }
+    },
+    "Parolă" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password"
+          }
+        }
+      }
+    },
+    "Parola este salvată în Keychain. Introdu una nouă ca s-o schimbi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The password is saved in the Keychain. Enter a new one to change it."
+          }
+        }
+      }
+    },
+    "Nicio parolă salvată." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No password saved."
+          }
+        }
+      }
+    },
+    "Parolă (minim 8 caractere)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password (at least 8 characters)"
+          }
+        }
+      }
+    },
+    "Confirmă parola" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm password"
+          }
+        }
+      }
+    },
+    "Fără parolă, backup-ul nu poate fi restaurat. Aplicația nu o poate recupera; păstreaz-o într-un loc sigur." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without the password, the backup cannot be restored. The app cannot recover it; keep it somewhere safe."
+          }
+        }
+      }
+    },
+    "Salvează parola" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save password"
+          }
+        }
+      }
+    },
+    "Folder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder"
+          }
+        }
+      }
+    },
+    "Niciun folder ales." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No folder chosen."
+          }
+        }
+      }
+    },
+    "Folderul ales nu mai este disponibil." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The chosen folder is no longer available."
+          }
+        }
+      }
+    },
+    "Dacă alegi un folder din iCloud Drive, copia criptată se sincronizează în iCloud." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you choose a folder in iCloud Drive, the encrypted copy syncs to iCloud."
+          }
+        }
+      }
+    },
+    "Alege folderul" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose folder"
+          }
+        }
+      }
+    },
+    "Alege fișierul de backup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose backup file"
+          }
+        }
+      }
+    },
+    "Parola backup-ului" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backup password"
+          }
+        }
+      }
+    },
+    "Restaurează…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore…"
+          }
+        }
+      }
+    },
+    "Restaurat: %lld înregistrări." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restored: %lld records."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

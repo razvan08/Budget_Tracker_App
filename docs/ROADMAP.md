@@ -45,8 +45,8 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 
 ## M6 — Extra · `in-progress`
 - [x] Bugete pe categorii + alerte 80/100% (logică, persistență, UI, notificări locale) (#35, #36)
-- [ ] RecurrenceDetector + calendar abonamente
-- [ ] Backup automat săptămânal
+- [x] RecurrenceDetector + calendar abonamente (#37, #39)
+- [x] Backup automat săptămânal (#40, #41)
 - [ ] Face ID + blur în app switcher pentru ecranele cu sume
 - [ ] Widgets + Live Activity
 - [ ] Insights lunare on-device
