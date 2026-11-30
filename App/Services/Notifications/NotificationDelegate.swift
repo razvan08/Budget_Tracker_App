@@ -32,6 +32,10 @@ final class NotificationResponder: NSObject, UNUserNotificationCenterDelegate, @
         let txID = (response.notification.request.content.userInfo[TransactionNotificationContent.txIDKey] as? String)
             .flatMap { UUID(uuidString: $0) }
         let identifier = response.notification.request.identifier
+        if response.notification.request.content.categoryIdentifier == BudgetAlertContent.category {
+            await MainActor.run { AppRouter.shared.selectedTab = .dashboard }
+            return
+        }
         let confirmed = await MainActor.run { Self.handle(action: action, txID: txID) }
         if confirmed {
             UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [identifier])

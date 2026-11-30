@@ -21,7 +21,11 @@ enum TransactionNotifier {
             identifier: TransactionNotificationContent.pendingCategory,
             actions: [confirm, change], intentIdentifiers: [],
             hiddenPreviewsBodyPlaceholder: String(localized: "Plată de verificat"), options: [])
-        UNUserNotificationCenter.current().setNotificationCategories([logged, pending])
+        let budget = UNNotificationCategory(
+            identifier: BudgetAlertContent.category,
+            actions: [], intentIdentifiers: [],
+            hiddenPreviewsBodyPlaceholder: String(localized: "Alertă de buget"), options: [])
+        UNUserNotificationCenter.current().setNotificationCategories([logged, pending, budget])
     }
 
     static func authorizationStatus() async -> UNAuthorizationStatus {
@@ -44,7 +48,9 @@ enum TransactionNotifier {
         content.sound = .default
         content.categoryIdentifier = draft.categoryIdentifier
         content.userInfo = draft.userInfo
-        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+        if let thread = draft.threadIdentifier { content.threadIdentifier = thread }
+        let request = UNNotificationRequest(
+            identifier: draft.identifier ?? UUID().uuidString, content: content, trigger: nil)
         try? await UNUserNotificationCenter.current().add(request)
     }
 }
