@@ -1,4 +1,3 @@
-// fixtures: mărci reale permise — fixture istoric, anterior regulii — de convertit la nume inventate (ROADMAP M7)
 import Testing
 import Foundation
 @testable import BudgetCore
@@ -16,21 +15,21 @@ private func samplePayload() -> BackupPayload {
             CategoryRecord(id: uid(1), name: "Alimente", icon: "cart", colorHex: "#00FF00", sortOrder: 1, isSystem: true, parentID: nil),
             CategoryRecord(id: uid(2), name: "Supermarket ăîșțâ", icon: "bag", colorHex: "#00AA00", sortOrder: 2, isSystem: false, parentID: uid(1)),
         ],
-        merchants: [MerchantRecord(id: uid(10), canonicalName: "Lidl", aliases: ["LIDL DISCOUNT SRL 0123 BUCURESTI"], logoSymbol: nil, defaultCategoryID: uid(2))],
+        merchants: [MerchantRecord(id: uid(10), canonicalName: "Magazin Test", aliases: ["MAGAZIN DEMO SRL 0123 BUCURESTI"], logoSymbol: nil, defaultCategoryID: uid(2))],
         transactions: [
             TransactionRecord(id: uid(20), amountMinor: Int64.max, currency: "RON", amountBaseMinor: Int64.min, date: d2,
-                              note: "45,99 RON", sourceRaw: "manual", statusRaw: "confirmed", rawMerchant: "KAUFLAND 2341",
+                              note: "45,99 RON", sourceRaw: "manual", statusRaw: "confirmed", rawMerchant: "PIATA TEST 2341",
                               cardLabel: "•••• 1234", createdAt: d1, updatedAt: d2, merchantID: uid(10), categoryID: uid(2), tagIDs: [uid(60)]),
         ],
         splits: [TransactionSplitRecord(id: uid(30), amountMinor: -4599, note: nil, categoryID: uid(1), transactionID: uid(20))],
-        receipts: [ReceiptRecord(id: uid(40), imageFileName: "a.jpg", ocrText: "LIDL\nTOTAL 45,99", scannedAt: d1, transactionID: uid(20))],
+        receipts: [ReceiptRecord(id: uid(40), imageFileName: "a.jpg", ocrText: "MAGAZIN\nTOTAL 45,99", scannedAt: d1, transactionID: uid(20))],
         receiptItems: [ReceiptItemRecord(id: uid(41), rawText: "LAPTE 1L", quantity: Decimal(string: "1.375")!, unitPriceMinor: 899, totalMinor: 1236, currency: "RON", receiptID: uid(40), productID: uid(50), categoryID: uid(1))],
         products: [ProductRecord(id: uid(50), canonicalName: "Lapte", variant: "1L", categoryID: uid(1))],
         pricePoints: [PricePointRecord(id: uid(51), date: d2, unitPriceMinor: 899, currency: "RON", productID: uid(50), merchantID: uid(10))],
         budgets: [BudgetRecord(id: uid(70), month: "2026-11", scopeRaw: "category", limitMinor: 100_000, currency: "RON", alertThresholds: [80, 100], categoryID: uid(1), merchantID: nil)],
         recurringRules: [RecurringRuleRecord(id: uid(80), expectedAmountMinor: 5000, currency: "EUR", cadenceRaw: "monthly", nextDate: d2, isConfirmed: true, merchantID: uid(10))],
         tags: [TagRecord(id: uid(60), name: "vacanță", colorHex: "#FF0000")],
-        rules: [RuleRecord(id: uid(90), pattern: "kaufland", kindRaw: "contains", priority: 5, minAmountMinor: Int64.min, maxAmountMinor: Int64.max, currency: "RON", isLearned: true, createdAt: d1, categoryID: uid(2))]
+        rules: [RuleRecord(id: uid(90), pattern: "piata", kindRaw: "contains", priority: 5, minAmountMinor: Int64.min, maxAmountMinor: Int64.max, currency: "RON", isLearned: true, createdAt: d1, categoryID: uid(2))]
     )
 }
 

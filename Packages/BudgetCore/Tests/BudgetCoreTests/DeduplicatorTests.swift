@@ -1,4 +1,3 @@
-// fixtures: mărci reale permise — fixture istoric, anterior regulii — de convertit la nume inventate (ROADMAP M7)
 import Foundation
 import Testing
 @testable import BudgetCore
@@ -8,7 +7,7 @@ struct DeduplicatorTests {
     let t0 = Date(timeIntervalSince1970: 1_800_000_000)
     let dedup = Deduplicator()
 
-    func cand(_ n: UInt8 = 1, minor: Int64 = 4599, _ cur: Currency = .ron, merchant: String? = "lidl",
+    func cand(_ n: UInt8 = 1, minor: Int64 = 4599, _ cur: Currency = .ron, merchant: String? = "magazin",
               dt: TimeInterval = 0, source: TransactionSource = .applePay) -> DedupCandidate {
         DedupCandidate(id: UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, n)),
                        amount: Money(minorUnits: minor, currency: cur), merchantKey: merchant,
@@ -28,7 +27,7 @@ struct DeduplicatorTests {
     }
 
     @Test func merchantRules() {
-        #expect(dedup.duplicate(of: cand(1), among: [cand(2, merchant: "kaufland")]) == nil)
+        #expect(dedup.duplicate(of: cand(1), among: [cand(2, merchant: "piata")]) == nil)
         #expect(dedup.duplicate(of: cand(1, merchant: nil), among: [cand(2)]) != nil)
         #expect(dedup.duplicate(of: cand(1), among: [cand(2, merchant: nil)]) != nil)
         #expect(dedup.duplicate(of: cand(1), among: [cand(2, merchant: "")]) != nil)

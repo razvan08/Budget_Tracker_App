@@ -127,8 +127,8 @@ enum ManagePreviewData {
         for category in [food, groceries, transport, fun] { context.insert(category) }
         groceries.parent = food
 
-        let mega = BudgetMerchant(canonicalName: "Mega Image", aliases: ["MEGA IMAGE SRL"])
-        let bolt = BudgetMerchant(canonicalName: "Bolt")
+        let mega = BudgetMerchant(canonicalName: "Magazin Test", aliases: ["MAGAZIN TEST SRL"])
+        let bolt = BudgetMerchant(canonicalName: "Transport Demo")
         let cinema = BudgetMerchant(canonicalName: "Cinema City")
         for merchant in [mega, bolt, cinema] { context.insert(merchant) }
         mega.defaultCategory = groceries

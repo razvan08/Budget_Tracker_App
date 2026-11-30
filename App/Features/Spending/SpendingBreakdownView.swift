@@ -202,8 +202,8 @@ enum SpendingPreviewData {
               let groceries = try? store.create(name: "Alimente", icon: "cart", colorHex: "#2DFFA7", parentID: food.id),
               let transport = try? store.create(name: "Transport", icon: "car", colorHex: "#00E5FF", parentID: nil)
         else { return nil }
-        let shop = BudgetMerchant(canonicalName: "Mega Image")
-        let fuel = BudgetMerchant(canonicalName: "Petrom")
+        let shop = BudgetMerchant(canonicalName: "Magazin Test")
+        let fuel = BudgetMerchant(canonicalName: "Benzinăria Demo")
         context.insert(shop)
         context.insert(fuel)
         insert(context, 12_550, groceries, shop)

@@ -1,4 +1,3 @@
-// fixtures: mărci reale permise — fixture istoric, anterior regulii — de convertit la nume inventate (ROADMAP M7)
 import Foundation
 import Testing
 @testable import BudgetCore
@@ -86,20 +85,20 @@ struct SpendingBreakdownTests {
 
     @Test func merchantsLastNameWins() {
         let records = [
-            rec(1000, cat: 2, merchant: 10, name: "LIDL DISCOUNT SRL 0123 BUCURESTI", day: 3),
-            rec(500, cat: 2, merchant: 10, name: "Lidl", day: 20),
+            rec(1000, cat: 2, merchant: 10, name: "MAGAZIN DEMO SRL 0123 BUCURESTI", day: 3),
+            rec(500, cat: 2, merchant: 10, name: "Magazin Test", day: 20),
             rec(300, cat: 2, merchant: 10, name: nil, day: 25),
-            rec(200, cat: 2, merchant: 11, name: "KAUFLAND 2341"),
+            rec(200, cat: 2, merchant: 11, name: "PIATA TEST 2341"),
         ]
         let s = SpendingBreakdown.merchants(in: uuid(1), records, categories: tree)
         #expect(s.map(\.kind) == [.merchant(uuid(10)), .merchant(uuid(11))])
-        #expect(s[0].title == "Lidl")
+        #expect(s[0].title == "Magazin Test")
         #expect(s[0].total.minorUnits == 1800)
         #expect(s[0].count == 3)
     }
 
     @Test func merchantWithoutID() {
-        let records = [rec(100, cat: 4, merchant: nil, name: "Ceva"), rec(50, cat: 4, merchant: 10, name: "Bolt")]
+        let records = [rec(100, cat: 4, merchant: nil, name: "Ceva"), rec(50, cat: 4, merchant: 10, name: "Transport Demo")]
         let s = SpendingBreakdown.merchants(in: uuid(4), records, categories: tree)
         #expect(s.map(\.kind) == [.unknownMerchant, .merchant(uuid(10))])
         #expect(s[0].kind == .unknownMerchant)

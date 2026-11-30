@@ -29,7 +29,7 @@ enum TransactionNotificationContent {
         }
 
         guard status == .pending || amount == nil else {
-            // Confirmată: „45,99 lei · Lidl” / „→ Supermarket”.
+            // Confirmată: „45,99 lei · Magazin Test” / „→ Supermarket”.
             return NotificationDraft(
                 title: summary ?? "",
                 body: categoryName.map { String(localized: "→ \($0)") } ?? "",

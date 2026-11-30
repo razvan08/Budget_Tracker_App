@@ -1,4 +1,3 @@
-// fixtures: mărci reale permise — fixture istoric, anterior regulii — de convertit la nume inventate (ROADMAP M7)
 import Foundation
 import Testing
 @testable import BudgetCore
@@ -77,9 +76,9 @@ struct TransactionQueryTests {
 
     // MARK: Query
 
-    @Test(arguments: ["lidl", "LIDL", "discount", "bucuresti"])
+    @Test(arguments: ["magazin", "MAGAZIN", "demo", "bucuresti"])
     func queryMatchesRawMerchant(_ q: String) {
-        let r = Self.row(1, 4599, Self.now, raw: "LIDL DISCOUNT SRL 0123 BUCURESTI")
+        let r = Self.row(1, 4599, Self.now, raw: "MAGAZIN DEMO SRL 0123 BUCURESTI")
         #expect(TransactionFilter(query: q).matches(r, now: Self.now, calendar: Self.calendar) == (q != "bucuresti"))
     }
 
@@ -88,12 +87,12 @@ struct TransactionQueryTests {
         for q in ["cofetaria", "SERBAN", "mancare", "pranz", "ORAS", "Șerban"] {
             #expect(TransactionFilter(query: q).matches(r, now: Self.now, calendar: Self.calendar), "\(q)")
         }
-        #expect(!TransactionFilter(query: "kaufland").matches(r, now: Self.now, calendar: Self.calendar))
+        #expect(!TransactionFilter(query: "piata").matches(r, now: Self.now, calendar: Self.calendar))
     }
 
-    @Test func queryMatchesKauflandWithStoreNumber() {
-        let r = Self.row(1, 8000, Self.now, raw: "KAUFLAND 2341")
-        #expect(TransactionFilter(query: "kaufland").matches(r, now: Self.now, calendar: Self.calendar))
+    @Test func queryMatchesPiataWithStoreNumber() {
+        let r = Self.row(1, 8000, Self.now, raw: "PIATA TEST 2341")
+        #expect(TransactionFilter(query: "piata").matches(r, now: Self.now, calendar: Self.calendar))
     }
 
     @Test func queryAmountMatchesExact() {

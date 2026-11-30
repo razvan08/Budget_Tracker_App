@@ -1,4 +1,3 @@
-// fixtures: mărci reale permise — fixture istoric, anterior regulii — de convertit la nume inventate (ROADMAP M7)
 import Testing
 import Foundation
 @testable import BudgetCore
@@ -14,7 +13,7 @@ import Foundation
         return String(decoding: data.dropFirst(3), as: UTF8.self)
     }
 
-    func row(amount: Money = Money(minorUnits: 4599), merchant: String? = "LIDL", note: String? = nil,
+    func row(amount: Money = Money(minorUnits: 4599), merchant: String? = "MAGAZIN", note: String? = nil,
              tags: [String] = []) -> CSVTransactionRow {
         CSVTransactionRow(date: date, amount: amount, merchant: merchant, category: "Alimente",
                           subcategory: "Supermarket", note: note, source: "manual", status: "confirmed", tags: tags)
@@ -28,7 +27,7 @@ import Foundation
 
     @Test func basicRow() {
         let out = text([row(tags: ["vacanță", "cadou"])])
-        #expect(out.hasSuffix("2026-01-15 22:30;45,99;RON;LIDL;Alimente;Supermarket;vacanță, cadou;;manual;confirmed\r\n"))
+        #expect(out.hasSuffix("2026-01-15 22:30;45,99;RON;MAGAZIN;Alimente;Supermarket;vacanță, cadou;;manual;confirmed\r\n"))
     }
 
     @Test func timeZones() {
@@ -69,7 +68,7 @@ import Foundation
     }
 
     @Test func noPrefixForSafeText() {
-        #expect(CSVExporter.textField("Kaufland 2341") == "Kaufland 2341")
+        #expect(CSVExporter.textField("Piata Test 2341") == "Piata Test 2341")
         #expect(CSVExporter.textField(nil) == "")
         #expect(CSVExporter.textField("") == "")
         #expect(CSVExporter.textField("a-b") == "a-b")
