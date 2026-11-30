@@ -54,7 +54,7 @@ private func uid(_ n: Int) -> UUID {
     }
 
     @Test func normalizeIsIdempotentOnTitle() {
-        for raw in ["LAPTE BRAND TEST 1.5% 1L", "PAINE ALBA 500G", "Șampon Demo 400ML", "KAUFLAND 2341"] {
+        for raw in ["LAPTE BRAND TEST 1.5% 1L", "PAINE ALBA 500G", "Șampon Demo 400ML", "MAGAZIN TEST A 2341"] {
             let n = ProductNormalizer.normalize(raw)
             let title = Index.title(canonicalName: n.canonicalName, variant: n.variant)
             #expect(ProductNormalizer.normalize(title).key == n.key)
