@@ -70,7 +70,7 @@ jobs:
       - name: Localizare (raport chei lipsă / fără en)
         run: |
           node --test scripts/l10n-check.test.mjs
-          node scripts/l10n-check.mjs --report
+          node scripts/l10n-check.mjs --check
       - name: Validate agents & skills
         run: |
           pip install --quiet pyyaml

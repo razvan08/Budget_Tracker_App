@@ -53,6 +53,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: ro
+        # Limbile suportate (M7: localizare EN). Fără asta iOS poate afișa doar limba de dezvoltare.
+        CFBundleLocalizations: [ro, en]
         NSCameraUsageDescription: "Folosim camera ca să scanezi bonuri. Imaginile rămân doar pe telefon."
         NSFaceIDUsageDescription: "Folosim Face ID ca să blochezi aplicația. Datele rămân doar pe telefon."
         UILaunchScreen: {}
@@ -96,6 +98,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        CFBundleLocalizations: [ro, en]
         ALTAppGroups:
           - group.com.razvan08.budgettracker
     settings:

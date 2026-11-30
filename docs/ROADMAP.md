@@ -55,6 +55,6 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 Ordinea convenită: întâi taskurile fără risc pentru date, produsele (migrare) la final, în release separat.
 - [x] Conversia fixture-urilor istorice cu mărci reale la nume inventate (fișierele marcate „fixture istoric”) (#49)
 - [x] Animații, accesibilitate, performanță (10k tranzacții) (#50, #51, #52)
-- [ ] Localizare EN
+- [x] Localizare EN (#53)
 - [ ] Live Activity (amânată din M6)
 - [ ] Redenumire/unire produse (alias persistent pentru potrivire → schemă nouă + migrare, necesită aprobare). Mutat din M6; release separat, cu backup înainte.
