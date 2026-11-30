@@ -17,11 +17,11 @@ struct ProductListItem: Sendable, Hashable, Identifiable {
 struct ProductStore {
     let context: ModelContext
     /// Snapshot `premerge` făcut înainte de orice unire. Injectabil pentru teste; implicit `StoreSnapshot.forceSnapshot`.
-    private let premergeSnapshot: () throws -> Void
+    private let premergeSnapshot: @MainActor () throws -> Void
 
-    init(context: ModelContext, premergeSnapshot: (() throws -> Void)? = nil) {
+    init(context: ModelContext, premergeSnapshot: (@MainActor () throws -> Void)? = nil) {
         self.context = context
-        self.premergeSnapshot = premergeSnapshot ?? Self.defaultPremergeSnapshot
+        self.premergeSnapshot = premergeSnapshot ?? { try Self.defaultPremergeSnapshot() }
     }
 
     private static func defaultPremergeSnapshot() throws {
