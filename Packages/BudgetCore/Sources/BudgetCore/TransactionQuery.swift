@@ -116,37 +116,79 @@ public struct TransactionFilter: Sendable, Hashable {
     /// - Sume: comparate pe unități minore, capetele incluse. O limită (`minAmount`/`maxAmount`) se aplică
     ///   doar rândurilor cu aceeași monedă ca limita; rândurile în altă monedă nu sunt excluse de ea.
     public func matches(_ row: TransactionRow, now: Date, calendar: Calendar) -> Bool {
-        if let range = period.range(now: now, calendar: calendar), !range.contains(row.date) {
-            return false
-        }
-        if !categoryIDs.isEmpty || includeUncategorized {
-            if let id = row.categoryID {
-                if !categoryIDs.contains(id) { return false }
-            } else if !includeUncategorized {
-                return false
-            }
-        }
-        if let minAmount, minAmount.currency == row.amount.currency, row.amount.minorUnits < minAmount.minorUnits { return false }
-        if let maxAmount, maxAmount.currency == row.amount.currency, row.amount.minorUnits > maxAmount.minorUnits { return false }
-        return matchesQuery(row)
+        var prepared = Prepared(filter: self, now: now, calendar: calendar)
+        return prepared.matches(row)
     }
 
-    private func matchesQuery(_ row: TransactionRow) -> Bool {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return true }
-        let needle = MerchantNormalizer.normalize(trimmed)
-        if !needle.isEmpty {
-            let fields = [row.merchantName, row.rawMerchant, row.categoryName, row.note]
-            for field in fields {
-                if let field, MerchantNormalizer.normalize(field).contains(needle) { return true }
+    /// Rândurile care respectă filtrul (aceeași semantică ca `matches`, ordinea păstrată). Pregătește
+    /// o singură dată intervalul, textul căutat și suma parsată și memorează normalizările câmpurilor
+    /// text, deci e mult mai rapid decât `matches` apelat rând cu rând pe liste mari.
+    public func apply(to rows: [TransactionRow], now: Date, calendar: Calendar) -> [TransactionRow] {
+        var prepared = Prepared(filter: self, now: now, calendar: calendar)
+        return rows.filter { prepared.matches($0) }
+    }
+
+    /// Starea precalculată a unui filtru pentru evaluarea repetată pe multe rânduri.
+    private struct Prepared {
+        let filter: TransactionFilter
+        let range: ClosedRange<Date>?
+        let needle: String?
+        let trimmedQuery: String
+        var normalized: [String: String] = [:]
+        var parsedByCurrency: [Currency: Money?] = [:]
+
+        init(filter: TransactionFilter, now: Date, calendar: Calendar) {
+            self.filter = filter
+            self.range = filter.period.range(now: now, calendar: calendar)
+            let trimmed = filter.query.trimmingCharacters(in: .whitespacesAndNewlines)
+            self.trimmedQuery = trimmed
+            self.needle = trimmed.isEmpty ? nil : MerchantNormalizer.normalize(trimmed)
+        }
+
+        mutating func matches(_ row: TransactionRow) -> Bool {
+            if let range, !range.contains(row.date) { return false }
+            if !filter.categoryIDs.isEmpty || filter.includeUncategorized {
+                if let id = row.categoryID {
+                    if !filter.categoryIDs.contains(id) { return false }
+                } else if !filter.includeUncategorized {
+                    return false
+                }
             }
+            if let minAmount = filter.minAmount, minAmount.currency == row.amount.currency,
+               row.amount.minorUnits < minAmount.minorUnits { return false }
+            if let maxAmount = filter.maxAmount, maxAmount.currency == row.amount.currency,
+               row.amount.minorUnits > maxAmount.minorUnits { return false }
+            return matchesQuery(row)
         }
-        if let parsed = AmountParser.parse(trimmed, defaultCurrency: row.amount.currency),
-           parsed.currency == row.amount.currency,
-           abs(parsed.minorUnits) == abs(row.amount.minorUnits) {
-            return true
+
+        private mutating func matchesQuery(_ row: TransactionRow) -> Bool {
+            guard let needle else { return true }
+            if !needle.isEmpty {
+                for field in [row.merchantName, row.rawMerchant, row.categoryName, row.note] {
+                    guard let field else { continue }
+                    let key: String
+                    if let cached = normalized[field] {
+                        key = cached
+                    } else {
+                        key = MerchantNormalizer.normalize(field)
+                        normalized[field] = key
+                    }
+                    if key.contains(needle) { return true }
+                }
+            }
+            let currency = row.amount.currency
+            let parsed: Money?
+            if let cached = parsedByCurrency[currency] {
+                parsed = cached
+            } else {
+                parsed = AmountParser.parse(trimmedQuery, defaultCurrency: currency)
+                parsedByCurrency[currency] = .some(parsed)
+            }
+            if let parsed, parsed.currency == currency, abs(parsed.minorUnits) == abs(row.amount.minorUnits) {
+                return true
+            }
+            return false
         }
-        return false
     }
 }
 

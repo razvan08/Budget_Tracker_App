@@ -21,12 +21,17 @@ public enum MerchantNormalizer {
     public static func normalize(_ raw: String) -> String {
         var text = raw.lowercased()
         text.removeAll { apostrophes.contains($0) }
-        for (from, to) in [("ă", "a"), ("â", "a"), ("î", "i"), ("ș", "s"), ("ş", "s"), ("ț", "t"), ("ţ", "t")] {
-            text = text.replacingOccurrences(of: from, with: to)
+        // Cale rapidă: textul ASCII nu are diacritice de înlocuit/pliat, iar domeniile cer un punct.
+        if !text.utf8.allSatisfy({ $0 < 0x80 }) {
+            for (from, to) in [("ă", "a"), ("â", "a"), ("î", "i"), ("ș", "s"), ("ş", "s"), ("ț", "t"), ("ţ", "t")] {
+                text = text.replacingOccurrences(of: from, with: to)
+            }
+            text = text.folding(options: .diacriticInsensitive, locale: nil)
         }
-        text = text.folding(options: .diacriticInsensitive, locale: nil)
-        text = text.replacingOccurrences(
-            of: #"\.(com|ro|net|eu|org)(?![a-z0-9])"#, with: "", options: .regularExpression)
+        if text.utf8.contains(UInt8(ascii: ".")) {
+            text = text.replacingOccurrences(
+                of: #"\.(com|ro|net|eu|org)(?![a-z0-9])"#, with: "", options: .regularExpression)
+        }
 
         let all = text.split(whereSeparator: { !($0.isLetter || $0.isNumber) }).map(String.init)
         let withoutDigits = all.filter { !$0.contains(where: \.isNumber) }
