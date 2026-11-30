@@ -4,44 +4,35 @@ import WidgetKit
 @main
 struct BudgetWidgetsBundle: WidgetBundle {
     var body: some Widget {
-        ProbeWidget()
+        BudgetSummaryWidget()
+        BudgetLockScreenWidget()
     }
 }
 
-struct ProbeEntry: TimelineEntry {
-    let date: Date
-    let counter: Int?
-}
+/// Ecranul principal: mic („rămas azi”) și mediu (inel + ultimele 3 cheltuieli).
+struct BudgetSummaryWidget: Widget {
+    let kind = "BudgetSummaryWidget"
 
-struct ProbeProvider: TimelineProvider {
-    func placeholder(in context: Context) -> ProbeEntry { ProbeEntry(date: .now, counter: 0) }
-
-    func getSnapshot(in context: Context, completion: @escaping (ProbeEntry) -> Void) {
-        completion(ProbeEntry(date: .now, counter: ProbeStore.load()?.counter))
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<ProbeEntry>) -> Void) {
-        let entry = ProbeEntry(date: .now, counter: ProbeStore.load()?.counter)
-        completion(Timeline(entries: [entry], policy: .never))
-    }
-}
-
-/// M0: arată contorul din App Group (verifică partajarea datelor app ↔ widget).
-struct ProbeWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "ProbeWidget", provider: ProbeProvider()) { entry in
-            VStack(spacing: 4) {
-                Text("Buget").font(.caption.bold()).foregroundStyle(.cyan)
-                Text(entry.counter.map(String.init) ?? "—")
-                    .font(.system(size: 40, weight: .heavy, design: .rounded))
-                    .contentTransition(.numericText())
-            }
-            .containerBackground(for: .widget) {
-                LinearGradient(colors: [.black, .indigo], startPoint: .topLeading, endPoint: .bottomTrailing)
-            }
+        StaticConfiguration(kind: kind, provider: BudgetProvider()) { entry in
+            BudgetWidgetView(entry: entry)
         }
-        .configurationDisplayName("Contor test")
-        .description("Verifică datele partajate din App Group.")
-        .supportedFamilies([.systemSmall])
+        .configurationDisplayName("Buget")
+        .description("Cât mai poți cheltui azi și cum stai cu bugetul lunii.")
+        .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+/// Ecranul blocat și StandBy: cerc, dreptunghi, rând.
+struct BudgetLockScreenWidget: Widget {
+    let kind = "BudgetLockScreenWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: BudgetProvider()) { entry in
+            BudgetWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Buget pe ecranul blocat")
+        .description("Rezumat scurt al bugetului pentru ecranul blocat.")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
