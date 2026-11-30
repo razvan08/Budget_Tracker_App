@@ -52,7 +52,7 @@ struct AmountKeypad: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText(for: key))
-            .accessibilityAddTraits(.isButton)
+            .accessibilityAddTraits([.isButton, .isKeyboardKey])
             .accessibilityAction { handle(key) }
     }
 
@@ -67,9 +67,25 @@ struct AmountKeypad: View {
 
     private func accessibilityText(for key: AmountEntry.Key) -> String {
         switch key {
-        case .digit(let d): String(d)
+        case .digit(let d): Self.digitName(d)
         case .decimalSeparator: String(localized: "Virgulă")
-        case .backspace, .clear: String(localized: "Șterge ultima cifră")
+        case .backspace, .clear: String(localized: "Șterge")
+        }
+    }
+
+    private static func digitName(_ d: Int) -> String {
+        switch d {
+        case 0: String(localized: "zero")
+        case 1: String(localized: "unu")
+        case 2: String(localized: "doi")
+        case 3: String(localized: "trei")
+        case 4: String(localized: "patru")
+        case 5: String(localized: "cinci")
+        case 6: String(localized: "șase")
+        case 7: String(localized: "șapte")
+        case 8: String(localized: "opt")
+        case 9: String(localized: "nouă")
+        default: String(d)
         }
     }
 

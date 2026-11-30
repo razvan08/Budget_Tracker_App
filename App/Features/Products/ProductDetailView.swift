@@ -53,6 +53,7 @@ struct ProductDetailView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 Text("Evoluția prețului").font(.headline).foregroundStyle(.white)
+                    .accessibilityAddTraits(.isHeader)
                 ProductPriceChart(
                     history: model.history,
                     summaryText: ProductDetailModel.chartSummary(title: title, summary: summary))
@@ -64,6 +65,7 @@ struct ProductDetailView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 Text("Pe magazine").font(.headline).foregroundStyle(.white)
+                    .accessibilityAddTraits(.isHeader)
                 ForEach(model.stores) { store in
                     ProductStoreRow(
                         store: store,

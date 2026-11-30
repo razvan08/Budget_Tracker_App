@@ -5,6 +5,8 @@ import SwiftUI
 /// Un rând din lista de tranzacții: avatar, comerciant, categorie + oră, sumă.
 struct TransactionRowView: View {
     let transaction: BudgetTransaction
+    /// `true` doar când rândul apare în afara unui header de zi (altfel ziua e redundantă pentru VoiceOver).
+    var includesDay: Bool = false
 
     private static let gray = Color(white: 0.55)
 
@@ -52,7 +54,7 @@ struct TransactionRowView: View {
         .glassEffect(.regular, in: .rect(cornerRadius: Radius.chip + 6))
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(row.categoryName ?? String(localized: "fără categorie")), \(amount), \(day), \(time)\(isPending ? ", " + String(localized: "de verificat") : "")")
+        .accessibilityLabel("\(name), \(row.categoryName ?? String(localized: "fără categorie")), \(amount), \(includesDay ? day + ", " : "")\(time)\(isPending ? ", " + String(localized: "de verificat") : "")")
     }
 
     private func displayName(_ row: TransactionRow) -> String {

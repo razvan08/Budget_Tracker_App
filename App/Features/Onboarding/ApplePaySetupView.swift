@@ -40,7 +40,7 @@ struct ApplePaySetupView: View {
                         notificationsCard
                         Text("Totul rămâne pe telefon. Aplicația nu se conectează la internet.")
                             .font(.footnote)
-                            .foregroundStyle(.white.opacity(0.6))
+                            .foregroundStyle(.white.opacity(0.7))
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity)
                     }

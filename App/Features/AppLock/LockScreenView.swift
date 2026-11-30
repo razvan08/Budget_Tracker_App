@@ -14,17 +14,20 @@ enum LockOverlay: Equatable {
 struct LockScreenView: View {
     let appLock: AppLockController
 
+    @ScaledMetric(relativeTo: .largeTitle) private var iconSize: CGFloat = 56
+
     var body: some View {
         ZStack {
             Color.black
             NeonBackground()
             VStack(spacing: Spacing.l) {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 56, weight: .semibold))
+                    .font(.system(size: iconSize, weight: .semibold))
                     .foregroundStyle(.white)
                     .accessibilityHidden(true)
                 Text("Buget e blocat")
                     .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
                     .foregroundStyle(.white)
                 Button {
                     Task { await appLock.unlock() }

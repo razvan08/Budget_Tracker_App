@@ -167,13 +167,16 @@ private struct CategoryRow: View {
     let category: BudgetCategory
     let depth: Int
 
+    @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 18
+    @ScaledMetric(relativeTo: .body) private var badgeSize: CGFloat = 40
+
     var body: some View {
         let color = Neon.color(forCategory: category.id, hex: category.colorHex)
         HStack(spacing: Spacing.m) {
             Image(systemName: category.icon)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: iconSize, weight: .semibold))
                 .foregroundStyle(color)
-                .frame(width: 40, height: 40)
+                .frame(width: badgeSize, height: badgeSize)
                 .background(Circle().fill(color.opacity(0.18)))
                 .overlay(Circle().strokeBorder(color.opacity(0.5), lineWidth: 1))
             Text(category.name)

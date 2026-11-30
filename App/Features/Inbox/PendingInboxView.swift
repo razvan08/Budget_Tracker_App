@@ -183,7 +183,7 @@ private struct PendingRow: View {
             Spacer(minLength: Spacing.s)
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(.white.opacity(0.5))
+                .foregroundStyle(.white.opacity(0.7))
                 .accessibilityHidden(true)
         }
         .padding(Spacing.m)
@@ -231,11 +231,13 @@ struct PendingInboxBanner: View {
                 GlassCard(tint: Neon.amber) {
                     HStack(spacing: Spacing.m) {
                         Image(systemName: "tray.full").foregroundStyle(Neon.amber)
+                            .accessibilityHidden(true)
                         Text("De verificat · \(pending.count)")
                             .font(.headline).foregroundStyle(.white)
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.6))
+                            .font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
+                            .accessibilityHidden(true)
                     }
                 }
             }
