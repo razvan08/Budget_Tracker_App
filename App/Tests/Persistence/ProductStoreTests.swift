@@ -139,7 +139,7 @@ struct ProductStoreTests {
 
     private final class Counter { var value = 0 }
 
-    private func makeStack(snapshot: @escaping () throws -> Void)
+    private func makeStack(snapshot: @escaping @MainActor () throws -> Void)
         throws -> (container: ModelContainer, context: ModelContext, store: ProductStore) {
         let container = try PersistenceController.makeContainer(inMemory: true)
         let context = ModelContext(container)
