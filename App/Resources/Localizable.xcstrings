@@ -2320,6 +2320,26 @@
           }
         }
       }
+    },
+    "Ștergi abonamentul?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete subscription?"
+          }
+        }
+      }
+    },
+    "Nu am putut actualiza datele abonamentelor. Încearcă din nou." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't refresh subscription data. Please try again."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

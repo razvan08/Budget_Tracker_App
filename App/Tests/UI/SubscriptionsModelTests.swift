@@ -51,6 +51,12 @@ struct SubscriptionsModelTests {
         #expect(SubscriptionsLogic.candidate(from: rule(key: nil, next: next)) == nil)
     }
 
+    @Test func foreignCurrencyRuleHasNoCandidate() {
+        var foreign = rule(next: date(2026, 7, 5))
+        foreign.expectedAmount = Money(minorUnits: 999, currency: .usd)
+        #expect(SubscriptionsLogic.candidate(from: foreign) == nil)
+    }
+
     @Test func groupsPaymentsByDayInOrder() {
         let a = UpcomingPayment(merchantKey: "a", merchantName: nil, cadence: .monthly,
                                 date: date(2026, 7, 10, hour: 9), amount: Money(minorUnits: 1_000))

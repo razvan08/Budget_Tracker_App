@@ -6,6 +6,10 @@ import SwiftUI
 struct SubscriptionsView: View {
     @Environment(\.modelContext) private var context
     @State private var model = SubscriptionsModel()
+    @State private var pendingDelete: RecurringRuleItem?
+
+    /// Culoare stabilă când cheia comerciantului nu e un UUID valid.
+    private static let fallbackColorID = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
 
     var body: some View {
         ZStack {
@@ -15,6 +19,17 @@ struct SubscriptionsView: View {
         .navigationTitle("Abonamente")
         .onAppear { model.reload(context: context) }
         .haptic(.success, trigger: model.confirmTick)
+        .confirmationDialog(
+            "Ștergi abonamentul?",
+            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Șterge", role: .destructive) {
+                if let rule = pendingDelete { model.delete(rule, context: context) }
+                pendingDelete = nil
+            }
+            Button("Anulează", role: .cancel) { pendingDelete = nil }
+        }
     }
 
     @ViewBuilder
@@ -96,12 +111,12 @@ struct SubscriptionsView: View {
                     SubscriptionRow(
                         name: rule.merchantName ?? Self.unknownName,
                         color: Neon.color(forCategory: rule.merchantID ?? rule.id, hex: nil),
-                        subtitle: Self.subtitle(cadence: rule.cadence.rawValue, date: rule.nextDate),
+                        subtitle: Self.subtitle(cadence: rule.cadence, date: rule.nextDate),
                         amount: rule.expectedAmount)
                     .listRowBackground(rowBackground)
                     .swipeActions(edge: .trailing) {
                         Button("Șterge", systemImage: "trash", role: .destructive) {
-                            model.delete(rule, context: context)
+                            pendingDelete = rule
                         }
                     }
                 }
@@ -117,8 +132,8 @@ struct SubscriptionsView: View {
                     VStack(alignment: .leading, spacing: Spacing.s) {
                         SubscriptionRow(
                             name: candidate.merchantName ?? Self.unknownName,
-                            color: Neon.color(forCategory: UUID(uuidString: candidate.merchantKey) ?? UUID(), hex: nil),
-                            subtitle: Self.subtitle(cadence: candidate.cadence.rawValue, date: candidate.nextDate),
+                            color: Neon.color(forCategory: UUID(uuidString: candidate.merchantKey) ?? Self.fallbackColorID, hex: nil),
+                            subtitle: Self.subtitle(cadence: RecurrenceCadence(rawValue: candidate.cadence.rawValue) ?? .monthly, date: candidate.nextDate),
                             amount: candidate.typicalAmount)
                         HStack(spacing: Spacing.s) {
                             Button("Confirmă") { model.confirm(candidate, context: context) }
@@ -142,15 +157,14 @@ struct SubscriptionsView: View {
         date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale(identifier: "ro_RO")))
     }
 
-    /// `rawValue` comun `RecurrenceCadence` / `Cadence`.
-    private static func subtitle(cadence rawValue: String, date: Date) -> String {
+    private static func subtitle(cadence: RecurrenceCadence, date: Date) -> String {
         let label: String
-        switch rawValue {
-        case "weekly": label = String(localized: "Săptămânal")
-        case "biweekly": label = String(localized: "La 2 săptămâni")
-        case "quarterly": label = String(localized: "Trimestrial")
-        case "yearly": label = String(localized: "Anual")
-        default: label = String(localized: "Lunar")
+        switch cadence {
+        case .weekly: label = String(localized: "Săptămânal")
+        case .biweekly: label = String(localized: "La 2 săptămâni")
+        case .monthly: label = String(localized: "Lunar")
+        case .quarterly: label = String(localized: "Trimestrial")
+        case .yearly: label = String(localized: "Anual")
         }
         let next = dayText(date)
         return String(localized: "\(label) · următoarea: \(next)")

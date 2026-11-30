@@ -22,9 +22,10 @@ enum SubscriptionsLogic {
     static let calendarDays = 30
 
     /// Regula confirmată → candidat, ca `RecurrenceDetector.upcoming` să o poată proiecta.
-    /// `nil` pentru reguli neconfirmate sau fără comerciant. `RecurrenceCadence` și `Cadence` au rawValue comun.
+    /// `nil` pentru reguli neconfirmate, fără comerciant sau în altă monedă decât cea de bază. `RecurrenceCadence` și `Cadence` au rawValue comun.
     static func candidate(from rule: RecurringRuleItem) -> RecurrenceCandidate? {
-        guard rule.isConfirmed, let merchantID = rule.merchantID else { return nil }
+        guard rule.isConfirmed, let merchantID = rule.merchantID,
+              rule.expectedAmount.currency == BudgetStore.baseCurrency else { return nil }
         return RecurrenceCandidate(
             merchantKey: merchantID.uuidString,
             merchantName: rule.merchantName,
@@ -76,9 +77,14 @@ final class SubscriptionsModel {
     func reload(context: ModelContext, now: Date = .now, calendar: Calendar = .current) {
         do {
             let store = RecurringStore(context: context)
-            try store.rollForward(now: now, calendar: calendar)
+            var rollError: String?
+            do {
+                try store.rollForward(now: now, calendar: calendar)
+            } catch {
+                rollError = String(localized: "Nu am putut actualiza datele abonamentelor. Încearcă din nou.")
+            }
             let currency = BudgetStore.baseCurrency
-            let rules = try store.rules().filter(\.isConfirmed)
+            let rules = try store.rules().filter { $0.isConfirmed && $0.merchantID != nil }
             let detected = RecurrenceDetector.detect(
                 try store.observations(asOf: now, calendar: calendar), asOf: now, calendar: calendar,
                 currency: currency)
@@ -93,7 +99,7 @@ final class SubscriptionsModel {
                 RecurrenceDetector.upcoming(projectable, from: window.from, to: window.to, calendar: calendar),
                 calendar: calendar)
             monthlyCost = RecurrenceDetector.monthlyCost(projectable, currency: currency)
-            errorMessage = nil
+            errorMessage = rollError
         } catch {
             errorMessage = String(localized: "Nu am putut încărca abonamentele. Încearcă din nou.")
         }
