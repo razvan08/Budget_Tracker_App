@@ -6,6 +6,8 @@ import SwiftUI
 struct ProductsView: View {
     @Environment(\.modelContext) private var context
     @State private var model = ProductsModel()
+    @State private var mergeModel: ProductMergeModel?
+    @State private var mergeTick = 0
 
     var body: some View {
         ZStack {
@@ -16,6 +18,13 @@ struct ProductsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $model.query, prompt: String(localized: "Caută produs"))
         .onAppear { model.load(context: context) }
+        .sheet(item: $mergeModel) { flow in
+            ProductMergeFlowView(model: flow) {
+                mergeTick += 1
+                model.load(context: context)
+            }
+        }
+        .haptic(.success, trigger: mergeTick)
     }
 
     @ViewBuilder
@@ -51,8 +60,18 @@ struct ProductsView: View {
                 ProductRowView(item: item)
             }
             .listRowBackground(Color.white.opacity(0.08))
+            .swipeActions(edge: .trailing) { mergeButton(item).tint(Neon.magenta) }
+            .contextMenu { mergeButton(item) }
         }
         .scrollContentBackground(.hidden)
+    }
+}
+
+extension ProductsView {
+    fileprivate func mergeButton(_ item: ProductListItem) -> some View {
+        Button("Unește…", systemImage: "arrow.triangle.merge") {
+            mergeModel = ProductMergeModel(targetID: item.id, targetTitle: item.title)
+        }
     }
 }
 

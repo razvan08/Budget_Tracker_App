@@ -5,7 +5,11 @@ import SwiftUI
 /// Detaliul unui produs: sumar, evoluția prețului și comparația pe magazine.
 struct ProductDetailView: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
     @State private var model: ProductDetailModel
+    @State private var showRename = false
+    @State private var mergeModel: ProductMergeModel?
+    @State private var mergeTick = 0
     var title: String
 
     init(productID: UUID, title: String) {
@@ -19,9 +23,68 @@ struct ProductDetailView: View {
             NeonBackground().ignoresSafeArea()
             ScrollView { content.padding(Spacing.l) }
         }
-        .navigationTitle(title)
+        .navigationTitle(displayTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button("Redenumește", systemImage: "pencil") { showRename = true }
+                    Button("Unește cu…", systemImage: "arrow.triangle.merge") {
+                        mergeModel = ProductMergeModel(targetID: model.productID, targetTitle: displayTitle)
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .accessibilityLabel(String(localized: "Acțiuni produs"))
+            }
+        }
         .onAppear { model.load(context: context) }
+        .sheet(isPresented: $showRename) {
+            ProductRenameSheet(name: model.canonicalName, variant: model.variant) { draft in
+                if model.rename(draft, context: context) {
+                    mergeTick += 1
+                }
+                showRename = false
+            }
+            .presentationDetents([.medium])
+        }
+        .sheet(item: $mergeModel) { flow in
+            ProductMergeFlowView(model: flow) {
+                mergeTick += 1
+                model.load(context: context)
+                // Ținta e produsul existent din conflict: cel curent a fost șters.
+                if flow.targetID != model.productID { dismiss() }
+            }
+        }
+        .alert(
+            conflictTitle,
+            isPresented: Binding(get: { model.conflict != nil }, set: { if !$0 { model.clearConflict() } }),
+            presenting: model.conflict
+        ) { existing in
+            Button("Unește") {
+                mergeModel = ProductMergeModel(
+                    targetID: existing.id, targetTitle: existing.title, preselected: [model.productID])
+            }
+            Button("Anulează", role: .cancel) {}
+        } message: { _ in
+            Text("Redenumirea nu s-a aplicat.")
+        }
+        .alert(
+            String(localized: "Eroare"),
+            isPresented: Binding(get: { model.renameError != nil }, set: { if !$0 { model.clearRenameError() } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.renameError ?? "")
+        }
+        .haptic(.success, trigger: mergeTick)
+    }
+
+    private var displayTitle: String { model.title ?? title }
+
+    private var conflictTitle: String {
+        let name = model.conflict?.title ?? ""
+        return String(localized: "Există deja «\(name)». Vrei să le unești?")
     }
 
     @ViewBuilder
@@ -30,6 +93,7 @@ struct ProductDetailView: View {
             if let error = model.loadError {
                 Text(error).foregroundStyle(Neon.red)
             }
+            aliasesLine
             if let summary = model.summary {
                 ProductSummaryCard(summary: summary)
                 chartCard(summary)
@@ -37,6 +101,16 @@ struct ProductDetailView: View {
             } else {
                 emptyCard
             }
+        }
+    }
+
+    @ViewBuilder
+    private var aliasesLine: some View {
+        if let text = model.aliasesText {
+            Text(text)
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.7))
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -56,7 +130,7 @@ struct ProductDetailView: View {
                     .accessibilityAddTraits(.isHeader)
                 ProductPriceChart(
                     history: model.history,
-                    summaryText: ProductDetailModel.chartSummary(title: title, summary: summary))
+                    summaryText: ProductDetailModel.chartSummary(title: displayTitle, summary: summary))
             }
         }
     }
