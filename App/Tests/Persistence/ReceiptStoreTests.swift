@@ -238,4 +238,38 @@ struct ReceiptStoreTests {
         #expect(try ctx.fetch(FetchDescriptor<BudgetPricePoint>()).isEmpty)
         #expect(try ctx.fetch(FetchDescriptor<BudgetTransaction>()).count == 1)
     }
+
+    // MARK: - Aliasuri (ADR-0004)
+
+    @Test func scanAfterRenameMatchesExistingProductViaAlias() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        try store.save(input(lines: [line("LAPTE ZUZU 1.5% 1L", minor: 899)], total: 899), link: .createNew)
+        let product = try #require(try ctx.fetch(FetchDescriptor<BudgetProduct>()).first)
+        let renamed = try ProductStore(context: ctx).rename(product.id, canonicalName: "Lapte Vlad", variant: nil)
+        #expect(renamed == .renamed)
+
+        try store.save(input(lines: [line("LAPTE ZUZU 1.5% 1L", minor: 920)], total: 920), link: .createNew)
+        let products = try ctx.fetch(FetchDescriptor<BudgetProduct>())
+        #expect(products.count == 1)
+        #expect(products.first?.pricePoints.count == 2)
+    }
+
+    @Test func scanAfterMergeMatchesTargetWithoutNewProduct() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        try store.save(input(lines: milkLines(), total: 1_249), link: .createNew)
+        let products = try ctx.fetch(FetchDescriptor<BudgetProduct>())
+        #expect(products.count == 2)
+        let bread = try #require(products.first { $0.canonicalName.lowercased().contains("paine") })
+        let milk = try #require(products.first { $0.id != bread.id })
+        let productStore = ProductStore(context: ctx, premergeSnapshot: {})
+        try productStore.merge(sources: [bread.id], into: milk.id)
+
+        try store.save(input(lines: [line("PAINE ALBA", minor: 360)], total: 360), link: .createNew)
+        let after = try ctx.fetch(FetchDescriptor<BudgetProduct>())
+        #expect(after.count == 1)
+        #expect(after.first?.id == milk.id)
+        #expect(milk.pricePoints.count == 3)
+    }
 }

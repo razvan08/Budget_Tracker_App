@@ -160,34 +160,39 @@ struct ReceiptStore {
 
     // MARK: - Linii și produse
 
-    /// Produsele existente, indexate după cheia recalculată din `canonicalName + " " + (variant ?? "")`.
-    private func loadProducts() throws -> [String: BudgetProduct] {
-        var map: [String: BudgetProduct] = [:]
+    /// Produsele existente + indexul de potrivire (cheie proprie, apoi aliasuri — ADR-0004), construit o dată pe bon.
+    private struct ProductResolver {
+        var index: ProductAliasIndex<UUID>
+        var byID: [UUID: BudgetProduct]
+    }
+
+    private func loadProducts() throws -> ProductResolver {
+        var byID: [UUID: BudgetProduct] = [:]
+        var entries: [ProductAliasIndex<UUID>.Entry] = []
         for product in try context.fetch(FetchDescriptor<BudgetProduct>()) {
-            let text = product.canonicalName + " " + (product.variant ?? "")
-            let key = ProductNormalizer.normalize(text).key
-            if map[key] == nil {
-                map[key] = product
-            }
+            byID[product.id] = product
+            entries.append(.init(
+                id: product.id, canonicalName: product.canonicalName, variant: product.variant, aliases: product.aliases))
         }
-        return map
+        return ProductResolver(index: ProductAliasIndex(entries), byID: byID)
     }
 
     /// `nil` pentru linii fără nume utilizabil (cheie goală sau doar „Produs” fără variantă).
-    private func resolveProduct(for rawName: String, products: inout [String: BudgetProduct]) -> BudgetProduct? {
+    private func resolveProduct(for rawName: String, products: inout ProductResolver) -> BudgetProduct? {
         let normalized = ProductNormalizer.normalize(rawName)
         if normalized.key.isEmpty { return nil }
         if normalized.canonicalName == "Produs", normalized.variant == nil { return nil }
-        if let found = products[normalized.key] { return found }
+        if let id = products.index.resolve(rawName: rawName), let found = products.byID[id] { return found }
         let created = BudgetProduct(canonicalName: normalized.canonicalName, variant: normalized.variant)
         context.insert(created)
-        products[normalized.key] = created
+        products.byID[created.id] = created
+        products.index.add(.init(id: created.id, canonicalName: created.canonicalName, variant: created.variant))
         return created
     }
 
     private func addLine(
         _ line: ReceiptLine, to receipt: BudgetReceipt, input: ReceiptDraftInput,
-        category: BudgetCategory?, merchant: BudgetMerchant?, products: inout [String: BudgetProduct]
+        category: BudgetCategory?, merchant: BudgetMerchant?, products: inout ProductResolver
     ) {
         let product = resolveProduct(for: line.rawName, products: &products)
         let unit = unitPriceMinor(for: line)

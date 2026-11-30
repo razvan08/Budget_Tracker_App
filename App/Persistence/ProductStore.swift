@@ -16,9 +16,16 @@ struct ProductListItem: Sendable, Hashable, Identifiable {
 @MainActor
 struct ProductStore {
     let context: ModelContext
+    /// Snapshot `premerge` făcut înainte de orice unire. Injectabil pentru teste; implicit `StoreSnapshot.forceSnapshot`.
+    private let premergeSnapshot: () throws -> Void
 
-    init(context: ModelContext) {
+    init(context: ModelContext, premergeSnapshot: (() throws -> Void)? = nil) {
         self.context = context
+        self.premergeSnapshot = premergeSnapshot ?? Self.defaultPremergeSnapshot
+    }
+
+    private static func defaultPremergeSnapshot() throws {
+        try StoreSnapshot(storeURL: StoreLocator.storeURL).forceSnapshot(label: StoreSnapshot.premergeLabel)
     }
 
     // MARK: - Titlu
@@ -130,8 +137,127 @@ struct ProductStore {
             date: date,
             merchantID: receipt.transaction?.merchant?.id)
     }
+}
 
-    // Redenumirea produselor e amânată: ReceiptStore potrivește produsele după cheia recalculată
-    // din canonicalName + variant, deci un rename ar crea duplicate la bonurile viitoare.
-    // Necesită un alias persistent (schemă nouă) — vezi ROADMAP.
+enum ProductRenameResult: Equatable {
+    case renamed
+    case unchanged
+    case conflict(existingID: UUID)
+}
+
+enum ProductStoreError: Error, Equatable {
+    case notFound
+    case invalidName
+    case mergeIntoSelf
+    case snapshotFailed
+    /// Verificarea de dinaintea ștergerii surselor a eșuat (au rămas prețuri/linii); nimic nu s-a scris.
+    case integrityCheckFailed
+}
+
+// MARK: - Redenumire și unire (ADR-0004 §3, §4, §7)
+
+@MainActor
+extension ProductStore {
+    private func fetchProduct(_ id: UUID) throws -> BudgetProduct? {
+        var descriptor = FetchDescriptor<BudgetProduct>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
+    }
+
+    private static func entry(of product: BudgetProduct) -> ProductAliasIndex<UUID>.Entry {
+        .init(id: product.id, canonicalName: product.canonicalName, variant: product.variant, aliases: product.aliases)
+    }
+
+    /// Redenumire: numele vechi devine alias; la conflict (cheia nouă sau un alias rezultat aparține altui produs)
+    /// nu se scrie nimic. Aceeași cheie ca a produsului curent → `.unchanged`, fără scriere.
+    func rename(_ productID: UUID, canonicalName: String, variant: String?) throws -> ProductRenameResult {
+        let name = canonicalName.trimmingCharacters(in: .whitespacesAndNewlines)
+        var newVariant = variant?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if newVariant?.isEmpty == true { newVariant = nil }
+        let newTitle = ProductAliasIndex<UUID>.title(canonicalName: name, variant: newVariant)
+        let newKey = ProductAliasIndex<UUID>.key(forTitle: newTitle)
+        guard !newKey.isEmpty else { throw ProductStoreError.invalidName }
+        guard let product = try fetchProduct(productID) else { throw ProductStoreError.notFound }
+
+        let old = Self.entry(of: product)
+        if old.key == newKey { return .unchanged }
+
+        let others = try context.fetch(FetchDescriptor<BudgetProduct>())
+            .filter { $0.id != productID }
+            .map(Self.entry(of:))
+        let index = ProductAliasIndex<UUID>(others)
+        if let existing = index.owner(ofKey: newKey) { return .conflict(existingID: existing) }
+        let aliases = ProductAliasIndex<UUID>.renamedAliases(old: old, newCanonical: name, newVariant: newVariant)
+        for alias in aliases {
+            if let existing = index.owner(ofKey: ProductAliasIndex<UUID>.key(forTitle: alias)) {
+                return .conflict(existingID: existing)
+            }
+        }
+
+        do {
+            product.canonicalName = name
+            product.variant = newVariant
+            product.aliases = aliases
+            try context.save()
+            return .renamed
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    /// Impactul unirii, pentru ecranul de confirmare.
+    func mergeImpact(sources: [UUID]) throws -> (pricePoints: Int, receiptLines: Int) {
+        var prices = 0
+        var lines = 0
+        for id in Set(sources) {
+            guard let product = try fetchProduct(id) else { throw ProductStoreError.notFound }
+            prices += product.pricePoints.count
+            lines += product.receiptItems.count
+        }
+        return (prices, lines)
+    }
+
+    /// Unire atomică. Snapshot `premerge` înainte de orice scriere; eșec → nimic scris.
+    /// Contextul trebuie să nu aibă modificări nesalvate ale altor apelanți (se salvează înainte de snapshot,
+    /// ca fișierele copiate să includă tot).
+    func merge(sources: [UUID], into targetID: UUID) throws {
+        let sourceIDs = Array(Set(sources))
+        guard !sourceIDs.contains(targetID) else { throw ProductStoreError.mergeIntoSelf }
+        guard !sourceIDs.isEmpty else { return }
+        guard let target = try fetchProduct(targetID) else { throw ProductStoreError.notFound }
+        var sourceProducts: [BudgetProduct] = []
+        for id in sourceIDs {
+            guard let product = try fetchProduct(id) else { throw ProductStoreError.notFound }
+            sourceProducts.append(product)
+        }
+
+        do {
+            if context.hasChanges { try context.save() }
+            try premergeSnapshot()
+        } catch {
+            throw ProductStoreError.snapshotFailed
+        }
+
+        do {
+            let aliases = ProductAliasIndex<UUID>.mergedAliases(
+                target: Self.entry(of: target), sources: sourceProducts.map(Self.entry(of:)))
+            if target.category == nil {
+                target.category = sourceProducts.lazy.compactMap(\.category).first
+            }
+            for source in sourceProducts {
+                for point in Array(source.pricePoints) { point.product = target }
+                for item in Array(source.receiptItems) { item.product = target }
+            }
+            for source in sourceProducts where !source.pricePoints.isEmpty || !source.receiptItems.isEmpty {
+                throw ProductStoreError.integrityCheckFailed
+            }
+            target.aliases = aliases
+            for source in sourceProducts { context.delete(source) }
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
 }
