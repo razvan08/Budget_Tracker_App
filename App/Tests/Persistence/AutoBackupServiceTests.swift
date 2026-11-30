@@ -152,9 +152,10 @@ struct AutoBackupServiceTests {
     @Test func reentrantRunIsRejected() async throws {
         let f = try Fixture()
         defer { f.cleanUp() }
-        async let first = f.service.runNow(context: f.context, now: Self.now)
-        async let second = f.service.runNow(context: f.context, now: Self.now)
-        let outcomes = await [first, second]
+        // Task-uri nestructurate moștenesc MainActor (ModelContext nu e Sendable, deci fără `async let`).
+        let first = Task { await f.service.runNow(context: f.context, now: Self.now) }
+        let second = Task { await f.service.runNow(context: f.context, now: Self.now) }
+        let outcomes = [await first.value, await second.value]
         let succeeded = outcomes.filter { if case .succeeded = $0 { true } else { false } }
         let failed = outcomes.filter { if case .failed = $0 { true } else { false } }
         #expect(succeeded.count == 1)
