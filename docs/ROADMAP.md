@@ -57,5 +57,5 @@ Ordinea convenită: întâi taskurile fără risc pentru date, produsele (migrar
 - [x] Animații, accesibilitate, performanță (10k tranzacții) (#50, #51, #52)
 - [x] Localizare EN (#53)
 - [x] ~~Live Activity~~ — renunțat (decizia utilizatorului: widget-urile de pe ecranul blocat acoperă „Rămas azi”; un Live Activity permanent cu sume ar fi prea expus)
-- [ ] Release v0.9.0 (M7 polish, fără migrare)
+- [x] Release v0.9.0 (M7 polish, fără migrare)
 - [ ] Redenumire/unire produse (alias persistent pentru potrivire → schemă nouă + migrare, necesită aprobare). Mutat din M6; release separat (v0.10.0), cu backup înainte.

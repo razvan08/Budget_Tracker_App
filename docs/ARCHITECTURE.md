@@ -12,7 +12,7 @@ Swift 6 · SwiftUI (iOS 26, Liquid Glass) · SwiftData · Swift Charts · Vision
 ## Module
 | Cale | Conținut | Depinde de |
 |---|---|---|
-| `Packages/BudgetCore` | Money, AmountParser, MerchantNormalizer, RulesEngine, ReceiptLineParser, RecurrenceDetector, BudgetMath, StatsAggregator, Deduplicator | Foundation |
+| `Packages/BudgetCore` | Money, AmountParser, MerchantNormalizer, ProductNormalizer, ProductAliasIndex, RulesEngine, ReceiptLineParser, RecurrenceDetector, BudgetMath, StatsAggregator, Deduplicator | Foundation |
 | `App/Persistence` | `SchemaV1…N`, `MigrationPlan`, `StoreLocator`, `StoreSnapshot` | SwiftData, BudgetCore |
 | `App/Services/*` | ReceiptScanner, AICategorizer, Backup, Notifications, AppLock, CurrencyRates | Vision, FoundationModels, CryptoKit… |
 | `App/Intents` | `LogTransactionIntent` (Shortcuts „Transaction”), `AppShortcutsProvider` | AppIntents |
@@ -21,7 +21,7 @@ Swift 6 · SwiftUI (iOS 26, Liquid Glass) · SwiftData · Swift Charts · Vision
 | `App/Shared` | `AppGroup`, `WidgetSnapshot` (format + citire/scriere fișier), chei UserDefaults comune | Foundation |
 | `Widgets` | Widget-uri Home/Lock (Live Activity amânată) — citesc DOAR `widget-snapshot.json` (ADR-0003) | WidgetKit, BudgetCore, App/Shared — **fără** SwiftData/Persistence |
 
-## Model de date (țintă V1)
+## Model de date (SchemaV2 de la v0.10.0, ADR-0004)
 ```
 Category  (id, name, icon, colorHex, parent?, children[], sortOrder, isSystem)
 Merchant  (id, canonicalName, aliases[String], defaultCategory?, logoSymbol?)
@@ -30,13 +30,14 @@ Transaction (id, amountMinor:Int64, currency:String, amountBaseMinor:Int64, date
              status: pending|confirmed, rawMerchant?, cardLabel?, receipt?, splits[])
 Receipt   (id, imageFileName?, ocrText, scannedAt, transaction?, items[])
 ReceiptItem (id, rawText, product?, quantity:Decimal, unitPriceMinor, totalMinor, category?)
-Product   (id, canonicalName, variant?, category?, pricePoints[])
+Product   (id, canonicalName, variant?, aliases[String], category?, pricePoints[], receiptItems[])   // aliases: V2
 PricePoint(id, product, merchant?, date, unitPriceMinor)
 Budget    (id, month (yyyy-MM) | recurring, scope: total|category|merchant, limitMinor, alertThresholds[Int])
 RecurringRule (id, merchant?, expectedAmountMinor, cadence, nextDate, isConfirmed)
 Tag       (id, name, colorHex)
 ```
 Sumele se stochează în **unități minore** (`Int64`, bani), cu moneda ISO separat, ca să nu apară erori de rotunjire.
+`Product.aliases` (V2, ADR-0004) păstrează nume anterioare ale produsului ca text normalizat („canonical variant”), nu ca text OCR brut. Cheile se recalculează cu `ProductNormalizer` la încărcare. Redenumirea și unirea produselor le alimentează. Potrivirea la scanare se face prin `ProductAliasIndex` (BudgetCore): întâi cheia canonică, apoi aliasurile.
 **Convenție de semn:** cheltuielile au `amountMinor` **pozitiv**. `amountBaseMinor` (în RON) nu se recalculează la editare dacă suma și moneda nu s-au schimbat. Veniturile și rambursările (cu semn negativ) nu sunt încă suportate; când apar, e nevoie de un ADR.
 
 ## Persistență și update-uri
@@ -46,7 +47,7 @@ Sumele se stochează în **unități minore** (`Int64`, bani), cu moneda ISO sep
   1. Adaugi `SchemaVN` nou.
   2. Adaugi o etapă în `MigrationPlan`.
   3. Adaugi un fixture generat cu V(N-1) și un test de migrare.
-- La pornire, dacă versiunea store-ului e mai veche decât cea curentă, `StoreSnapshot` copiază fișierele `.store*` în `Snapshots/<timestamp>/` înainte de deschidere și păstrează ultimele 3 snapshot-uri.
+- La pornire, dacă versiunea store-ului e mai veche decât cea curentă, `StoreSnapshot` copiază fișierele `.store*` în `Snapshots/<timestamp>-v<versiune>/` înainte de deschidere. Acest snapshot e **fixat** (fișier `.pinned`, ADR-0004) și rămâne până apare unul fixat nou. Retenția merge pe categorii, fiecare evacuând doar în interiorul ei: fixat = cel mai recent 1, `premerge` (înainte de fiecare unire de produse) = ultimele 2, restul (`forceSnapshot`, ex. înainte de import) = ultimele 3.
 - Backup: AES-GCM cu cheie PBKDF2 (200k iterații) din parola utilizatorului. Fișierul `.budgetbackup` merge în folderul ales (bookmark). Se face automat săptămânal.
 - UserDefaults (App Group) păstrează doar preferințe și metadate fără valoare financiară. Singura excepție documentată ține de date: cheile de deduplicare a alertelor de buget (`BudgetAlertLedger`, format `categorie|yyyy-MM|prag`), fără sume și fără nume, curățate după 3 luni. Datele financiare stau exclusiv în SwiftData.
 - **Excepția 2 (ADR-0003): snapshot pentru widget-uri.** `<AppGroup>/Library/Application Support/widget-snapshot.json` (`WidgetSnapshot` v1): luna, suma cheltuită, limita totală și ultimele 3 cheltuieli confirmate (titlu, sumă, monedă, dată). Copie derivată și regenerabilă, scrisă doar de aplicație (`WidgetSnapshotService`), atomic, cu `completeUntilFirstUserAuthentication`, exclusă din backup. Fără UUID-uri, note, carduri sau OCR. Widget-ul **nu deschide niciodată** `Budget.store`.
@@ -63,7 +64,7 @@ Sumele se stochează în **unități minore** (`Int64`, bani), cu moneda ISO sep
 2. Dacă Foundation Models e disponibil, `@Generable ParsedReceipt`; altfel `ReceiptLineParser`.
 3. Review editabil.
 4. Potrivire cu o tranzacție existentă (±2% sumă, ±1 zi, același comerciant) sau creare tranzacție nouă.
-5. `Product` + `PricePoint`.
+5. `Product` + `PricePoint`; produsul se găsește prin `ProductAliasIndex` (cheie canonică → alias), altfel se creează unul nou.
 
 **Date → widget-uri** (ADR-0003)
 1. `ModelContext.didSave` (debounce ~1 s), `scenePhase` activ/fundal, finalul `LogTransactionIntent`, restaurare backup → `WidgetSnapshotBuilder` (din `BudgetStore.monthlySummary`).
