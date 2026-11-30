@@ -1,7 +1,7 @@
 # ADR-0004: Aliasuri de produs — redenumire și unire (SchemaV2)
 
 - **Status:** acceptat (schimbarea de schemă aprobată de utilizator pentru M7, release separat v0.10.0, cu backup înainte)
-- **Data:** 2026-11-30 (revizuit 2026-11-30: snapshot fixat, retenție pe categorii, chei goale)
+- **Data:** 2026-11-30 (revizuit 2026-11-30: snapshot fixat (ultimele 2, marcaj fail-closed), retenție pe categorii, chei goale)
 
 ## Context
 - `ReceiptStore` potrivește liniile de bon cu produsele după cheia `ProductNormalizer.normalize(canonicalName + " " + variant).key`, recalculată la fiecare scanare. Cheia nu se persistă (`ProductNormalizer.keyVersion`).
@@ -40,7 +40,7 @@ Azi retenția e globală (ultimele 3), iar `forceSnapshot` intră în ea. Câtev
 - **Categorii și limite** (constante în `StoreSnapshot`):
   | Categorie | Cum se recunoaște | Se păstrează |
   |---|---|---|
-  | `pinned` | conține `.pinned` | cel mai recent 1 |
+  | `pinned` | conține `.pinned` | ultimele 2 (rollback-ul V1 supraviețuiește unei restaurări manuale urmate de un snapshot `unknown`) |
   | `premerge` | nefixat, eticheta `premerge` | ultimele 2 |
   | `other` | restul (`pre_import`, `manual`, snapshot-uri vechi fără marcaj) | ultimele 3 (`retentionLimit`) |
 - **Regula de evacuare:** după crearea unui snapshot, retenția rulează **doar în categoria lui** și nu atinge snapshot-ul tocmai creat. Un `forceSnapshot` nu poate deci șterge un snapshot fixat sau de altă categorie. Un snapshot fixat mai vechi se șterge numai când a apărut unul fixat nou și complet (la următoarea migrare) sau manual. Retenția rămâne best-effort (`try?`).
@@ -94,7 +94,7 @@ file:App/Persistence/Schema/SchemaV2.swift
 
 ### 7. Plan de PR-uri (branch-uri `feat/m7-product-aliases-*`)
 1. **core-logic-engineer**, aproximativ 300 de linii: `ProductAliasIndex` + teste Linux pentru ordine, coliziuni, unire, redenumire, chei goale (ignorate în index și în aliasuri) și idempotența `normalize(titlu)`; `ProductRecord.aliases` + teste de decodare cu și fără cheie.
-2. **data-engineer**, aproximativ 500 de linii: `SchemaV2.swift`, `MigrationPlan`, typealias-urile din `Models.swift`, `BackupMapper` (aliases + `schemaVersion = "2.0.0"` explicit), `MigrationHarness.populateV1Products`/`verifyV1Products`, testul V1→V2 (§2) și round-trip-ul de backup. Tot aici, **`StoreSnapshot`**: fixare + retenție pe categorii (§2a), cu teste în `App/Tests/Persistence/StoreSnapshotTests.swift`: snapshot-ul din `snapshotIfNeeded` e fixat și supraviețuiește la 5× `forceSnapshot("premerge")` + 5× `forceSnapshot("pre-import")`; rămân exact ultimele 2 `premerge` și ultimele 3 `other`; un al doilea snapshot fixat îl evacuează pe cel vechi; un snapshot nou nu e niciodată șters de propria retenție; un snapshot moștenit fără marcaj reutilizat de `snapshotIfNeeded` devine fixat; `restore` dintr-un snapshot fixat nu copiază `.pinned`. Testele existente de retenție se adaptează la limitele pe categorii.
+2. **data-engineer**, aproximativ 500 de linii: `SchemaV2.swift`, `MigrationPlan`, typealias-urile din `Models.swift`, `BackupMapper` (aliases + `schemaVersion = "2.0.0"` explicit), `MigrationHarness.populateV1Products`/`verifyV1Products`, testul V1→V2 (§2) și round-trip-ul de backup. Tot aici, **`StoreSnapshot`**: fixare + retenție pe categorii (§2a), cu teste în `App/Tests/Persistence/StoreSnapshotTests.swift`: snapshot-ul din `snapshotIfNeeded` e fixat și supraviețuiește la 5× `forceSnapshot("premerge")` + 5× `forceSnapshot("pre-import")`; rămân exact ultimele 2 `premerge` și ultimele 3 `other`; un al treilea snapshot fixat îl evacuează pe cel mai vechi; un snapshot nou nu e niciodată șters de propria retenție; un snapshot moștenit fără marcaj reutilizat de `snapshotIfNeeded` devine fixat; `restore` dintr-un snapshot fixat nu copiază `.pinned`. Testele existente de retenție se adaptează la limitele pe categorii.
 3. **data-engineer**, aproximativ 350 de linii: `ReceiptStore` trece pe `ProductAliasIndex`; `ProductStore.rename` și `merge` (snapshot `premerge` înainte de fiecare unire, atomic). Teste: unire fără pierderi de `PricePoint` sau linii, conflict la redenumire, o scanare după redenumire sau unire nu creează duplicat.
 4. **swiftui-engineer**, aproximativ 350 de linii: redenumire, alegerea produselor de unit, confirmare cu numărul de prețuri mutate, oferta de unire la conflict, șiruri ro/en în `Localizable.xcstrings`.
 5. **Release v0.10.0** (skill `release`): în note scrie „faceți backup criptat înainte de update”, apoi se adaugă linia în `frozen.txt`.
@@ -112,7 +112,7 @@ file:App/Persistence/Schema/SchemaV2.swift
 - (+) Migrarea e lightweight, cu snapshot automat. Datele existente nu se transformă: se adaugă doar o coloană goală.
 - (+) Backup-urile sunt compatibile în ambele direcții.
 - (−) Unirea șterge rânduri `Product`. Nu există undo în aplicație, doar ultimele 2 snapshot-uri `premerge` și backup-ul.
-- (−) Până la 6 copii ale store-ului în `Snapshots/` (1 fixat + 2 `premerge` + 3 `other`).
+- (−) Până la 7 copii ale store-ului în `Snapshots/` (2 fixate + 2 `premerge` + 3 `other`).
 - (+) Rollback-ul migrării (`v1.0.0`) nu mai poate fi pierdut prin uniri sau importuri; rămâne până la următoarea migrare.
 - (!) **Date de pe telefon:** migrarea V1→V2 e lightweight și nu modifică datele existente. Dacă se instalează din nou v0.9 peste un store V2, acesta nu se deschide (versiune necunoscută în plan). Datele rămân pe disc. Recuperarea se face prin restaurarea snapshot-ului `v1.0.0` sau importul backup-ului. Downgrade-ul nu e suportat oficial.
 - (!) Pe `Product.pricePoints` e `cascade`: o reasignare incompletă la unire ar șterge prețuri. Verificarea „sursa e goală” și testul dedicat sunt obligatorii.

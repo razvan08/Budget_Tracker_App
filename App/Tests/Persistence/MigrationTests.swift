@@ -113,7 +113,7 @@ enum MigrationHarness {
     }
 
     /// Verifică store-ul direct pe SchemaV1 (fără plan): dovedește că fișierul e încă la forma V1, citibil.
-    static func verifyStillReadableAsV1(at url: URL) throws {
+    static func verifyStillReadableAsV1(at url: URL, expectedProducts: Int = 0) throws {
         try autoreleasepool {
             let schema = Schema(versionedSchema: SchemaV1.self)
             let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
@@ -122,6 +122,10 @@ enum MigrationHarness {
             let amounts = try context.fetch(FetchDescriptor<SchemaV1.Transaction>(sortBy: [SortDescriptor(\.amountMinor)]))
                 .map { $0.amountMinor }
             #expect(amounts == [smallAmount, bigAmount])
+            // Dacă store-ul nu are produse (populate fără produse), numerele sunt 0; testele V1→V2 folosesc `populateV1WithProducts`.
+            #expect(try context.fetchCount(FetchDescriptor<SchemaV1.Product>()) == expectedProducts)
+            #expect(try context.fetchCount(FetchDescriptor<SchemaV1.PricePoint>()) == (expectedProducts > 0 ? 3 : 0))
+            #expect(try context.fetchCount(FetchDescriptor<SchemaV1.ReceiptItem>()) == (expectedProducts > 0 ? 2 : 0))
         }
     }
 
@@ -260,7 +264,7 @@ struct MigrationTests {
             for name in try FileManager.default.contentsOfDirectory(atPath: snapshot.url.path) where name != StoreSnapshot.pinnedMarkerName {
                 try FileManager.default.copyItem(at: snapshot.url.appending(path: name), to: rollbackDir.appending(path: name))
             }
-            try MigrationHarness.verifyStillReadableAsV1(at: rollbackURL)
+            try MigrationHarness.verifyStillReadableAsV1(at: rollbackURL, expectedProducts: 2)
 
             // A doua deschidere: idempotentă, fără snapshot nou, datele și aliasurile goale rămân.
             do {
@@ -312,7 +316,7 @@ struct MigrationTests {
     @Test func snapshotFailurePreventsOpeningAndTouchesNothing() throws {
         try withTempDirectory { (dir: URL) throws in
             let url = StoreLocator.storeURL(in: dir)
-            try MigrationHarness.createStore(schema: SchemaV1.self, at: url, populate: MigrationHarness.populateV1)
+            try MigrationHarness.createStore(schema: SchemaV1.self, at: url, populate: MigrationHarness.populateV1WithProducts)
             // Nu comparăm octeții fișierului: închiderea asincronă a containerului din `createStore` poate face
             // checkpoint WAL (rescrie fișierul principal) oricând, deci octeții/mtime sunt instabili. Verificăm
             // invarianții logici: setul de fișiere store (fără -wal/-shm, care pot apărea/dispărea la checkpoint),
@@ -335,7 +339,7 @@ struct MigrationTests {
             #expect(try storeFileNames() == namesBefore.union([StoreSnapshot.snapshotsDirectoryName]))
             #expect(try Data(contentsOf: blocker) == Data("x".utf8))
             // Store-ul nu a fost migrat/modificat: se citește încă direct cu schema V1 (fără plan), datele intacte.
-            try MigrationHarness.verifyStillReadableAsV1(at: url)
+            try MigrationHarness.verifyStillReadableAsV1(at: url, expectedProducts: 2)
         }
     }
 }

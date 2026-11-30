@@ -82,7 +82,7 @@ enum StoreSnapshotError: Error, LocalizedError {
 /// Copierea celor trei fișiere e consistentă doar cât timp niciun alt proces (widget, intent) nu scrie în store;
 /// la pornirea app-ului, înainte de `ModelContainer`, e cazul uzual. Best-effort în rest.
 ///
-/// Retenție pe categorii (ADR-0004 §2a): fixat (`.pinned`, doar din `snapshotIfNeeded`) → ultimul 1; `premerge` → ultimele 2;
+/// Retenție pe categorii (ADR-0004 §2a): fixat (`.pinned`, doar din `snapshotIfNeeded`) → ultimele 2; `premerge` → ultimele 2;
 /// restul → ultimele 3 (`retentionLimit`). După crearea unui snapshot retenția rulează DOAR în categoria lui și nu
 /// atinge snapshot-ul tocmai creat, deci un `forceSnapshot` nu poate șterge niciodată un snapshot fixat.
 struct StoreSnapshot {
@@ -90,8 +90,9 @@ struct StoreSnapshot {
     static let retentionLimit = 3
     /// Limita categoriei `premerge`.
     static let premergeRetentionLimit = 2
-    /// Limita categoriei fixate: un snapshot fixat vechi se evacuează doar când apare unul fixat nou și complet.
-    static let pinnedRetentionLimit = 1
+    /// Limita categoriei fixate: 2, ca rollback-ul V1 să supraviețuiască unei restaurări manuale urmate de un snapshot
+    /// `unknown` (al doilea fixat). Un fixat vechi se evacuează doar la al 3-lea fixat nou și complet.
+    static let pinnedRetentionLimit = 2
     static let premergeLabel = "premerge"
     static let pinnedMarkerName = ".pinned"
     static let snapshotsDirectoryName = "Snapshots"
@@ -155,7 +156,13 @@ struct StoreSnapshot {
         let label = previous?.description ?? "unknown"
         if let existing = snapshots().last(where: { $0.version == label }) {
             if !existing.isPinned {
-                try? Data().write(to: existing.url.appending(path: Self.pinnedMarkerName))
+                // Fail-closed: un snapshot de migrare nefixat ar putea fi evacuat, deci eroarea se propagă.
+                do {
+                    try Data().write(to: existing.url.appending(path: Self.pinnedMarkerName),
+                                     options: [.completeFileProtectionUntilFirstUserAuthentication])
+                } catch {
+                    throw StoreSnapshotError.snapshotFailed(underlying: error)
+                }
             }
             return existing
         }
@@ -240,7 +247,8 @@ struct StoreSnapshot {
                                                ofItemAtPath: copy.path)
             }
             // Marcajul se scrie în directorul temporar, ÎNAINTE de `moveItem`: snapshot-ul apare pe disc fixat sau deloc.
-            if pinned { try Data().write(to: temp.appending(path: Self.pinnedMarkerName)) }
+            if pinned { try Data().write(to: temp.appending(path: Self.pinnedMarkerName),
+                                             options: [.completeFileProtectionUntilFirstUserAuthentication]) }
             let base = "\(Self.timestamp(now()))-v\(label)"
             var destination = root.appending(path: base, directoryHint: .isDirectory)
             var attempt = 2
@@ -257,13 +265,13 @@ struct StoreSnapshot {
         // Retenția e best-effort, rulează doar în categoria noului snapshot și nu îl atinge niciodată pe acesta
         // (nici cu ceas dat înapoi): păstrăm cele mai noi `limit - 1` dintre celelalte din aceeași categorie.
         let category: StoreSnapshotCategory = pinned ? .pinned : (label == Self.premergeLabel ? .premerge : .other)
-        let limit = Self.retentionLimit(for: category)
+        let limit = Self.limit(for: category)
         let others = snapshots().filter { $0.url != info.url && $0.category == category }
         for old in others.dropLast(max(limit - 1, 0)) { try? fileManager.removeItem(at: old.url) }
         return info
     }
 
-    private static func retentionLimit(for category: StoreSnapshotCategory) -> Int {
+    private static func limit(for category: StoreSnapshotCategory) -> Int {
         switch category {
         case .pinned: pinnedRetentionLimit
         case .premerge: premergeRetentionLimit
