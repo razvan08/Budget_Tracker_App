@@ -2750,6 +2750,76 @@
           }
         }
       }
+    },
+    "Deblochează Buget pentru a vedea datele tale." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock Buget to see your data."
+          }
+        }
+      }
+    },
+    "Confirmă pentru a activa blocarea aplicației." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm to turn on app lock."
+          }
+        }
+      }
+    },
+    "Confirmă pentru a dezactiva blocarea aplicației." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm to turn off app lock."
+          }
+        }
+      }
+    },
+    "Buget e blocat" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buget is locked"
+          }
+        }
+      }
+    },
+    "Deblochează" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock"
+          }
+        }
+      }
+    },
+    "Blocare cu Face ID" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lock with Face ID"
+          }
+        }
+      }
+    },
+    "Setează un cod pe telefon ca să folosești blocarea" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set a passcode on your phone to use app lock"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

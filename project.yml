@@ -54,6 +54,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: ro
         NSCameraUsageDescription: "Folosim camera ca să scanezi bonuri. Imaginile rămân doar pe telefon."
+        NSFaceIDUsageDescription: "Folosim Face ID ca să blochezi aplicația. Datele rămân doar pe telefon."
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
