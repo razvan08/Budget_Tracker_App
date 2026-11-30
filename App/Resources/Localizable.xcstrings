@@ -2795,45 +2795,15 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ is the top merchant of the month: %@ in %lld transaction."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ is the top merchant of the month: %@ in %lld transactions."
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is the top merchant of the month: %@ in %lld transactions."
           }
         },
         "ro" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ e comerciantul principal al lunii: %@ în %lld tranzacție."
-                }
-              },
-              "few" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ e comerciantul principal al lunii: %@ în %lld tranzacții."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%@ e comerciantul principal al lunii: %@ în %lld de tranzacții."
-                }
-              }
-            }
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ e comerciantul principal al lunii: %@ în %lld de tranzacții."
           }
         }
       }

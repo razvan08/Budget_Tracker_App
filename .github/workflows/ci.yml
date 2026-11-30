@@ -65,9 +65,8 @@ jobs:
         run: node scripts/privacy-scan.mjs
       - name: Hook self-tests
         run: node .claude/hooks/selftest.mjs
-      # M7 localizare EN: doar raport deocamdată (exit 0). Trecem pe `--check`
-      # după ce completăm traducerile. Fără dependențe; ~1s pe Linux.
-      - name: Localizare (raport chei lipsă / fără en)
+      # M7 localizare EN: pică dacă lipsesc chei din catalog sau traduceri `en`. Fără dependențe; ~1s pe Linux.
+      - name: Localizare (chei lipsă / fără en)
         run: |
           node --test scripts/l10n-check.test.mjs
           node scripts/l10n-check.mjs --check
