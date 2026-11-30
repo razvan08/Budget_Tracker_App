@@ -39,9 +39,11 @@ struct BudgetStore {
         let start = period.start
         let end = period.end
         let confirmed = TransactionStatus.confirmed.rawValue
-        let descriptor = FetchDescriptor<BudgetTransaction>(
+        var descriptor = FetchDescriptor<BudgetTransaction>(
             predicate: #Predicate { $0.statusRaw == confirmed && $0.date >= start && $0.date < end },
             sortBy: [SortDescriptor(\.date)])
+        // Doar cele două câmpuri citite mai jos; restul atributelor nu se încarcă (fără efect asupra rezultatului).
+        descriptor.propertiesToFetch = [\.amountBaseMinor, \.date]
         return try context.fetch(descriptor).map {
             SpendEntry(amount: Money(minorUnits: $0.amountBaseMinor, currency: Self.baseCurrency), date: $0.date)
         }
