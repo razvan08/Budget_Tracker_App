@@ -21,12 +21,16 @@ enum MigrationHarness {
     /// Creează un store pe disc la schema dată. Containerul se eliberează la ieșire (conexiunea SQLite se închide).
     static func createStore(schema versioned: any VersionedSchema.Type, at url: URL,
                             populate: (ModelContext) throws -> Void) throws {
-        let schema = Schema(versionedSchema: versioned)
-        let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
-        let context = ModelContext(container)
-        try populate(context)
-        try context.save()
-        withExtendedLifetime(container) {}
+        // `autoreleasepool`: containerul și contextul se eliberează (și SQLite se închide, cu checkpoint WAL)
+        // înainte de return. Altfel închiderea vine mai târziu și poate rescrie fișierul după ce testul l-a citit.
+        try autoreleasepool {
+            let schema = Schema(versionedSchema: versioned)
+            let container = try ModelContainer(for: schema, configurations: [ModelConfiguration(schema: schema, url: url)])
+            let context = ModelContext(container)
+            try populate(context)
+            try context.save()
+            withExtendedLifetime(container) {}
+        }
     }
 
     /// Date sintetice V1: 1 categorie, 1 comerciant, 1 tag, 2 tranzacții (una cu 2 split-uri), 1 buget.
