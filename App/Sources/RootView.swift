@@ -43,6 +43,7 @@ struct RootView: View {
             case .background:
                 appLock.didEnterBackground()
                 returningFromBackground = true
+                WidgetSnapshotService.shared.refreshNow(context: modelContext)
             case .active:
                 appLock.didBecomeActive()
                 if appLock.isLocked, returningFromBackground {
@@ -58,6 +59,8 @@ struct RootView: View {
         // Sugestii de categorie on-device pentru „De verificat”; la deschidere și la revenirea în foreground.
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
+            // Luna/ziua s-au putut schimba de la ultima scriere a snapshot-ului (ADR-0003).
+            WidgetSnapshotService.shared.refreshNow(context: modelContext)
             await PendingAutoCategorizer.run(container: modelContext.container)
             await BudgetAlertService.evaluate(container: modelContext.container)
             // Backup săptămânal: tăcut; rezultatul se înregistrează în settings (vizibil în „Backup și restaurare”).

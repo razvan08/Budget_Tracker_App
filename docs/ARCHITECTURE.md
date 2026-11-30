@@ -18,7 +18,8 @@ Swift 6 · SwiftUI (iOS 26, Liquid Glass) · SwiftData · Swift Charts · Vision
 | `App/Intents` | `LogTransactionIntent` (Shortcuts „Transaction”), `AppShortcutsProvider` | AppIntents |
 | `App/Features/*` | Ecrane SwiftUI (Dashboard, Transactions, AddExpense, Receipts, Budgets, Subscriptions, Insights, Merchants, Products, Settings, Onboarding) | DesignSystem, Persistence |
 | `App/DesignSystem` | Tokens, GlassCard, NeonGradient, animații, haptics | SwiftUI |
-| `Widgets` | Widget-uri Home/Lock + Live Activity | WidgetKit, Persistence (App Group) |
+| `App/Shared` | `AppGroup`, `WidgetSnapshot` (format + citire/scriere fișier), chei UserDefaults comune | Foundation |
+| `Widgets` | Widget-uri Home/Lock (Live Activity amânată) — citesc DOAR `widget-snapshot.json` (ADR-0003) | WidgetKit, BudgetCore, App/Shared — **fără** SwiftData/Persistence |
 
 ## Model de date (țintă V1)
 ```
@@ -48,6 +49,7 @@ Sumele se stochează în **unități minore** (`Int64`, bani), cu moneda ISO sep
 - La pornire, dacă versiunea store-ului e mai veche decât cea curentă, `StoreSnapshot` copiază fișierele `.store*` în `Snapshots/<timestamp>/` înainte de deschidere și păstrează ultimele 3 snapshot-uri.
 - Backup: AES-GCM cu cheie PBKDF2 (200k iterații) din parola utilizatorului. Fișierul `.budgetbackup` merge în folderul ales (bookmark). Se face automat săptămânal.
 - UserDefaults (App Group) păstrează doar preferințe și metadate fără valoare financiară. Singura excepție documentată ține de date: cheile de deduplicare a alertelor de buget (`BudgetAlertLedger`, format `categorie|yyyy-MM|prag`), fără sume și fără nume, curățate după 3 luni. Datele financiare stau exclusiv în SwiftData.
+- **Excepția 2 (ADR-0003): snapshot pentru widget-uri.** `<AppGroup>/Library/Application Support/widget-snapshot.json` (`WidgetSnapshot` v1): luna, suma cheltuită, limita totală și ultimele 3 cheltuieli confirmate (titlu, sumă, monedă, dată). Copie derivată și regenerabilă, scrisă doar de aplicație (`WidgetSnapshotService`), atomic, cu `completeUntilFirstUserAuthentication`, exclusă din backup. Fără UUID-uri, note, carduri sau OCR. Widget-ul **nu deschide niciodată** `Budget.store`.
 
 ## Fluxuri cheie
 **Apple Pay → tranzacție**
@@ -62,6 +64,11 @@ Sumele se stochează în **unități minore** (`Int64`, bani), cu moneda ISO sep
 3. Review editabil.
 4. Potrivire cu o tranzacție existentă (±2% sumă, ±1 zi, același comerciant) sau creare tranzacție nouă.
 5. `Product` + `PricePoint`.
+
+**Date → widget-uri** (ADR-0003)
+1. `ModelContext.didSave` (debounce ~1 s), `scenePhase` activ/fundal, finalul `LogTransactionIntent`, restaurare backup → `WidgetSnapshotBuilder` (din `BudgetStore.monthlySummary`).
+2. `WidgetSnapshotService` scrie `widget-snapshot.json` doar dacă s-a schimbat conținutul → `WidgetCenter.reloadAllTimelines()`.
+3. Widget-ul citește fișierul, recalculează „rămas azi” cu `BudgetMath` pentru fiecare intrare (acum, miezul nopții), aplică `.privacySensitive()` și `.redacted(.privacy)` când `appLock.isEnabled`.
 
 ## Distribuție
 Vezi `docs/RELEASE.md`. Pe scurt: CI construiește un IPA nesemnat (cu entitlements aplicate prin `ldid`), îl publică în GitHub Releases și actualizează `source.json` pe GitHub Pages. AltStore pe telefon vede update-ul și îl instalează peste versiunea existentă, cu datele păstrate.

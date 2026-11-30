@@ -35,12 +35,14 @@ struct LogTransactionIntent: AppIntent {
     static func run(amount: String, merchant: String?, card: String?, now: Date) async -> String {
         do {
             let container = try SharedModelContainer.container()
-            let logger = TransactionLogger(context: ModelContext(container))
+            let context = ModelContext(container)
+            let logger = TransactionLogger(context: context)
             let result = try logger.log(amountText: amount, merchantText: merchant, card: card, now: now)
             if let draft = TransactionNotificationContent.make(for: result) {
                 await TransactionNotifier.post(draft)  // best-effort, nu aruncă
             }
-            WidgetCenter.shared.reloadAllTimelines()
+            // Imediat, fără debounce: procesul intent-ului poate fi suspendat (ADR-0003).
+            WidgetSnapshotService.shared.refreshNow(context: context)
             if case .logged(_, _, _, _, let status) = result, status == .confirmed {
                 await BudgetAlertService.evaluate(container: container, now: now)  // best-effort, nu aruncă
             }

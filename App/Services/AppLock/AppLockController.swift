@@ -15,7 +15,7 @@ import Observation
 @MainActor
 @Observable
 final class AppLockController {
-    static let enabledKey = "appLock.isEnabled"
+    static let enabledKey = SharedKeys.appLockEnabled
 
     private(set) var isEnabled: Bool
     private(set) var isLocked: Bool
@@ -133,5 +133,7 @@ final class AppLockController {
     private func persistEnabled(_ on: Bool) {
         isEnabled = on
         defaults.set(on, forKey: Self.enabledKey)
+        // Widget-urile redactează sumele cât blocarea e pornită (ADR-0003).
+        WidgetSnapshotService.shared.reloadWidgetsOnly()
     }
 }

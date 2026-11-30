@@ -160,6 +160,7 @@ final class BackupSettingsModel {
         do {
             restoreSummary = try BackupService.importBackup(
                 data, password: restorePassword, context: context, snapshot: StoreSnapshot(storeURL: storeURL))
+            WidgetSnapshotService.shared.refreshNow(context: context)
             restorePassword = ""
             restoreData = nil
             restoreFileName = nil
