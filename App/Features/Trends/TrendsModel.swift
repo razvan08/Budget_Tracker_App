@@ -62,14 +62,23 @@ final class TrendsModel: MonthNavigating {
     private(set) var slots: [CalendarSlot] = []
     private(set) var heatCells: [HeatCell] = []
     private(set) var weekdays: [WeekdayTotal] = []
+    /// Insight-urile lunii alese, narate (text în română). Goală cât timp se calculează sau dacă nu sunt.
+    private(set) var insights: [NarratedInsight] = []
+    private(set) var isNarrating = false
 
     private let calendar: Calendar
     private let now: () -> Date
+    private let narrator: any InsightNarrating
     private var context: ModelContext?
+    private var insightsTask: Task<Void, Never>?
 
-    init(calendar: Calendar = .current, now: @escaping () -> Date = { .now }) {
+    init(
+        calendar: Calendar = .current, now: @escaping () -> Date = { .now },
+        narrator: any InsightNarrating = InsightNarratorFactory.make()
+    ) {
         self.calendar = calendar
         self.now = now
+        self.narrator = narrator
         self.period = MonthPeriod(containing: now(), calendar: calendar)
     }
 
@@ -112,6 +121,7 @@ final class TrendsModel: MonthNavigating {
             let names = Dictionary(nodes.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
             let categories = try context.fetch(FetchDescriptor<BudgetCategory>())
             apply(recent: recent, month: month, asOf: asOf, names: names, categories: categories)
+            try refreshInsights(context: context, names: names, asOf: asOf)
             loadError = nil
         } catch {
             loadError = String(localized: "Nu am putut încărca cheltuielile. Încearcă din nou.")
@@ -135,6 +145,41 @@ final class TrendsModel: MonthNavigating {
         weekdays = StatsAggregator.weekdayTotals(month, calendar: calendar, currency: currency).map {
             WeekdayTotal(id: $0.weekday, label: weekdayName($0.weekday), total: $0.total)
         }
+    }
+
+    // MARK: - Insights
+
+    /// Calculează insight-urile (pur, rapid) și le narează într-un `Task` anulabil, fără a bloca main actor-ul.
+    private func refreshInsights(context: ModelContext, names: [UUID: String], asOf: Date) throws {
+        insightsTask?.cancel()
+        insightsTask = nil
+        // Luna curentă: până azi. Luna trecută (din selector): până la ultima ei zi.
+        let insightDate = period.end <= asOf ? period.end.addingTimeInterval(-1) : asOf
+        let previousStart = calendar.date(byAdding: .month, value: -1, to: period.start) ?? period.start
+        let records = try SpendingStore(context: context).records(from: previousStart, to: period.end)
+        let budgetStore = BudgetStore(context: context)
+        let limit = BudgetResolver.effective(try budgetStore.totalBudgetCandidates(), monthKey: period.key)?.limit
+        let computed = MonthlyInsights.compute(
+            records: records, budgetLimit: limit, currency: BudgetStore.baseCurrency,
+            asOf: insightDate, calendar: calendar)
+        guard !computed.isEmpty else {
+            insights = []
+            isNarrating = false
+            return
+        }
+        isNarrating = true
+        let narrator = narrator
+        insightsTask = Task { [weak self] in
+            let narrated = await narrator.narrate(computed, categoryNames: names)
+            guard !Task.isCancelled, let self else { return }
+            self.insights = narrated
+            self.isNarrating = false
+        }
+    }
+
+    /// Așteaptă narațiunea în curs (folosit în teste).
+    func waitForInsights() async {
+        await insightsTask?.value
     }
 
     // MARK: - Derivate
