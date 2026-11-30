@@ -2750,6 +2750,36 @@
           }
         }
       }
+    },
+    "Deblochează Buget pentru a vedea datele tale." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock Buget to see your data."
+          }
+        }
+      }
+    },
+    "Confirmă pentru a activa blocarea aplicației." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm to turn on app lock."
+          }
+        }
+      }
+    },
+    "Confirmă pentru a dezactiva blocarea aplicației." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm to turn off app lock."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
