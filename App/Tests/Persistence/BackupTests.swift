@@ -1,4 +1,3 @@
-// fixtures: mărci reale permise — fixture istoric, anterior regulii — de convertit la nume inventate (ROADMAP M7)
 import BudgetCore
 import CryptoKit
 import Foundation
@@ -28,7 +27,7 @@ private func populateSample(_ ctx: ModelContext) throws {
     for c in [parent, child, other] { ctx.insert(c) }
     child.parent = parent
 
-    let merchant = BudgetMerchant(canonicalName: "Kaufland", aliases: ["KAUFLAND 123", "Kaufland; Cluj"], logoSymbol: "cart.fill")
+    let merchant = BudgetMerchant(canonicalName: "Magazin Test", aliases: ["MAGAZIN TEST 123", "Magazin Test; Cluj"], logoSymbol: "cart.fill")
     ctx.insert(merchant)
     merchant.defaultCategory = parent
 
@@ -39,7 +38,7 @@ private func populateSample(_ ctx: ModelContext) throws {
     let tx1 = BudgetTransaction(amountMinor: Int64.max - 7, currency: "EUR", amountBaseMinor: Int64.min + 3,
                                 date: Date(timeIntervalSinceReferenceDate: 800_000_000.123456),
                                 source: .applePay, status: .pending,
-                                note: "linie 1\nlinie \"2\"; ș ț ă", rawMerchant: "KAUFLAND 123", cardLabel: "•••• 1234")
+                                note: "linie 1\nlinie \"2\"; ș ț ă", rawMerchant: "MAGAZIN TEST 123", cardLabel: "•••• 1234")
     tx1.createdAt = Date(timeIntervalSinceReferenceDate: 799_999_000.5)
     tx1.updatedAt = Date(timeIntervalSinceReferenceDate: 799_999_500.25)
     let tx2 = BudgetTransaction(amountMinor: 0, date: Date(timeIntervalSinceReferenceDate: 700_000_000))
@@ -79,7 +78,7 @@ private func populateSample(_ ctx: ModelContext) throws {
     ctx.insert(recurring)
     recurring.merchant = merchant
 
-    let rule = StoredCategorizationRule(pattern: "kaufland", kindRaw: "prefix", priority: 7, minAmountMinor: 100,
+    let rule = StoredCategorizationRule(pattern: "magazin test", kindRaw: "prefix", priority: 7, minAmountMinor: 100,
                                         maxAmountMinor: 99_999, currency: nil, isLearned: true,
                                         createdAt: Date(timeIntervalSinceReferenceDate: 750_000_000.5))
     ctx.insert(rule)
@@ -204,7 +203,7 @@ struct BackupTests {
         #expect(tx.amountBaseMinor == Int64.min + 3)
         #expect(tx.currency == "EUR" && tx.source == .applePay && tx.status == .pending)
         #expect(tx.note == "linie 1\nlinie \"2\"; ș ț ă")
-        #expect(tx.merchant?.canonicalName == "Kaufland")
+        #expect(tx.merchant?.canonicalName == "Magazin Test")
         #expect(tx.category?.name == "Lactate" && tx.category?.parent?.name == "Mâncare 🍎")
         #expect(Set(tx.tags.map { $0.name }) == ["vacanță", "aniversare"])
         #expect(tx.splits.count == 2)

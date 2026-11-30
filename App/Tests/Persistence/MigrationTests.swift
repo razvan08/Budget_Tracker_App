@@ -1,4 +1,3 @@
-// fixtures: mărci reale permise — fixture istoric, anterior regulii — de convertit la nume inventate (ROADMAP M7)
 import BudgetCore
 import Foundation
 import SwiftData
@@ -36,10 +35,10 @@ enum MigrationHarness {
     /// Date sintetice V1: 1 categorie, 1 comerciant, 1 tag, 2 tranzacții (una cu 2 split-uri), 1 buget.
     static func populateV1(_ context: ModelContext) throws {
         let category = SchemaV1.Category(name: "Mâncare")
-        let merchant = SchemaV1.Merchant(canonicalName: "Kaufland", aliases: ["KAUFLAND 123"])
+        let merchant = SchemaV1.Merchant(canonicalName: "Magazin Test", aliases: ["MAGAZIN TEST 123"])
         merchant.defaultCategory = category
         let tag = SchemaV1.Tag(name: "vacanță")
-        let tx = SchemaV1.Transaction(amountMinor: smallAmount, rawMerchant: "KAUFLAND 123")
+        let tx = SchemaV1.Transaction(amountMinor: smallAmount, rawMerchant: "MAGAZIN TEST 123")
         tx.merchant = merchant; tx.category = category; tx.tags = [tag]
         let big = SchemaV1.Transaction(amountMinor: bigAmount, currency: "EUR")
         let splitA = SchemaV1.TransactionSplit(amountMinor: 5_000, note: "a")
@@ -65,8 +64,8 @@ enum MigrationHarness {
         #expect(transactions.map { $0.amountMinor } == [smallAmount, bigAmount])
         #expect(transactions.map { $0.amountBaseMinor } == [smallAmount, bigAmount])
         let tx = try #require(transactions.first)
-        #expect(tx.merchant?.canonicalName == "Kaufland")
-        #expect(tx.merchant?.aliases == ["KAUFLAND 123"])
+        #expect(tx.merchant?.canonicalName == "Magazin Test")
+        #expect(tx.merchant?.aliases == ["MAGAZIN TEST 123"])
         #expect(tx.merchant?.defaultCategory?.name == "Mâncare")
         #expect(tx.category?.name == "Mâncare")
         #expect(tx.tags.map { $0.name } == ["vacanță"])

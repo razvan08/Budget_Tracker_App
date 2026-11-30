@@ -53,7 +53,7 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 
 ## M7 — Polish · `in-progress`
 Ordinea convenită: întâi taskurile fără risc pentru date, produsele (migrare) la final, în release separat.
-- [ ] Conversia fixture-urilor istorice cu mărci reale la nume inventate (fișierele marcate „fixture istoric”)
+- [x] Conversia fixture-urilor istorice cu mărci reale la nume inventate (fișierele marcate „fixture istoric”) (#49)
 - [ ] Animații, accesibilitate, performanță (10k tranzacții)
 - [ ] Localizare EN
 - [ ] Live Activity (amânată din M6)

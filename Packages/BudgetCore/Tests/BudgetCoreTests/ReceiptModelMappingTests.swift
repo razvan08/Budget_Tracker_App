@@ -1,4 +1,3 @@
-// fixtures: mărci reale permise — fixture istoric, anterior regulii — de convertit la nume inventate (ROADMAP M7)
 import Foundation
 import Testing
 
@@ -28,10 +27,10 @@ struct ReceiptModelMappingTests {
 
     @Test func conversionUsesAmountParser() {
         let raw = ExtractedReceipt(
-            merchant: " LIDL DISCOUNT SRL ", date: "2026-03-14", total: "20,49",
+            merchant: " MAGAZIN DEMO SRL ", date: "2026-03-14", total: "20,49",
             items: [item("MERE", "12,50", qty: "0,512"), item("PAINE", "7.99", qty: "1")])
         let result = draft(raw)
-        #expect(result.merchantName == "LIDL DISCOUNT SRL")
+        #expect(result.merchantName == "MAGAZIN DEMO SRL")
         #expect(result.total?.minorUnits == 2049)
         #expect(result.lines.map(\.lineTotal.minorUnits) == [1250, 799])
         #expect(result.lines[0].quantity == Decimal(string: "0.512"))
@@ -43,7 +42,7 @@ struct ReceiptModelMappingTests {
     }
 
     @Test func romanianAmountWithCurrency() {
-        let raw = ExtractedReceipt(merchant: "KAUFLAND 2341", date: nil, total: "45,99 RON", items: [item("ȘUNCĂ", "45,99")])
+        let raw = ExtractedReceipt(merchant: "PIATA TEST 2341", date: nil, total: "45,99 RON", items: [item("ȘUNCĂ", "45,99")])
         let result = draft(raw)
         #expect(result.total?.minorUnits == 4599)
         #expect(result.lines.map(\.rawName) == ["ȘUNCĂ"])

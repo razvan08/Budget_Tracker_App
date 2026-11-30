@@ -1,4 +1,3 @@
-// fixtures: mărci reale permise — fixture istoric, anterior regulii — de convertit la nume inventate (ROADMAP M7)
 import BudgetCore
 import Foundation
 import SwiftData
@@ -16,9 +15,9 @@ struct SchemaV1Tests {
         let (container, ctx) = try makeStack()
         defer { withExtendedLifetime(container) {} }
         let cat = BudgetCategory(name: "Mâncare")
-        let merchant = BudgetMerchant(canonicalName: "Kaufland", aliases: ["KAUFLAND 123"])
+        let merchant = BudgetMerchant(canonicalName: "Magazin Test", aliases: ["MAGAZIN TEST 123"])
         merchant.defaultCategory = cat
-        let tx = BudgetTransaction(amountMinor: 1250, rawMerchant: "KAUFLAND 123")
+        let tx = BudgetTransaction(amountMinor: 1250, rawMerchant: "MAGAZIN TEST 123")
         tx.merchant = merchant; tx.category = cat
         let receipt = BudgetReceipt(ocrText: "lapte 1,25")
         tx.receipt = receipt
@@ -35,7 +34,7 @@ struct SchemaV1Tests {
         tx.tags = [tag]
         let split = BudgetTransactionSplit(amountMinor: 500, note: "parte")
         split.transaction = tx; split.category = cat
-        let stored = StoredCategorizationRule(pattern: "kaufland", kindRaw: "prefix", priority: 5)
+        let stored = StoredCategorizationRule(pattern: "magazin test", kindRaw: "prefix", priority: 5)
         stored.category = cat
         for m in [cat, merchant, tx, receipt, product, item, price, budget, rule, tag, split, stored] as [any PersistentModel] {
             ctx.insert(m)
@@ -49,8 +48,8 @@ struct SchemaV1Tests {
         #expect(try ctx.fetchCount(FetchDescriptor<BudgetReceiptItem>()) == 1)
         #expect(try ctx.fetchCount(FetchDescriptor<BudgetPricePoint>()) == 1)
         let fetched = try #require(try ctx.fetch(FetchDescriptor<BudgetTransaction>()).first)
-        #expect(fetched.merchant?.canonicalName == "Kaufland")
-        #expect(fetched.merchant?.aliases == ["KAUFLAND 123"])
+        #expect(fetched.merchant?.canonicalName == "Magazin Test")
+        #expect(fetched.merchant?.aliases == ["MAGAZIN TEST 123"])
         #expect(fetched.tags.first?.transactions.count == 1)
         #expect(fetched.receipt?.items.first?.quantity == Decimal(string: "1.5")!)
         #expect(fetched.source == .manual && fetched.status == .confirmed)
@@ -159,7 +158,7 @@ struct SchemaV1Tests {
         let (container, ctx) = try makeStack()
         defer { withExtendedLifetime(container) {} }
         let cat = BudgetCategory(name: "Mâncare")
-        let rule = StoredCategorizationRule(pattern: "lidl", kindRaw: "prefix", priority: 3,
+        let rule = StoredCategorizationRule(pattern: "magazin alfa", kindRaw: "prefix", priority: 3,
                                             minAmountMinor: 100, maxAmountMinor: 9_999, currency: "RON")
         rule.category = cat
         ctx.insert(cat); ctx.insert(rule)
@@ -213,7 +212,7 @@ struct SchemaV1Tests {
     @Test func deletingMerchantCascadesItsBudgets() throws {
         let (container, ctx) = try makeStack()
         defer { withExtendedLifetime(container) {} }
-        let m = BudgetMerchant(canonicalName: "Lidl")
+        let m = BudgetMerchant(canonicalName: "Magazin Alfa")
         let b = BudgetLimit(scope: .merchant, limitMinor: 10_000)
         b.merchant = m
         ctx.insert(m); ctx.insert(b)

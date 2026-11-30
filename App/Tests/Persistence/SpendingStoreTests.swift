@@ -1,4 +1,3 @@
-// fixtures: mărci reale permise — fixture istoric, anterior regulii — de convertit la nume inventate (ROADMAP M7)
 import BudgetCore
 import Foundation
 import SwiftData
@@ -91,7 +90,7 @@ struct SpendingStoreTests {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
         let category = BudgetCategory(name: "Alimente")
-        let merchant = BudgetMerchant(canonicalName: "Kaufland")
+        let merchant = BudgetMerchant(canonicalName: "Magazin Test")
         ctx.insert(category)
         ctx.insert(merchant)
         let tx = BudgetTransaction(amountMinor: 5_000, date: date(2026, 3, 10))
@@ -103,7 +102,7 @@ struct SpendingStoreTests {
         #expect(records.count == 1)
         #expect(records.first?.categoryID == category.id)
         #expect(records.first?.merchantID == merchant.id)
-        #expect(records.first?.merchantName == "Kaufland")
+        #expect(records.first?.merchantName == "Magazin Test")
         #expect(records.first?.date == date(2026, 3, 10))
     }
 

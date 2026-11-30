@@ -1,4 +1,3 @@
-// fixtures: mărci reale permise — fixture istoric, anterior regulii — de convertit la nume inventate (ROADMAP M7)
 import BudgetCore
 import Foundation
 import SwiftData
@@ -33,7 +32,7 @@ struct CSVExportServiceTests {
         let top = BudgetCategory(name: "Transport")
         for c in [parent, child, top] { ctx.insert(c) }
         child.parent = parent
-        let merchant = BudgetMerchant(canonicalName: "Kaufland")
+        let merchant = BudgetMerchant(canonicalName: "Magazin Test")
         ctx.insert(merchant)
 
         let t1 = BudgetTransaction(amountMinor: 1250, date: utcDate(2026, 11, 5, 10, 30), note: "lapte")
@@ -46,7 +45,7 @@ struct CSVExportServiceTests {
 
         let rows = try CSVExportService.rows(from: ctx)
         #expect(rows.count == 3)
-        #expect(rows[0].category == "Mâncare" && rows[0].subcategory == "Lactate" && rows[0].merchant == "Kaufland")
+        #expect(rows[0].category == "Mâncare" && rows[0].subcategory == "Lactate" && rows[0].merchant == "Magazin Test")
         #expect(rows[1].category == "Transport" && rows[1].subcategory == nil && rows[1].merchant == "POS 123")
         #expect(rows[2].category == nil && rows[2].subcategory == nil && rows[2].merchant == nil)
         #expect(rows[0].amount == Money(minorUnits: 1250, currency: .ron))
@@ -54,7 +53,7 @@ struct CSVExportServiceTests {
 
         let out = lines(try CSVExportService.export(context: ctx, timeZone: utc))
         #expect(out[0] == CSVExporter.header)
-        #expect(out[1] == "2026-11-05 10:30;12,50;RON;Kaufland;Mâncare;Lactate;;lapte;Manual;Confirmată")
+        #expect(out[1] == "2026-11-05 10:30;12,50;RON;Magazin Test;Mâncare;Lactate;;lapte;Manual;Confirmată")
         #expect(out[2] == "2026-11-06 08:00;5,00;EUR;POS 123;Transport;;;;Manual;Confirmată")
         #expect(out[3] == "2026-11-07 09:05;-0,07;RON;;;;;;Manual;Confirmată")
     }
