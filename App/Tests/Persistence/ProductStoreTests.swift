@@ -158,9 +158,9 @@ struct ProductStoreTests {
         let product = addProduct(ctx, name: "Lapte Demo")
         try ctx.save()
 
-        let result = try store.rename(product.id, canonicalName: "Lapte Vlad", variant: nil)
+        let result = try store.rename(product.id, canonicalName: "Lapte Alfa", variant: nil)
         #expect(result == .renamed)
-        #expect(product.canonicalName == "Lapte Vlad")
+        #expect(product.canonicalName == "Lapte Alfa")
         #expect(product.aliases == ["Lapte Demo"])
     }
 
@@ -191,10 +191,10 @@ struct ProductStoreTests {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
         let product = addProduct(ctx, name: "Lapte Demo")
-        let other = addProduct(ctx, name: "Iaurt Vlad")
+        let other = addProduct(ctx, name: "Iaurt Alfa")
         try ctx.save()
 
-        let result = try store.rename(product.id, canonicalName: "Iaurt Vlad", variant: nil)
+        let result = try store.rename(product.id, canonicalName: "Iaurt Alfa", variant: nil)
         #expect(result == .conflict(existingID: other.id))
         #expect(product.canonicalName == "Lapte Demo")
         #expect(product.aliases.isEmpty)
@@ -219,8 +219,8 @@ struct ProductStoreTests {
         let (container, ctx, store) = try makeStack(snapshot: { calls.value += 1 })
         defer { withExtendedLifetime(container) {} }
         let target = addProduct(ctx, name: "Lapte Demo")
-        let sourceA = addProduct(ctx, name: "Lapte Vlad")
-        let sourceB = addProduct(ctx, name: "Lapte Dorna")
+        let sourceA = addProduct(ctx, name: "Lapte Alfa")
+        let sourceB = addProduct(ctx, name: "Lapte Beta")
         sourceB.aliases = ["Lapte Vechi"]
         let cat = BudgetCategory(name: "Alimente")
         ctx.insert(cat)
@@ -248,14 +248,14 @@ struct ProductStoreTests {
         #expect(target.pricePoints.count == 4)
         #expect(target.receiptItems.count == 2)
         #expect(target.category?.id == cat.id)
-        #expect(Set(target.aliases) == ["Lapte Vlad", "Lapte Dorna", "Lapte Vechi"])
+        #expect(Set(target.aliases) == ["Lapte Alfa", "Lapte Beta", "Lapte Vechi"])
     }
 
     @Test func mergeKeepsTargetCategory() throws {
         let (container, ctx, store) = try makeStack(snapshot: {})
         defer { withExtendedLifetime(container) {} }
         let target = addProduct(ctx, name: "Lapte Demo")
-        let source = addProduct(ctx, name: "Lapte Vlad")
+        let source = addProduct(ctx, name: "Lapte Alfa")
         let targetCat = BudgetCategory(name: "Alimente")
         let sourceCat = BudgetCategory(name: "Altele")
         ctx.insert(targetCat)
@@ -272,7 +272,7 @@ struct ProductStoreTests {
         let (container, ctx, store) = try makeStack(snapshot: { throw SnapshotBoom() })
         defer { withExtendedLifetime(container) {} }
         let target = addProduct(ctx, name: "Lapte Demo")
-        let source = addProduct(ctx, name: "Lapte Vlad")
+        let source = addProduct(ctx, name: "Lapte Alfa")
         addPrice(ctx, product: source, merchant: nil, minor: 850, date: day(2))
         try ctx.save()
 

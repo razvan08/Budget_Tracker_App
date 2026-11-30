@@ -246,7 +246,7 @@ struct ReceiptStoreTests {
         defer { withExtendedLifetime(container) {} }
         try store.save(input(lines: [line("LAPTE DEMO 1.5% 1L", minor: 899)], total: 899), link: .createNew)
         let product = try #require(try ctx.fetch(FetchDescriptor<BudgetProduct>()).first)
-        let renamed = try ProductStore(context: ctx).rename(product.id, canonicalName: "Lapte Vlad", variant: nil)
+        let renamed = try ProductStore(context: ctx).rename(product.id, canonicalName: "Lapte Alfa", variant: nil)
         #expect(renamed == .renamed)
 
         try store.save(input(lines: [line("LAPTE DEMO 1.5% 1L", minor: 920)], total: 920), link: .createNew)
