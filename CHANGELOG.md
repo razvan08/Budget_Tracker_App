@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.7.0 — M6 (parțial): Bugete pe categorii, abonamente, backup automat, Face ID
+- **Bugete pe categorii** (Gestionare → Bugete pe categorii):
+  - o limită lunară pentru fiecare categorie, cu bară de progres;
+  - alertă locală la 80% și la 100%, o singură dată pe lună pentru fiecare prag.
+- **Abonamente** (Gestionare → Abonamente):
+  - aplicația detectează singură plățile recurente (săptămânal, lunar, trimestrial, anual) și le propune;
+  - le confirmi sau marchezi „Nu e abonament”;
+  - vezi costul lunar estimat și un calendar cu plățile din următoarele 30 de zile.
+- **Backup și restaurare** (Gestionare → Backup și restaurare):
+  - setezi o parolă (păstrată în Keychain, doar pe telefon) și alegi un folder;
+  - backup-ul criptat se face automat la deschiderea aplicației, dacă au trecut 7 zile, și se păstrează ultimele 4;
+  - „Fă backup acum”;
+  - restaurarea cere confirmare și face înainte o copie de siguranță; cu parolă greșită, datele nu se ating.
+  - Dacă alegi iCloud Drive, copia criptată se sincronizează acolo.
+- **Confidențialitate**:
+  - în app switcher sumele sunt ascunse mereu, inclusiv în ferestrele deschise peste ecran;
+  - **Blocare cu Face ID** (Gestionare, oprită implicit): cere Face ID sau codul telefonului la deschidere și după peste 1 minut în fundal.
+- **Permisiune nouă: Face ID**. Se cere doar dacă pornești blocarea.
+- Pregătire pentru widget-uri: datele se scriu deja, iar widget-urile vizibile vin în versiunea următoare. Live Activity e amânată.
+
+Fără migrare de date față de v0.6.0.
+
 ## v0.6.0 — M5: Bonuri
 Scanezi bonul cu camera, iar aplicația completează singură cheltuiala și produsele de pe el.
 
