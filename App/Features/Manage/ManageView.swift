@@ -25,6 +25,14 @@ struct ManageView: View {
                     .listRowBackground(Color.white.opacity(0.08))
 
                     NavigationLink {
+                        CategoryBudgetsView()
+                    } label: {
+                        Label("Bugete pe categorii", systemImage: "chart.bar.doc.horizontal")
+                            .foregroundStyle(.white)
+                    }
+                    .listRowBackground(Color.white.opacity(0.08))
+
+                    NavigationLink {
                         MerchantsView()
                     } label: {
                         Label("Comercianți", systemImage: "storefront")

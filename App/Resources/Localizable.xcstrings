@@ -1950,6 +1950,136 @@
           }
         }
       }
+    },
+    "Bugete pe categorii" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Category budgets"
+          }
+        }
+      }
+    },
+    "Adaugă buget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add budget"
+          }
+        }
+      }
+    },
+    "Niciun buget pe categorii" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No category budgets"
+          }
+        }
+      }
+    },
+    "Setează bugete pe categorii ca să știi când te apropii de limită" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set category budgets to know when you are nearing the limit"
+          }
+        }
+      }
+    },
+    "Toate categoriile au deja buget." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every category already has a budget."
+          }
+        }
+      }
+    },
+    "%@ din %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
+    "Rămân %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ left"
+          }
+        }
+      }
+    },
+    "Proiecție la final de lună: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Projected at month end: %@"
+          }
+        }
+      }
+    },
+    "Limită lunară pentru %@: %@ lei" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly limit for %1$@: %2$@ lei"
+          }
+        }
+      }
+    },
+    "Categoria nu mai există." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This category no longer exists."
+          }
+        }
+      }
+    },
+    "Luna nu este validă. Încearcă din nou." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The month is not valid. Try again."
+          }
+        }
+      }
+    },
+    "Nu am putut încărca bugetele. Încearcă din nou." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load the budgets. Try again."
+          }
+        }
+      }
+    },
+    "Niciun buget pe categorii încă" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No category budgets yet"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
