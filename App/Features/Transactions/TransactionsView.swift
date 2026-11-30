@@ -5,7 +5,14 @@ import SwiftUI
 /// Lista tranzacțiilor: căutare, filtre, grupare pe zile, editare și ștergere.
 struct TransactionsView: View {
     @Environment(\.modelContext) private var context
-    @Query(sort: \BudgetTransaction.date, order: .reverse) private var transactions: [BudgetTransaction]
+    /// Paginare: fără filtre se încarcă doar primele `limit` tranzacții (cele mai noi), crescut la fiecare final de listă.
+    /// Cu căutare/filtre active se încarcă TOATE, fiindcă filtrarea (comerciant, categorie, sumă…) rulează în
+    /// BudgetCore peste proiecții și nu se poate exprima sigur ca `#Predicate`; astfel rezultatele rămân corecte.
+    /// Limitare: ultima zi din pagină poate avea total parțial până la încărcarea paginii următoare.
+    static let pageSize = 200
+    @State private var transactions: [BudgetTransaction] = []
+    @State private var limit = TransactionsView.pageSize
+    @State private var hasMore = false
 
     @State private var filter = TransactionFilter()
     @State private var showFilters = false
@@ -110,12 +117,11 @@ struct TransactionsView: View {
                 let descriptor = FetchDescriptor<BudgetTransaction>(predicate: #Predicate { $0.id == id })
                 if let tx = (try? context.fetch(descriptor))?.first { editing = tx }
             }
-            .onAppear { recompute() }
-            .onChange(of: transactions.count) { recompute() }
-            .onChange(of: transactions.map(\.updatedAt)) { recompute() }
+            .onAppear { reload() }
+            .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in reload() }
             .task(id: filter) {
                 do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
-                recompute()
+                reload()
             }
             .haptic(.warning, trigger: deleteTick)
         }
@@ -139,6 +145,9 @@ struct TransactionsView: View {
                                     }
                                 }
                                 .accessibilityAction(named: Text("Șterge")) { pendingDelete = tx }
+                                .onAppear {
+                                    if row.id == sections.last?.rows.last?.id { loadMore() }
+                                }
                         }
                     }
                 } header: {
@@ -170,12 +179,31 @@ struct TransactionsView: View {
                 : "\(title), total \(total)")
     }
 
+    /// Reface lista din baza de date (paginat dacă nu sunt filtre), apoi recalculează secțiunile.
+    private func reload() {
+        var descriptor = FetchDescriptor<BudgetTransaction>(
+            sortBy: [SortDescriptor(\.date, order: .reverse)])
+        descriptor.relationshipKeyPathsForPrefetching = [\.category, \.merchant]
+        let paginated = !filter.isActive
+        if paginated { descriptor.fetchLimit = limit + 1 }
+        let fetched = (try? context.fetch(descriptor)) ?? []
+        hasMore = paginated && fetched.count > limit
+        transactions = paginated ? Array(fetched.prefix(limit)) : fetched
+        recompute()
+    }
+
+    private func loadMore() {
+        guard hasMore else { return }
+        limit += Self.pageSize
+        reload()
+    }
+
     /// Recalculează filtrarea și gruparea; o singură dată `Calendar`/`Date` per apel.
     private func recompute() {
         let cal = calendar
         let now = Date()
         byID = Dictionary(transactions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let rows = transactions.map(\.row).filter { filter.matches($0, now: now, calendar: cal) }
+        let rows = filter.apply(to: transactions.map(\.row), now: now, calendar: cal)
         sections = TransactionGrouping.byDay(rows, calendar: cal)
     }
 

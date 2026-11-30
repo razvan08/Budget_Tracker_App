@@ -113,15 +113,17 @@ final class TrendsModel: MonthNavigating {
     private func reload() {
         guard let context else { return }
         do {
-            let store = SpendingStore(context: context)
             let asOf = now()
-            let recent = try store.records(lastMonths: 6, asOf: asOf, calendar: calendar)
-            let month = try store.records(in: period)
-            let nodes = try store.categoryNodes()
-            let names = Dictionary(nodes.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+            // Un singur fetch pe uniunea intervalelor (6 luni, luna aleasă, luna precedentă); subseturile se derivă după dată.
+            let window = fetchWindow(asOf: asOf)
+            let all = try SpendingStore(context: context).records(from: window.start, to: window.end)
+            let recent = all.filter { $0.date >= window.sixStart && $0.date < window.currentEnd }
+            let month = all.filter { $0.date >= period.start && $0.date < period.end }
+            // Categoriile se încarcă o singură dată; numele se derivă din ele (ca în `CategoryStore.nodes`).
             let categories = try context.fetch(FetchDescriptor<BudgetCategory>())
+            let names = Dictionary(categories.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
             apply(recent: recent, month: month, asOf: asOf, names: names, categories: categories)
-            try refreshInsights(context: context, names: names, asOf: asOf)
+            try refreshInsights(context: context, all: all, names: names, asOf: asOf)
             loadError = nil
         } catch {
             // Fără insights vechi (altă lună) după un eșec de încărcare.
@@ -132,6 +134,24 @@ final class TrendsModel: MonthNavigating {
             loadError = String(localized: "Nu am putut încărca cheltuielile. Încearcă din nou.")
         }
         hasLoaded = true
+    }
+
+    private struct FetchWindow {
+        var start: Date
+        var end: Date
+        var sixStart: Date
+        var currentEnd: Date
+        var previousStart: Date
+    }
+
+    /// [min(început 6 luni, început lună precedentă), max(sfârșit lună curentă, sfârșit lună aleasă)).
+    private func fetchWindow(asOf: Date) -> FetchWindow {
+        let current = MonthPeriod(containing: asOf, calendar: calendar)
+        let sixStart = calendar.date(byAdding: .month, value: -5, to: current.start) ?? current.start
+        let previousStart = calendar.date(byAdding: .month, value: -1, to: period.start) ?? period.start
+        return FetchWindow(
+            start: min(sixStart, previousStart), end: max(current.end, period.end),
+            sixStart: sixStart, currentEnd: current.end, previousStart: previousStart)
     }
 
     private func apply(
@@ -155,13 +175,13 @@ final class TrendsModel: MonthNavigating {
     // MARK: - Insights
 
     /// Calculează insight-urile (pur, rapid) și le narează într-un `Task` anulabil, fără a bloca main actor-ul.
-    private func refreshInsights(context: ModelContext, names: [UUID: String], asOf: Date) throws {
+    private func refreshInsights(context: ModelContext, all: [SpendRecord], names: [UUID: String], asOf: Date) throws {
         insightsTask?.cancel()
         insightsTask = nil
         // Luna curentă: până azi. Luna trecută (din selector): până la ultima ei zi.
         let insightDate = period.end <= asOf ? period.end.addingTimeInterval(-1) : asOf
         let previousStart = calendar.date(byAdding: .month, value: -1, to: period.start) ?? period.start
-        let records = try SpendingStore(context: context).records(from: previousStart, to: period.end)
+        let records = all.filter { $0.date >= previousStart && $0.date < period.end }
         let budgetStore = BudgetStore(context: context)
         let limit = BudgetResolver.effective(try budgetStore.totalBudgetCandidates(), monthKey: period.key)?.limit
         let computed = MonthlyInsights.compute(

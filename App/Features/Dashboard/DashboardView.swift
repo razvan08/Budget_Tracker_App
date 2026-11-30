@@ -10,38 +10,18 @@ struct DashboardView: View {
     @State private var showEditor = false
     @State private var savedTick = 0
 
-    /// Doar semnal de reîncărcare: se schimbă când se adaugă/șterge/editează o tranzacție.
-    @Query private var transactions: [BudgetTransaction]
+    /// Începutul lunii curente; schimbat la revenirea în prim-plan, ca semnalul să urmărească luna nouă.
+    @State private var monthStart = DashboardView.currentMonthStart()
+    /// Semnal de reîncărcare citit din `DashboardSignatureProbe` (doar tranzacțiile lunii curente).
+    @State private var signature = DashboardSignature()
 
-    private struct Signature: Equatable {
-        var count: Int
-        var sum: Int64
-        var confirmed: Int
-        var dates: Int64
-        /// Recategorizarea schimbă defalcarea pe categorii (cardul „Pe categorii”).
-        var categories: Int
-    }
-
-    private var signature: Signature {
-        let confirmed = transactions.filter { $0.statusRaw == TransactionStatus.confirmed.rawValue }
-        return Signature(
-            count: transactions.count,
-            sum: confirmed.reduce(0) { $0 &+ $1.amountBaseMinor },
-            confirmed: confirmed.count,
-            dates: transactions.reduce(0) { $0 &+ Int64($1.date.timeIntervalSince1970) },
-            categories: Self.categoryHash(transactions))
-    }
-
-    private static func categoryHash(_ txs: [BudgetTransaction]) -> Int {
-        var hash = 0
-        for tx in txs {
-            hash = hash &+ (tx.category?.id.hashValue ?? 0)
-        }
-        return hash
+    static func currentMonthStart(now: Date = .now) -> Date {
+        MonthPeriod(containing: now, calendar: .current).start
     }
 
     var body: some View {
         withLifecycle(navigationContent)
+            .background { DashboardSignatureProbe(monthStart: monthStart, signature: $signature).id(monthStart) }
             .haptic(.success, trigger: savedTick)
             .haptic(.warning, trigger: isOverBudget, condition: Self.becameOverBudget)
             .sheet(isPresented: $showEditor) { editorSheet }
@@ -89,7 +69,10 @@ struct DashboardView: View {
             .onAppear { reload() }
             .onChange(of: signature) { reload() }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { reload() }
+                if phase == .active {
+                    monthStart = Self.currentMonthStart()
+                    reload()
+                }
             }
     }
 
@@ -214,6 +197,56 @@ struct DashboardView: View {
 
     private static func daysText(_ days: Int) -> String {
         days == 1 ? String(localized: "1 zi rămasă") : String(localized: "\(days) zile rămase")
+    }
+}
+
+/// Amprenta tranzacțiilor lunii curente: se schimbă la adăugare/ștergere/editare (sumă, dată, status, categorie).
+struct DashboardSignature: Equatable {
+    var count = 0
+    var sum: Int64 = 0
+    var confirmed = 0
+    var dates: Int64 = 0
+    /// Recategorizarea schimbă defalcarea pe categorii (cardul „Pe categorii”).
+    var categories = 0
+}
+
+/// Ține `@Query` doar pe luna curentă (nu pe toate tranzacțiile) și publică amprenta lor.
+/// Cardurile din „Acasă” depind exclusiv de luna curentă, deci rezultatul vizibil e neschimbat.
+private struct DashboardSignatureProbe: View {
+    @Query private var transactions: [BudgetTransaction]
+    @Binding var signature: DashboardSignature
+
+    init(monthStart: Date, signature: Binding<DashboardSignature>) {
+        let start = monthStart
+        let end = Calendar.current.date(byAdding: .month, value: 1, to: start) ?? .distantFuture
+        _transactions = Query(filter: #Predicate<BudgetTransaction> { $0.date >= start && $0.date < end })
+        _signature = signature
+    }
+
+    var body: some View {
+        Color.clear.frame(width: 0, height: 0)
+            .onAppear { publish() }
+            .onChange(of: current) { publish() }
+    }
+
+    private var current: DashboardSignature {
+        let confirmedRaw = TransactionStatus.confirmed.rawValue
+        var result = DashboardSignature()
+        for tx in transactions {
+            result.count += 1
+            result.dates &+= Int64(tx.date.timeIntervalSince1970)
+            result.categories = result.categories &+ (tx.category?.id.hashValue ?? 0)
+            if tx.statusRaw == confirmedRaw {
+                result.confirmed += 1
+                result.sum &+= tx.amountBaseMinor
+            }
+        }
+        return result
+    }
+
+    private func publish() {
+        let value = current
+        if value != signature { signature = value }
     }
 }
 
