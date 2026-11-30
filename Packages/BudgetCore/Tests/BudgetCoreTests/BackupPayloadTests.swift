@@ -122,4 +122,28 @@ private func samplePayload() -> BackupPayload {
         }
         try p.validate()
     }
+
+    @Test func productAliasesRoundTrip() throws {
+        var payload = samplePayload()
+        payload.products[0].aliases = ["Lapte Brand Test 1L", "Lapte Ăîșțâ 1L"]
+        let data = try BackupPayload.makeEncoder().encode(payload)
+        let decoded = try BackupPayload.makeDecoder().decode(BackupPayload.self, from: data)
+        #expect(decoded.products[0].aliases == ["Lapte Brand Test 1L", "Lapte Ăîșțâ 1L"])
+        #expect(decoded == payload)
+        #expect(BackupPayload.currentFormatVersion == 1)
+    }
+
+    @Test func oldProductWithoutAliasesDecodesEmpty() throws {
+        let json = #"{"id":"00000000-0000-0000-0000-000000000050","canonicalName":"Lapte","variant":"1L"}"#
+        let record = try JSONDecoder().decode(ProductRecord.self, from: Data(json.utf8))
+        #expect(record.aliases.isEmpty)
+        #expect(record.variant == "1L")
+        #expect(record.categoryID == nil)
+    }
+
+    @Test func productAliasesAlwaysEncoded() throws {
+        let record = ProductRecord(id: uid(50), canonicalName: "Pâine", variant: nil, categoryID: nil)
+        let text = String(decoding: try BackupPayload.makeEncoder().encode(record), as: UTF8.self)
+        #expect(text.contains("\"aliases\":[]"))
+    }
 }

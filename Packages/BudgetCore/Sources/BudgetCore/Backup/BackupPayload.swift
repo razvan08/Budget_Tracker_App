@@ -112,15 +112,40 @@ public struct ReceiptItemRecord: Codable, Sendable, Equatable {
     }
 }
 
-/// Produs normalizat (SchemaV1.Product).
+/// Produs normalizat (SchemaV1.Product; `aliases` din SchemaV2, ADR-0004).
 public struct ProductRecord: Codable, Sendable, Equatable {
     public var id: UUID
     public var canonicalName: String
     public var variant: String?
     public var categoryID: UUID?
+    /// Titluri anterioare (text normalizat „canonical variant”). Lipsă în backup-uri vechi → `[]`.
+    public var aliases: [String]
 
-    public init(id: UUID, canonicalName: String, variant: String?, categoryID: UUID?) {
+    public init(id: UUID, canonicalName: String, variant: String?, categoryID: UUID?, aliases: [String] = []) {
         self.id = id; self.canonicalName = canonicalName; self.variant = variant; self.categoryID = categoryID
+        self.aliases = aliases
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, canonicalName, variant, categoryID, aliases
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        canonicalName = try c.decode(String.self, forKey: .canonicalName)
+        variant = try c.decodeIfPresent(String.self, forKey: .variant)
+        categoryID = try c.decodeIfPresent(UUID.self, forKey: .categoryID)
+        aliases = try c.decodeIfPresent([String].self, forKey: .aliases) ?? []
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(canonicalName, forKey: .canonicalName)
+        try c.encodeIfPresent(variant, forKey: .variant)
+        try c.encodeIfPresent(categoryID, forKey: .categoryID)
+        try c.encode(aliases, forKey: .aliases)
     }
 }
 
