@@ -172,7 +172,7 @@ struct WidgetSnapshotTests {
         let snapshot = WidgetSnapshot(generatedAt: Date(), monthKey: "2026-11", currency: "RON",
                                       spentMinor: 0, limitMinor: nil, recent: [])
         try WidgetSnapshotFile.save(snapshot, to: url)
-        let values = try URL(fileURLWithPath: url.path).resourceValues(forKeys: [.isExcludedFromBackup])
+        let values = try URL(fileURLWithPath: url.path).resourceValues(forKeys: [.isExcludedFromBackupKey])
         #expect(values.isExcludedFromBackup == true)
     }
 
