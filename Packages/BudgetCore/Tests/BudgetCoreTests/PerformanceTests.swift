@@ -187,11 +187,12 @@ struct PerformanceTests {
     @Test func transactionQuery() {
         let d = Self.data
         var textual: [TransactionRow] = []
+        let textFilter = TransactionFilter(query: "fictiv 0042")
         measure("TransactionFilter text", limit: .seconds(2)) {
-            let filter = TransactionFilter(query: "fictiv 0042")
-            textual = filter.apply(to: d.rows, now: d.now, calendar: Self.cal)
-            #expect(textual == d.rows.filter { filter.matches($0, now: d.now, calendar: Self.cal) })
+            textual = textFilter.apply(to: d.rows, now: d.now, calendar: Self.cal)
         }
+        // Referința (lentă) e în afara măsurătorii: `apply` == `filter { matches }`.
+        #expect(textual == d.rows.filter { textFilter.matches($0, now: d.now, calendar: Self.cal) })
         #expect(!textual.isEmpty)
         var combined: [TransactionRow] = []
         measure("TransactionFilter combinat") {
@@ -201,7 +202,7 @@ struct PerformanceTests {
             combined = filter.apply(to: d.rows, now: d.now, calendar: Self.cal)
         }
         #expect(combined.count < d.rows.count)
-        measure("TransactionFilter sumă") {
+        measure("TransactionFilter sumă", limit: .seconds(2)) {
             let filter = TransactionFilter(query: "45,99 RON")
             _ = filter.apply(to: d.rows, now: d.now, calendar: Self.cal)
         }

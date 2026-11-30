@@ -1,3 +1,4 @@
+import Combine
 import BudgetCore
 import SwiftData
 import SwiftUI
@@ -118,7 +119,8 @@ struct TransactionsView: View {
                 if let tx = (try? context.fetch(descriptor))?.first { editing = tx }
             }
             .onAppear { reload() }
-            .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in reload() }
+            // `didSave` poate veni din orice context/thread (intent, notificări): livrare pe main.
+            .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave).receive(on: DispatchQueue.main)) { _ in reload() }
             .task(id: filter) {
                 do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
                 reload()
