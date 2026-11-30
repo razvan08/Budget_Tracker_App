@@ -30,6 +30,8 @@ struct RootView: View {
             guard scenePhase == .active else { return }
             await PendingAutoCategorizer.run(container: modelContext.container)
             await BudgetAlertService.evaluate(container: modelContext.container)
+            // Backup săptămânal: tăcut; rezultatul se înregistrează în settings (vizibil în „Backup și restaurare”).
+            _ = await AutoBackupService().runIfDue(context: modelContext)
         }
         // Imagini de bonuri rămase orfane (anulări, crash-uri): se șterg o dată la pornire.
         .task { sweepReceiptImages() }
