@@ -53,7 +53,7 @@ struct StoreSnapshotTests {
         try withTempDirectory { (dir: URL) throws in
             try writeFakeStore(in: dir)
             let info = try #require(try makeSnapshot(in: dir).snapshotIfNeeded(currentVersion: current))
-            #expect(try fileNames(info) == ["Budget.store", "Budget.store-shm", "Budget.store-wal"])
+            #expect(try fileNames(info) == [".pinned", "Budget.store", "Budget.store-shm", "Budget.store-wal"])
             #expect(info.version == "unknown")
             #expect(try String(contentsOf: info.url.appending(path: "Budget.store"), encoding: .utf8) == "store-A")
         }
@@ -63,7 +63,7 @@ struct StoreSnapshotTests {
         try withTempDirectory { (dir: URL) throws in
             try writeFakeStore(in: dir, wal: false, shm: false)
             let info = try #require(try makeSnapshot(in: dir).snapshotIfNeeded(currentVersion: current))
-            #expect(try fileNames(info) == ["Budget.store"])
+            #expect(try fileNames(info) == [".pinned", "Budget.store"])
         }
     }
 
@@ -99,38 +99,181 @@ struct StoreSnapshotTests {
         }
     }
 
-    @Test func retentionKeepsNewestThree() throws {
+    /// Creează `count` snapshot-uri forțate cu eticheta dată, la câte 60 s distanță; întoarce numele în ordinea creării.
+    private func forceMany(_ label: String, count: Int, snapshot: StoreSnapshot, clock: TestClock) throws -> [String] {
+        var names: [String] = []
+        for _ in 0..<count {
+            names.append(try #require(try snapshot.forceSnapshot(label: label)).name)
+            clock.advance(60)
+        }
+        return names
+    }
+
+    @Test func otherCategoryKeepsNewestThree() throws {
         try withTempDirectory { (dir: URL) throws in
             try writeFakeStore(in: dir)
             let clock = TestClock()
             let snapshot = makeSnapshot(in: dir, clock: clock)
-            var created: [String] = []
-            for minor in 1...5 {
-                // Versiuni sursă diferite → de fiecare dată snapshot nou (aceeași versiune se refolosește).
-                try snapshot.writeMarker(version: Schema.Version(0, minor, 0))
-                created.append(try #require(try snapshot.snapshotIfNeeded(currentVersion: current)).name)
-                clock.advance(60)
-            }
+            let created = try forceMany("manual", count: 5, snapshot: snapshot, clock: clock)
             #expect(snapshot.snapshots().map { $0.name } == Array(created.suffix(3)))
-            #expect(snapshot.latestSnapshot()?.name == created.last)
+            #expect(snapshot.snapshots().allSatisfy { $0.category == .other && !$0.isPinned })
         }
     }
 
-    @Test func retentionNeverDeletesJustCreatedEvenWithClockGoingBack() throws {
+    @Test func premergeCategoryKeepsNewestTwo() throws {
         try withTempDirectory { (dir: URL) throws in
             try writeFakeStore(in: dir)
             let clock = TestClock()
             let snapshot = makeSnapshot(in: dir, clock: clock)
-            for minor in 1...3 {
-                try snapshot.writeMarker(version: Schema.Version(0, minor, 0))
-                _ = try snapshot.snapshotIfNeeded(currentVersion: current)
-                clock.advance(60)
+            let created = try forceMany("premerge", count: 5, snapshot: snapshot, clock: clock)
+            #expect(snapshot.snapshots().map { $0.name } == Array(created.suffix(2)))
+            #expect(snapshot.snapshots().allSatisfy { $0.category == .premerge && !$0.isPinned })
+        }
+    }
+
+    @Test func exactlyTwoPremergeAndThreeOtherCoexist() throws {
+        try withTempDirectory { (dir: URL) throws in
+            try writeFakeStore(in: dir)
+            let clock = TestClock()
+            let snapshot = makeSnapshot(in: dir, clock: clock)
+            for _ in 0..<4 {
+                _ = try forceMany("premerge", count: 1, snapshot: snapshot, clock: clock)
+                _ = try forceMany("pre-import", count: 1, snapshot: snapshot, clock: clock)
             }
-            clock.advance(-86_400) // ceas dat înapoi: noul snapshot sortează primul
-            try snapshot.writeMarker(version: Schema.Version(0, 4, 0))
-            let fresh = try #require(try snapshot.snapshotIfNeeded(currentVersion: current))
-            #expect(snapshot.snapshots().contains(fresh))
-            #expect(snapshot.snapshots().count == 3)
+            _ = try forceMany("manual", count: 2, snapshot: snapshot, clock: clock)
+            let all = snapshot.snapshots()
+            #expect(all.filter { $0.category == .premerge }.count == 2)
+            #expect(all.filter { $0.category == .other }.count == 3)
+            #expect(all.filter { $0.category == .pinned }.isEmpty)
+        }
+    }
+
+    @Test func pinnedSnapshotSurvivesFivePremergeAndFiveImportSnapshots() throws {
+        try withTempDirectory { (dir: URL) throws in
+            try writeFakeStore(in: dir, content: "ORIGINAL")
+            let clock = TestClock()
+            let snapshot = makeSnapshot(in: dir, clock: clock)
+            try snapshot.writeMarker(version: Schema.Version(1, 0, 0))
+            let pinned = try #require(try snapshot.snapshotIfNeeded(currentVersion: Schema.Version(2, 0, 0)))
+            #expect(pinned.isPinned && pinned.category == .pinned && pinned.version == "1.0.0")
+            clock.advance(60)
+            _ = try forceMany("premerge", count: 5, snapshot: snapshot, clock: clock)
+            _ = try forceMany("pre-import", count: 5, snapshot: snapshot, clock: clock)
+
+            #expect(snapshot.snapshots().contains(pinned))
+            #expect(snapshot.snapshots().filter { $0.isPinned } == [pinned])
+            #expect(try String(contentsOf: pinned.url.appending(path: "Budget.store"), encoding: .utf8) == "store-ORIGINAL")
+            #expect(snapshot.snapshots().count == 1 + 2 + 3)
+        }
+    }
+
+    @Test func forceSnapshotNeverPins() throws {
+        try withTempDirectory { (dir: URL) throws in
+            try writeFakeStore(in: dir)
+            let snapshot = makeSnapshot(in: dir)
+            for label in ["premerge", "pre-import", "manual"] {
+                let info = try #require(try snapshot.forceSnapshot(label: label))
+                #expect(!info.isPinned)
+                #expect(!FileManager.default.fileExists(atPath: info.url.appending(path: ".pinned").path))
+            }
+        }
+    }
+
+    @Test func thirdPinnedSnapshotEvictsTheOldestPinnedOne() throws {
+        try withTempDirectory { (dir: URL) throws in
+            try writeFakeStore(in: dir)
+            let clock = TestClock()
+            let snapshot = makeSnapshot(in: dir, clock: clock)
+            try snapshot.writeMarker(version: Schema.Version(1, 0, 0))
+            let first = try #require(try snapshot.snapshotIfNeeded(currentVersion: Schema.Version(2, 0, 0)))
+            clock.advance(60)
+            let other = try #require(try snapshot.forceSnapshot(label: "premerge"))
+            clock.advance(60)
+            try snapshot.writeMarker(version: Schema.Version(2, 0, 0))
+            let second = try #require(try snapshot.snapshotIfNeeded(currentVersion: Schema.Version(3, 0, 0)))
+            #expect(second.isPinned && second.version == "2.0.0")
+            // Limita fixată e 2: primul rămâne.
+            #expect(snapshot.snapshots().contains(first) && snapshot.snapshots().contains(second))
+            clock.advance(60)
+            try snapshot.writeMarker(version: Schema.Version(3, 0, 0))
+            let third = try #require(try snapshot.snapshotIfNeeded(currentVersion: Schema.Version(4, 0, 0)))
+            #expect(!snapshot.snapshots().contains(first))
+            #expect(snapshot.snapshots().contains(second) && snapshot.snapshots().contains(third))
+            #expect(snapshot.snapshots().contains(other)) // altă categorie, neatinsă
+        }
+    }
+
+    @Test func freshlyCreatedSnapshotIsNeverDeletedByItsOwnRetention() throws {
+        try withTempDirectory { (dir: URL) throws in
+            try writeFakeStore(in: dir)
+            let clock = TestClock()
+            let snapshot = makeSnapshot(in: dir, clock: clock)
+            _ = try forceMany("premerge", count: 2, snapshot: snapshot, clock: clock)
+            _ = try forceMany("manual", count: 3, snapshot: snapshot, clock: clock)
+            clock.advance(-86_400) // ceas dat înapoi: noile snapshot-uri sortează primele
+            let freshPremerge = try #require(try snapshot.forceSnapshot(label: "premerge"))
+            let freshOther = try #require(try snapshot.forceSnapshot(label: "manual"))
+            #expect(snapshot.snapshots().contains(freshPremerge))
+            #expect(snapshot.snapshots().contains(freshOther))
+            #expect(snapshot.snapshots().filter { $0.category == .premerge }.count == 2)
+            #expect(snapshot.snapshots().filter { $0.category == .other }.count == 3)
+
+            // Fixat: al 3-lea fixat, creat cu ceas dat înapoi, rămâne și el.
+            var pinned: [StoreSnapshotInfo] = []
+            for minor in 0..<3 {
+                try snapshot.writeMarker(version: Schema.Version(1, minor, 0))
+                clock.advance(-3_600)
+                pinned.append(try #require(try snapshot.snapshotIfNeeded(currentVersion: Schema.Version(9, 0, 0))))
+            }
+            let all = snapshot.snapshots()
+            #expect(all.contains(pinned[2]))
+            #expect(all.filter { $0.isPinned }.count == 2)
+        }
+    }
+
+    @Test func reuseFailsClosedWhenPinnedMarkCannotBeWritten() throws {
+        try withTempDirectory { (dir: URL) throws in
+            try writeFakeStore(in: dir)
+            let snapshot = makeSnapshot(in: dir)
+            let legacy = try #require(try snapshot.forceSnapshot(label: "unknown"))
+            // Directorul snapshot-ului devine ilizibil pentru scriere → `.pinned` nu se poate crea.
+            try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: legacy.url.path)
+            defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: legacy.url.path) }
+            if FileManager.default.isWritableFile(atPath: legacy.url.path) { return } // ex. rulare ca root: testul nu are sens
+            #expect(throws: StoreSnapshotError.self) {
+                try snapshot.snapshotIfNeeded(currentVersion: current)
+            }
+        }
+    }
+
+    @Test func reusedLegacySnapshotWithoutMarkBecomesPinned() throws {
+        try withTempDirectory { (dir: URL) throws in
+            try writeFakeStore(in: dir)
+            let snapshot = makeSnapshot(in: dir)
+            // Snapshot moștenit (v0.9): aceeași versiune sursă („unknown”), fără `.pinned`.
+            let legacy = try #require(try snapshot.forceSnapshot(label: "unknown"))
+            #expect(!legacy.isPinned && legacy.category == .other)
+
+            let reused = try #require(try snapshot.snapshotIfNeeded(currentVersion: current))
+            #expect(reused == legacy)
+            #expect(reused.isPinned && reused.category == .pinned)
+            #expect(snapshot.snapshots().count == 1)
+        }
+    }
+
+    @Test func restoreDoesNotCopyPinnedMarkerToLiveLocation() throws {
+        try withTempDirectory { (dir: URL) throws in
+            let storeURL = try writeFakeStore(in: dir, content: "A")
+            let snapshot = makeSnapshot(in: dir)
+            let info = try #require(try snapshot.snapshotIfNeeded(currentVersion: current))
+            #expect(info.isPinned)
+            try writeFakeStore(in: dir, content: "B")
+            try snapshot.restore(snapshot: info)
+            #expect(try String(contentsOf: storeURL, encoding: .utf8) == "store-A")
+            let live = try FileManager.default.contentsOfDirectory(atPath: dir.path)
+            #expect(!live.contains(".pinned"))
+            #expect(!FileManager.default.fileExists(atPath: dir.appending(path: ".pinned").path))
+            #expect(info.isPinned) // snapshot-ul rămâne fixat după restaurare
         }
     }
 

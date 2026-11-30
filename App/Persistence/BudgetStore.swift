@@ -9,7 +9,7 @@ enum BudgetStoreError: Error, Equatable {
     case unsupportedCurrency
 }
 
-/// Persistența bugetului total lunar. Nu schimbă schema; folosește doar `SchemaV1.Budget` (prin typealias).
+/// Persistența bugetului total lunar. Nu schimbă schema; folosește doar `Budget` (typealias) (prin typealias).
 /// `month == nil` = buget recurent (în fiecare lună); `month == "yyyy-MM"` = override pentru acea lună.
 @MainActor
 struct BudgetStore {

@@ -2,7 +2,7 @@ import BudgetCore
 import Foundation
 import SwiftData
 
-/// Sursa de date pentru drill-down-ul cheltuielilor. Doar citire; nu schimbă schema (`SchemaV1` prin typealias-uri).
+/// Sursa de date pentru drill-down-ul cheltuielilor. Doar citire; nu schimbă schema (schema curentă prin typealias-uri).
 @MainActor
 struct SpendingStore {
     let context: ModelContext

@@ -12,7 +12,7 @@ struct ProductListItem: Sendable, Hashable, Identifiable {
 }
 
 /// Sursa de date pentru istoricul de prețuri și drill-down-ul comerciant → produs.
-/// Nu schimbă schema; folosește doar modelele `SchemaV1` (prin typealias-uri).
+/// Nu schimbă schema; folosește doar modelele din schema curentă (prin typealias-uri).
 @MainActor
 struct ProductStore {
     let context: ModelContext

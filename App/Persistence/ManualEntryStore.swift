@@ -12,7 +12,7 @@ struct ManualExpenseDraft: Sendable, Equatable {
     var note: String?
 }
 
-/// Persistența introducerii manuale. Nu schimbă schema; folosește doar modelele `SchemaV1` (prin typealias-uri).
+/// Persistența introducerii manuale. Nu schimbă schema; folosește doar modelele din schema curentă (prin typealias-uri).
 @MainActor
 struct ManualEntryStore {
     let context: ModelContext

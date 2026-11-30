@@ -28,7 +28,7 @@ struct MerchantMergeResult: Sendable, Equatable {
     var droppedDuplicateBudgets: Int
 }
 
-/// CRUD pentru comercianți. Nu schimbă schema; folosește doar modelele `SchemaV1` (prin typealias-uri).
+/// CRUD pentru comercianți. Nu schimbă schema; folosește doar modelele din schema curentă (prin typealias-uri).
 @MainActor
 struct MerchantStore {
     let context: ModelContext

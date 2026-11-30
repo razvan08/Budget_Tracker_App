@@ -21,7 +21,7 @@ enum RecurringStoreError: Error, Equatable {
 }
 
 /// Persistența abonamentelor: observații pentru detector + reguli confirmate/respinse.
-/// Nu schimbă schema (`SchemaV1` prin typealias-uri). Regula pentru un comerciant e unică (upsert).
+/// Nu schimbă schema (schema curentă prin typealias-uri). Regula pentru un comerciant e unică (upsert).
 @MainActor
 struct RecurringStore {
     let context: ModelContext

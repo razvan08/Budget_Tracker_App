@@ -35,6 +35,16 @@ struct StoreVersion: Comparable, CustomStringConvertible {
     static func == (lhs: StoreVersion, rhs: StoreVersion) -> Bool { !(lhs < rhs) && !(rhs < lhs) }
 }
 
+/// Categoria de retenție a unui snapshot (ADR-0004 §2a). Fiecare categorie are propria limită.
+enum StoreSnapshotCategory: Equatable, Sendable {
+    /// Conține `.pinned`: snapshot dinaintea unei migrări (singura cale de rollback).
+    case pinned
+    /// Nefixat, eticheta `premerge` (înainte de o unire de produse).
+    case premerge
+    /// Restul: `pre_import`, `manual`, snapshot-uri vechi fără marcaj.
+    case other
+}
+
 struct StoreSnapshotInfo: Equatable {
     let url: URL
     var name: String { url.lastPathComponent }
@@ -42,6 +52,14 @@ struct StoreSnapshotInfo: Equatable {
     var version: String {
         let parts = name.components(separatedBy: "-")
         return parts.count > 2 ? String(parts[2].dropFirst()) : "unknown"
+    }
+    /// Snapshot fixat: conține fișierul gol `.pinned` (scris înainte ca directorul să apară sub numele final).
+    var isPinned: Bool {
+        FileManager.default.fileExists(atPath: url.appending(path: StoreSnapshot.pinnedMarkerName).path)
+    }
+    var category: StoreSnapshotCategory {
+        if isPinned { return .pinned }
+        return version == StoreSnapshot.premergeLabel ? .premerge : .other
     }
 }
 
@@ -63,8 +81,20 @@ enum StoreSnapshotError: Error, LocalizedError {
 /// Folosește FILE-uri brute (`Budget.store`, `-wal`, `-shm`), deci se apelează doar cât store-ul e ÎNCHIS.
 /// Copierea celor trei fișiere e consistentă doar cât timp niciun alt proces (widget, intent) nu scrie în store;
 /// la pornirea app-ului, înainte de `ModelContainer`, e cazul uzual. Best-effort în rest.
+///
+/// Retenție pe categorii (ADR-0004 §2a): fixat (`.pinned`, doar din `snapshotIfNeeded`) → ultimele 2; `premerge` → ultimele 2;
+/// restul → ultimele 3 (`retentionLimit`). După crearea unui snapshot retenția rulează DOAR în categoria lui și nu
+/// atinge snapshot-ul tocmai creat, deci un `forceSnapshot` nu poate șterge niciodată un snapshot fixat.
 struct StoreSnapshot {
+    /// Limita categoriei `other` (pre_import, manual, fără marcaj).
     static let retentionLimit = 3
+    /// Limita categoriei `premerge`.
+    static let premergeRetentionLimit = 2
+    /// Limita categoriei fixate: 2, ca rollback-ul V1 să supraviețuiască unei restaurări manuale urmate de un snapshot
+    /// `unknown` (al doilea fixat). Un fixat vechi se evacuează doar la al 3-lea fixat nou și complet.
+    static let pinnedRetentionLimit = 2
+    static let premergeLabel = "premerge"
+    static let pinnedMarkerName = ".pinned"
     static let snapshotsDirectoryName = "Snapshots"
 
     let storeURL: URL
@@ -116,19 +146,33 @@ struct StoreSnapshot {
     /// Orice eșec aruncă `snapshotFailed`: apelantul NU trebuie să deschidă store-ul.
     /// Dacă există deja un snapshot pentru aceeași versiune sursă (markerul nu a avansat, ex. migrare eșuată
     /// urmată de „Reîncearcă”), se REFOLOSEȘTE: o copie nouă ar putea porni dintr-un store deja alterat.
+    /// Snapshot-ul de dinaintea unei migrări e FIXAT (`.pinned`) și nu mai e evacuat de uniri/importuri; dacă cel
+    /// refolosit vine dintr-o versiune fără marcaj, i se adaugă marcajul (best-effort).
     @discardableResult
     func snapshotIfNeeded(currentVersion: Schema.Version) throws -> StoreSnapshotInfo? {
         guard fileManager.fileExists(atPath: storeURL.path) else { return nil }
         let previous = readMarker().flatMap { StoreVersion($0.schemaVersion) }
         if let previous, previous >= StoreVersion(currentVersion) { return nil }
         let label = previous?.description ?? "unknown"
-        if let existing = snapshots().last(where: { $0.version == label }) { return existing }
-        return try createSnapshot(label: label)
+        if let existing = snapshots().last(where: { $0.version == label }) {
+            if !existing.isPinned {
+                // Fail-closed: un snapshot de migrare nefixat ar putea fi evacuat, deci eroarea se propagă.
+                do {
+                    try Data().write(to: existing.url.appending(path: Self.pinnedMarkerName),
+                                     options: [.completeFileProtectionUntilFirstUserAuthentication])
+                } catch {
+                    throw StoreSnapshotError.snapshotFailed(underlying: error)
+                }
+            }
+            return existing
+        }
+        return try createSnapshot(label: label, pinned: true)
     }
 
     /// Snapshot forțat (ex. înainte de un import de backup), indiferent de marker. Store inexistent → `nil`
     /// (nu e nimic de protejat). `label` e sanitizat (doar litere/cifre/`.`; restul `_`), deoarece numele
-    /// directorului folosește `-` ca separator. Intră în retenția obișnuită (`retentionLimit`).
+    /// directorului folosește `-` ca separator. NU fixează niciodată; intră în retenția categoriei sale
+    /// (`premerge` → 2, restul → `retentionLimit`) și nu poate evacua un snapshot fixat.
     /// Același avertisment ca la restul clasei: copiază fișiere brute; apelantul trebuie să fi salvat contextul.
     @discardableResult
     func forceSnapshot(label: String) throws -> StoreSnapshotInfo? {
@@ -136,7 +180,7 @@ struct StoreSnapshot {
         let safe = String(label.unicodeScalars.map { scalar -> Character in
             (scalar.isASCII && (CharacterSet.alphanumerics.contains(scalar) || scalar == ".")) ? Character(scalar) : "_"
         })
-        return try createSnapshot(label: safe.isEmpty ? "manual" : safe)
+        return try createSnapshot(label: safe.isEmpty ? "manual" : safe, pinned: false)
     }
 
     /// Snapshot-urile existente, de la cel mai vechi la cel mai nou (numele încep cu timestamp UTC).
@@ -151,7 +195,8 @@ struct StoreSnapshot {
 
     func latestSnapshot() -> StoreSnapshotInfo? { snapshots().last }
 
-    /// Copiază înapoi fișierele din snapshot (doar manual/teste). Fișierele store absente din snapshot
+    /// Copiază înapoi fișierele din snapshot (doar manual/teste); copiază doar fișierele store, deci marcajul
+    /// `.pinned` nu ajunge în locația live. Fișierele store absente din snapshot
     /// (ex. `-wal`) se șterg din locația live, ca să nu rămână un WAL străin. Șterge markerul, deci
     /// următoarea deschidere face din nou snapshot. Nu e atomic față de un crash exact între pași.
     func restore(snapshot: StoreSnapshotInfo) throws {
@@ -188,7 +233,7 @@ struct StoreSnapshot {
 
     // MARK: - Intern
 
-    private func createSnapshot(label: String) throws -> StoreSnapshotInfo {
+    private func createSnapshot(label: String, pinned: Bool) throws -> StoreSnapshotInfo {
         let root = snapshotsDirectory
         let temp = root.appending(path: ".tmp-\(UUID().uuidString)", directoryHint: .isDirectory)
         let info: StoreSnapshotInfo
@@ -201,6 +246,9 @@ struct StoreSnapshot {
                 try? fileManager.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
                                                ofItemAtPath: copy.path)
             }
+            // Marcajul se scrie în directorul temporar, ÎNAINTE de `moveItem`: snapshot-ul apare pe disc fixat sau deloc.
+            if pinned { try Data().write(to: temp.appending(path: Self.pinnedMarkerName),
+                                             options: [.completeFileProtectionUntilFirstUserAuthentication]) }
             let base = "\(Self.timestamp(now()))-v\(label)"
             var destination = root.appending(path: base, directoryHint: .isDirectory)
             var attempt = 2
@@ -214,11 +262,21 @@ struct StoreSnapshot {
             try? fileManager.removeItem(at: temp)
             throw StoreSnapshotError.snapshotFailed(underlying: error)
         }
-        // Retenția e best-effort și nu atinge niciodată snapshot-ul tocmai creat (nici cu ceas dat înapoi):
-        // păstrăm cele mai noi `retentionLimit - 1` dintre celelalte.
-        let others = snapshots().filter { $0.url != info.url }
-        for old in others.dropLast(Self.retentionLimit - 1) { try? fileManager.removeItem(at: old.url) }
+        // Retenția e best-effort, rulează doar în categoria noului snapshot și nu îl atinge niciodată pe acesta
+        // (nici cu ceas dat înapoi): păstrăm cele mai noi `limit - 1` dintre celelalte din aceeași categorie.
+        let category: StoreSnapshotCategory = pinned ? .pinned : (label == Self.premergeLabel ? .premerge : .other)
+        let limit = Self.limit(for: category)
+        let others = snapshots().filter { $0.url != info.url && $0.category == category }
+        for old in others.dropLast(max(limit - 1, 0)) { try? fileManager.removeItem(at: old.url) }
         return info
+    }
+
+    private static func limit(for category: StoreSnapshotCategory) -> Int {
+        switch category {
+        case .pinned: pinnedRetentionLimit
+        case .premerge: premergeRetentionLimit
+        case .other: retentionLimit
+        }
     }
 
     private static func timestamp(_ date: Date) -> String {

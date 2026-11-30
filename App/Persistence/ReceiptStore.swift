@@ -25,7 +25,7 @@ enum ReceiptStoreError: Error, Equatable {
     case receiptNotFound
 }
 
-/// Persistența bonurilor revizuite. Nu schimbă schema; folosește doar modelele `SchemaV1` (prin typealias-uri).
+/// Persistența bonurilor revizuite. Nu schimbă schema; folosește doar modelele din schema curentă (prin typealias-uri).
 ///
 /// `PricePoint` nu are legătură directă cu bonul: `PricePoint.id` = `ReceiptItem.id` al liniei care l-a produs,
 /// ca `delete(receiptID:)` să-l poată identifica fără schimbare de schemă.

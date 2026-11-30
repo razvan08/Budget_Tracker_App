@@ -10,7 +10,7 @@ enum PendingInboxError: Error, Sendable, Equatable {
 }
 
 /// Persistența inbox-ului „De verificat” (tranzacții `pending` create de `LogTransactionIntent`).
-/// Nu schimbă schema; folosește doar modelele `SchemaV1` (prin typealias-uri).
+/// Nu schimbă schema; folosește doar modelele din schema curentă (prin typealias-uri).
 @MainActor
 struct PendingInboxStore {
     let context: ModelContext

@@ -13,7 +13,7 @@ enum CategoryBudgetStoreError: Error, Equatable {
     case invalidMonth
 }
 
-/// Persistența bugetelor pe categorii. Nu schimbă schema; folosește `SchemaV1.Budget` cu `scope == .category`.
+/// Persistența bugetelor pe categorii. Nu schimbă schema; folosește `Budget` (typealias) cu `scope == .category`.
 /// `month == nil` = buget recurent; `month == "yyyy-MM"` = override pentru acea lună.
 @MainActor
 struct CategoryBudgetStore {
