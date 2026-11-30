@@ -52,7 +52,7 @@ struct LogTransactionIntent: AppIntent {
         }
     }
 
-    /// Mesajul afișat utilizatorului, ex. „45,99 lei · Lidl → Supermarket”.
+    /// Mesajul afișat utilizatorului, ex. „45,99 lei · Magazin Test → Supermarket”.
     static func message(for result: TransactionLogResult) -> String {
         switch result {
         case .duplicate:
