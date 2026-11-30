@@ -13,7 +13,15 @@ const OPENERS = [
   /\.navigationTitle\(\s*"/g, /\bToggle\(\s*"/g, /\bSection\(\s*"/g, /\.alert\(\s*"/g,
   /\.confirmationDialog\(\s*"/g, /\bLocalizedStringKey\(\s*"/g, /\bLocalizedStringResource\(\s*"/g,
   /\.accessibility(?:Label|Hint|Value)\(\s*"/g, /\bContentUnavailableView\(\s*"/g,
+  // Widgets / App Intents (chei certe)
+  /\.configurationDisplayName\(\s*"/g, /\.description\(\s*"/g, /\bIntentDescription\(\s*"/g,
+  /\bDisplayRepresentation\(\s*title:\s*"/g, /@Parameter\(\s*title:\s*"/g,
+  /\b(?:TextField|SecureField)\(\s*"/g, /\bSummary\(\s*"/g, /\bText\([^"\n()]*\?\s*"/g, /\bText\([^"\n()]*\?\s*"[^"\n]*"\s*:\s*"/g, // ternar în Text
+  /\bLocalizedStringResource\s*=\s*"/g, /\bLocalizedStringKey\s*=\s*"/g,
 ];
+// Candidate: parametri `title:`/`label:`… cu literal; tipul parametrului nu se deduce → marcate „incert”.
+// Nu intră în „lipsă” (nu se adaugă automat); se raportează separat și doar curăță „stale”.
+const CANDIDATES = [/\b(?:title|label|subtitle|placeholder|prompt)\s*:\s*"/g];
 const INT_T = /^(?:U?Int(?:8|16|32|64)?)$/, FP_T = /^(?:Double|Float|CGFloat|Float80)$/;
 
 /** Înlocuiește comentariile cu spații (păstrează offset-urile); ține cont de string-uri. */
@@ -84,21 +92,29 @@ export function formatSpec(expr, fileSrc = '') {
 
 /** Extrage cheile dintr-un fișier Swift. Returnează [{key, uncertain, line}]. */
 export function extractKeys(source) {
-  const src = stripComments(source), found = [];
-  for (const re of OPENERS) {
+  const src = stripComments(source), found = [], seen = new Set();
+  // funcții locale cu parametru LocalizedStringKey/Resource: apelurile `f("…"` sunt chei certe
+  const fnOpeners = [];
+  for (const m of src.matchAll(/\bfunc\s+(\w+)\s*\(([^)]*)\)/g)) {
+    if (/LocalizedString(?:Key|Resource)/.test(m[2])) fnOpeners.push(new RegExp(`\\b${m[1]}\\(\\s*"`, 'g'));
+  }
+  const all = [...fnOpeners.map((re) => [re, false]), ...OPENERS.map((re) => [re, false]), ...CANDIDATES.map((re) => [re, true])];
+  for (const [re, candidate] of all) {
     re.lastIndex = 0;
     for (let m; (m = re.exec(src)); ) {
       const q = m.index + m[0].length - 1;
-      if (src.startsWith('"""', q)) continue; // literal multi-linie: ignorat
+      if (src.startsWith('"""', q) || seen.has(q)) continue; // multi-linie ignorat; fără duplicate certe/candidate
+      seen.add(q);
       const { parts, end } = readString(src, q);
-      if (!/^\s*[,)]/.test(src.slice(end, end + 40))) continue; // concatenări / expresii: nu e literal pur
+      if (!/^\s*(?:[,):]|$|;|\n)/.test(src.slice(end, end + 40))) continue; // concatenări / expresii: nu e literal pur
       let key = '', uncertain = false;
       for (const p of parts) {
         if (typeof p === 'string') key += p.replace(/%/g, '%%');
+        else if (/^\\\.\$\w+$/.test(p.expr)) key += '${' + p.expr.slice(3) + '}'; // AppIntents Summary: \(\.$param)
         else { const f = formatSpec(p.expr, src); key += f.spec; uncertain ||= !!f.uncertain; }
       }
       if (!/\p{L}/u.test(parts.filter((p) => typeof p === 'string').join(''))) continue; // fără litere
-      found.push({ key, uncertain, line: src.slice(0, m.index).split('\n').length });
+      found.push({ key, uncertain, candidate, line: src.slice(0, m.index).split('\n').length });
     }
   }
   return found;
@@ -118,8 +134,8 @@ export function collect(files, root) {
   const keys = new Map();
   for (const f of files) {
     for (const k of extractKeys(readFileSync(f, 'utf8'))) {
-      const e = keys.get(k.key) ?? { uncertain: false, where: [] };
-      e.uncertain ||= k.uncertain; e.where.push(`${relative(root, f)}:${k.line}`); keys.set(k.key, e);
+      const e = keys.get(k.key) ?? { uncertain: false, candidate: true, where: [] };
+      e.uncertain ||= k.uncertain; e.candidate &&= k.candidate; e.where.push(`${relative(root, f)}:${k.line}`); keys.set(k.key, e);
     }
   }
   return keys;
@@ -135,19 +151,23 @@ const hasEn = (entry) => {
 /** Compară cheile din cod cu catalogul. */
 export function compare(keys, catalog) {
   const strings = catalog.strings ?? {};
-  const missing = [], noEn = [], stale = [], used = new Set();
+  const missing = [], noEn = [], stale = [], candidates = [], used = new Set();
   for (const [key, info] of keys) {
     let k = key;
     if (!(k in strings) && info.uncertain) { // tip dedus nesigur: acceptă orice variantă %@/%lld/%lf din catalog
       const esc = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%@/g, '%(?:@|lld|lf)');
       k = Object.keys(strings).find((c) => new RegExp(`^${esc}$`).test(c)) ?? key;
     }
+    if (info.candidate) { // doar curăță stale; neconfirmate → listă separată
+      if (k in strings) used.add(k); else candidates.push({ key, ...info });
+      continue;
+    }
     used.add(k);
     if (!(k in strings)) missing.push({ key, ...info });
     else if (!hasEn(strings[k])) noEn.push({ key: k, ...info });
   }
   for (const key of Object.keys(strings)) if (!used.has(key)) stale.push({ key });
-  return { missing, noEn, stale };
+  return { missing, noEn, stale, candidates };
 }
 
 /** Inserează intrări noi la finalul obiectului "strings", fără a atinge restul octeților. */
@@ -192,13 +212,14 @@ function main() {
     results.push({ name: t.name, ...r });
   }
   if (args.has('--json')) {
-    console.log(JSON.stringify(results.map(({ name, missing, noEn }) => ({ name, missing, noEn })), null, 2));
+    console.log(JSON.stringify(results.map(({ name, missing, noEn, candidates }) => ({ name, missing, noEn, candidates })), null, 2));
   } else if (!args.has('--add-missing')) {
     for (const r of results) {
-      console.log(`== ${r.name}: lipsă ${r.missing.length}, fără en ${r.noEn.length}, stale ${r.stale.length}`);
+      console.log(`== ${r.name}: lipsă ${r.missing.length}, fără en ${r.noEn.length}, stale ${r.stale.length}, candidate ${r.candidates.length}`);
       const show = (title, list, f) => { if (list.length) { console.log(`  ${title}:`); list.slice(0, 20).forEach((x) => console.log('   - ' + f(x))); if (list.length > 20) console.log(`   … +${list.length - 20}`); } };
       show('lipsă din catalog', r.missing, (x) => `${JSON.stringify(x.key)}${x.uncertain ? ' [incert]' : ''}  (${x.where[0]})`);
       show('fără traducere en', r.noEn, (x) => `${JSON.stringify(x.key)}${x.uncertain ? ' [incert]' : ''}`);
+      show('candidate incerte (title:/label:… fără tip; nu intră în lipsă)', r.candidates, (x) => `${JSON.stringify(x.key)}  (${x.where[0]})`);
       show('stale (nefolosite)', r.stale, (x) => JSON.stringify(x.key));
     }
   }

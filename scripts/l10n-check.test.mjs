@@ -43,3 +43,11 @@ test('addMissing păstrează octeții existenți și stilul Xcode', () => {
   assert.ok(o.includes('    "A" : {\n      "x" : 1\n    },\n    "Nou" : {\n      "extractionState" : "manual"\n    }\n  },'));
   assert.equal(JSON.parse(o).strings.Nou.extractionState, 'manual');
 });
+
+test('Intents/Widgets certe; title: literal = candidat incert', () => {
+  const src = 'static let title: LocalizedStringResource = "Înregistrează"\n@Parameter(title: "Sumă")\n' +
+    '.configurationDisplayName("Buget")\n.description("Rezumat scurt")\ncard(title: "Evoluție")';
+  const r = extractKeys(src);
+  assert.deepEqual(r.filter((k) => !k.candidate).map((k) => k.key).sort(), ['Buget', 'Rezumat scurt', 'Sumă', 'Înregistrează'].sort());
+  assert.deepEqual(r.filter((k) => k.candidate).map((k) => k.key), ['Evoluție']);
+});
