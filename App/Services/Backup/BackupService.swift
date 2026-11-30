@@ -40,13 +40,20 @@ enum BackupService {
         return "Buget-\(formatter.string(from: now)).\(fileExtension)"
     }
 
+    /// Pasul 1 (rapid, pe actorul contextului): modele → payload → JSON determinist (necriptat, doar în memorie).
+    static func makePayloadJSON(context: ModelContext, appBuild: String = StoreSnapshot.currentAppBuild,
+                                now: Date = Date()) throws -> Data {
+        let payload = try BackupMapper.makePayload(from: context, appBuild: appBuild, now: now)
+        return try BackupPayload.makeEncoder().encode(payload)
+    }
+
     /// payload → JSON determinist → AES-GCM. `iterations` injectabil doar pentru teste.
+    /// Apelanții care nu vor să blocheze main actor folosesc `makePayloadJSON` + `BackupCrypto.seal` în `Task.detached`.
     static func exportBackup(context: ModelContext, password: String,
                              appBuild: String = StoreSnapshot.currentAppBuild, now: Date = Date(),
                              iterations: UInt32 = BackupEnvelope.defaultIterations) throws -> Data {
         guard !password.isEmpty else { throw BackupError.emptyPassword }
-        let payload = try BackupMapper.makePayload(from: context, appBuild: appBuild, now: now)
-        let json = try BackupPayload.makeEncoder().encode(payload)
+        let json = try makePayloadJSON(context: context, appBuild: appBuild, now: now)
         return try BackupCrypto.seal(json, password: password, iterations: iterations)
     }
 

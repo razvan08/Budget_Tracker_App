@@ -2340,6 +2340,56 @@
           }
         }
       }
+    },
+    "Un backup este deja în curs." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A backup is already in progress."
+          }
+        }
+      }
+    },
+    "Parola backup-ului nu poate fi citită din Keychain." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup password can't be read from the Keychain."
+          }
+        }
+      }
+    },
+    "Backup-ul automat a eșuat. Încearcă din nou." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The automatic backup failed. Please try again."
+          }
+        }
+      }
+    },
+    "Backup-ul automat nu are o parolă salvată." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic backup has no saved password."
+          }
+        }
+      }
+    },
+    "Folderul de backup nu este disponibil. Alege-l din nou." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backup folder isn't available. Please choose it again."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
