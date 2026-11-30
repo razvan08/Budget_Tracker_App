@@ -56,5 +56,6 @@ Ordinea convenită: întâi taskurile fără risc pentru date, produsele (migrar
 - [x] Conversia fixture-urilor istorice cu mărci reale la nume inventate (fișierele marcate „fixture istoric”) (#49)
 - [x] Animații, accesibilitate, performanță (10k tranzacții) (#50, #51, #52)
 - [x] Localizare EN (#53)
-- [ ] Live Activity (amânată din M6)
-- [ ] Redenumire/unire produse (alias persistent pentru potrivire → schemă nouă + migrare, necesită aprobare). Mutat din M6; release separat, cu backup înainte.
+- [x] ~~Live Activity~~ — renunțat (decizia utilizatorului: widget-urile de pe ecranul blocat acoperă „Rămas azi”; un Live Activity permanent cu sume ar fi prea expus)
+- [ ] Release v0.9.0 (M7 polish, fără migrare)
+- [ ] Redenumire/unire produse (alias persistent pentru potrivire → schemă nouă + migrare, necesită aprobare). Mutat din M6; release separat (v0.10.0), cu backup înainte.
