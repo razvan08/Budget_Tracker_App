@@ -77,7 +77,8 @@ final class BackupSettingsModel {
         lastBackupAt = settings.lastBackupAt
         nextDue = isEnabled ? BackupSchedule.nextDue(lastBackup: lastBackupAt, now: now()) : nil
         lastError = settings.lastErrorDescription
-        if isEnabled, !hasPassword { statusText = Self.text(for: .missingPassword) }
+        let missing = Self.text(for: .missingPassword)
+        if isEnabled, !hasPassword { statusText = missing } else if statusText == missing { statusText = nil }
     }
 
     // MARK: - Acțiuni

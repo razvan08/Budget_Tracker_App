@@ -2531,16 +2531,6 @@
         }
       }
     },
-    "Restaurarea înlocuiește toate datele actuale. Se face automat un snapshot înainte." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restoring replaces all current data. A snapshot is taken automatically first."
-          }
-        }
-      }
-    },
     "Backup automat săptămânal" : {
       "localizations" : {
         "en" : {
@@ -2747,6 +2737,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restored: %lld records."
+          }
+        }
+      }
+    },
+    "Restaurarea înlocuiește toate datele actuale. Înainte se salvează o copie de siguranță a datelor locale." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restoring replaces all current data. A safety copy of your local data is saved first."
           }
         }
       }

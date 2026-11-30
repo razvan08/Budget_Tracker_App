@@ -63,7 +63,8 @@ final class AutoBackupService {
     private let settings: AutoBackupSettings
     private let folderProvider: any BackupFolderProviding
     private let iterations: UInt32
-    private var isRunning = false
+    /// Static: garda de reintrare e comună tuturor instanțelor (RootView și ecranul de setări). Clasa e @MainActor.
+    private static var isRunning = false
 
     init(passwordStore: any BackupPasswordStoring = KeychainBackupPasswordStore(),
          settings: AutoBackupSettings = AutoBackupSettings(),
@@ -92,9 +93,9 @@ final class AutoBackupService {
     }
 
     private func perform(context: ModelContext, now: Date) async -> AutoBackupOutcome {
-        guard !isRunning else { return .failed(String(localized: "Un backup este deja în curs.")) }
-        isRunning = true
-        defer { isRunning = false }
+        guard !Self.isRunning else { return .failed(String(localized: "Un backup este deja în curs.")) }
+        Self.isRunning = true
+        defer { Self.isRunning = false }
 
         let password: String
         do {

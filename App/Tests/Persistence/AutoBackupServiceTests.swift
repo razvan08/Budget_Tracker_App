@@ -5,7 +5,7 @@ import Testing
 @testable import Budget
 
 @MainActor
-@Suite("AutoBackupService")
+@Suite("AutoBackupService", .serialized)
 struct AutoBackupServiceTests {
     nonisolated private static let now = Date(timeIntervalSince1970: 1_800_000_000)
     nonisolated private static let password = "parola de test ăîșț"

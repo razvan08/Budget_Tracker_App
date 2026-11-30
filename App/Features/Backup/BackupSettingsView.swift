@@ -6,10 +6,9 @@ import UniformTypeIdentifiers
 struct BackupSettingsView: View {
     @Environment(\.modelContext) private var context
     @State private var model = BackupSettingsModel()
-    @State private var importer: ImporterKind?
+    @State private var pickingFolder = false
+    @State private var pickingRestore = false
     @State private var confirmRestore = false
-
-    private enum ImporterKind { case folder, restore }
 
     var body: some View {
         ZStack {
@@ -18,30 +17,18 @@ struct BackupSettingsView: View {
         }
         .navigationTitle("Backup și restaurare")
         .onAppear { model.refresh() }
-        .fileImporter(isPresented: importerBinding, allowedContentTypes: importerTypes) { result in
-            switch importer {
-            case .folder: model.chooseFolder(result)
-            case .restore: model.chooseRestoreFile(result)
-            case nil: break
-            }
-        }
         .confirmationDialog("Restaurare", isPresented: $confirmRestore, titleVisibility: .visible) {
             Button("Restaurează", role: .destructive) { Task { await model.restore(context: context) } }
         } message: {
-            Text("Restaurarea înlocuiește toate datele actuale. Se face automat un snapshot înainte.")
+            Text("Restaurarea înlocuiește toate datele actuale. Înainte se salvează o copie de siguranță a datelor locale.")
         }
         .haptic(.success, trigger: model.passwordSavedTick)
     }
 
-    private var importerBinding: Binding<Bool> {
-        Binding(get: { importer != nil }, set: { if !$0 { importer = nil } })
-    }
-
-    private var importerTypes: [UTType] {
-        switch importer {
-        case .folder: [.folder]
-        default: [UTType(filenameExtension: BackupService.fileExtension), .data].compactMap { $0 }
-        }
+    private var restoreTypes: [UTType] {
+        var types: [UTType] = [.data]
+        if let backupType = UTType(filenameExtension: BackupService.fileExtension) { types.insert(backupType, at: 0) }
+        return types
     }
 
     private var content: some View {
@@ -101,17 +88,18 @@ struct BackupSettingsView: View {
                 Text(folderLabel)
                 Text("Dacă alegi un folder din iCloud Drive, copia criptată se sincronizează în iCloud.")
                     .font(.footnote).foregroundStyle(Neon.amber)
-                Button("Alege folderul") { importer = .folder }.buttonStyle(.glass)
+                Button("Alege folderul") { pickingFolder = true }.buttonStyle(.glass)
             }
             .font(.subheadline).foregroundStyle(.white)
         }
+        .fileImporter(isPresented: $pickingFolder, allowedContentTypes: [.folder]) { model.chooseFolder($0) }
     }
 
     private var restoreCard: some View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 Text("Restaurare").font(.headline)
-                Button("Alege fișierul de backup") { importer = .restore }.buttonStyle(.glass)
+                Button("Alege fișierul de backup") { pickingRestore = true }.buttonStyle(.glass)
                 if let name = model.restoreFileName { Text(name).foregroundStyle(Neon.cyan) }
                 SecureField("Parola backup-ului", text: $model.restorePassword)
                 Button("Restaurează…", role: .destructive) { confirmRestore = true }
@@ -123,6 +111,7 @@ struct BackupSettingsView: View {
             }
             .font(.subheadline).foregroundStyle(.white)
         }
+        .fileImporter(isPresented: $pickingRestore, allowedContentTypes: restoreTypes) { model.chooseRestoreFile($0) }
     }
 
     private var folderLabel: String {

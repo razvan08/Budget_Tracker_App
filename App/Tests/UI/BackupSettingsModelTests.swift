@@ -1,5 +1,6 @@
 import BudgetCore
 import Foundation
+import SwiftData
 import Testing
 @testable import Budget
 
@@ -86,5 +87,37 @@ struct BackupSettingsModelTests {
         let f = makeFixture(); defer { f.cleanUp() }
         f.model.setEnabled(true)
         #expect(f.model.statusText == String(localized: "Reintrodu parola de backup"))
+    }
+
+    @Test("După salvarea parolei, mesajul „Reintrodu parola” dispare")
+    func missingPasswordStatusClears() {
+        let f = makeFixture(); defer { f.cleanUp() }
+        f.model.setEnabled(true)
+        #expect(f.model.statusText != nil)
+        f.model.password = "parola-lunga-1"; f.model.confirmation = "parola-lunga-1"
+        #expect(f.model.setPassword())
+        #expect(f.model.statusText == nil)
+    }
+
+    @Test("Restaurare cu parolă greșită: eroare, datele rămân neschimbate")
+    func restoreWithWrongPassword() async throws {
+        let f = makeFixture(); defer { f.cleanUp() }
+        let container = try PersistenceController.makeContainer(inMemory: true)
+        let context = container.mainContext
+        context.insert(BudgetCategory(name: "Transport"))
+        try context.save()
+        let data = try BackupService.exportBackup(
+            context: context, password: "parola-corecta", iterations: BackupEnvelope.minimumIterations)
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(f.suite).budgetbackup")
+        try data.write(to: file)
+        defer { try? FileManager.default.removeItem(at: file) }
+
+        f.model.chooseRestoreFile(.success(file))
+        f.model.restorePassword = "parola-gresita"
+        await f.model.restore(context: context)
+
+        #expect(f.model.actionError != nil)
+        #expect(f.model.restoreSummary == nil)
+        #expect(try context.fetchCount(FetchDescriptor<BudgetCategory>()) == 1)
     }
 }
