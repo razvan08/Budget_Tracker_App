@@ -43,6 +43,7 @@ struct RootView: View {
             case .background:
                 appLock.didEnterBackground()
                 returningFromBackground = true
+                WidgetSnapshotService.shared.refreshNow(context: modelContext)
             case .active:
                 appLock.didBecomeActive()
                 if appLock.isLocked, returningFromBackground {
@@ -62,6 +63,8 @@ struct RootView: View {
             await BudgetAlertService.evaluate(container: modelContext.container)
             // Backup săptămânal: tăcut; rezultatul se înregistrează în settings (vizibil în „Backup și restaurare”).
             _ = await AutoBackupService().runIfDue(context: modelContext)
+            // Luna/ziua s-au putut schimba de la ultima scriere a snapshot-ului (ADR-0003).
+            WidgetSnapshotService.shared.refreshNow(context: modelContext)
         }
         // Imagini de bonuri rămase orfane (anulări, crash-uri): se șterg o dată la pornire.
         .task { sweepReceiptImages() }
