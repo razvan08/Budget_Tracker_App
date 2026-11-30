@@ -9,6 +9,7 @@ struct AddExpenseView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 56
 
     @State private var entry: AmountEntry
     @State private var merchantName: String
@@ -111,7 +112,7 @@ struct AddExpenseView: View {
     private var amountHeader: some View {
         HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
             Text(entry.displayText)
-                .font(.system(size: 56, weight: .heavy, design: .rounded))
+                .font(.system(size: amountSize, weight: .heavy, design: .rounded))
                 .monospacedDigit()
                 .contentTransition(.numericText())
                 .animation(reduceMotion ? nil : Motion.standard, value: entry.displayText)

@@ -82,6 +82,7 @@ struct SubscriptionsView: View {
                 VStack(alignment: .leading, spacing: Spacing.s) {
                     HStack {
                         Text(Self.dayText(day.day)).font(.subheadline.weight(.bold)).foregroundStyle(Neon.cyan)
+                            .accessibilityAddTraits(.isHeader)
                         Spacer()
                         Text(MoneyFormatter.format(day.total))
                             .font(.subheadline.weight(.semibold).monospacedDigit())
@@ -114,6 +115,7 @@ struct SubscriptionsView: View {
                         subtitle: Self.subtitle(cadence: rule.cadence, date: rule.nextDate),
                         amount: rule.expectedAmount)
                     .listRowBackground(rowBackground)
+                    .accessibilityAction(named: Text("Șterge")) { pendingDelete = rule }
                     .swipeActions(edge: .trailing) {
                         Button("Șterge", systemImage: "trash", role: .destructive) {
                             pendingDelete = rule
@@ -136,10 +138,13 @@ struct SubscriptionsView: View {
                             subtitle: Self.subtitle(cadence: RecurrenceCadence(rawValue: candidate.cadence.rawValue) ?? .monthly, date: candidate.nextDate),
                             amount: candidate.typicalAmount)
                         HStack(spacing: Spacing.s) {
+                            let who = candidate.merchantName ?? Self.unknownName
                             Button("Confirmă") { model.confirm(candidate, context: context) }
                                 .buttonStyle(.glassProminent)
+                                .accessibilityLabel(String(localized: "Confirmă abonamentul \(who)"))
                             Button("Nu e abonament") { model.dismiss(candidate, context: context) }
                                 .buttonStyle(.glass)
+                                .accessibilityLabel(String(localized: "\(who) nu e abonament"))
                         }
                         .controlSize(.small)
                     }

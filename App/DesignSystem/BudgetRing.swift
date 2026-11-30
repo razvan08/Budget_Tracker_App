@@ -5,15 +5,21 @@ import SwiftUI
 struct BudgetRing<Center: View>: View {
     var progress: Double
     var lineWidth: CGFloat = 14
+    /// Text complet pentru VoiceOver (ex. din `BudgetAccessibility.value`); implicit doar procentul.
+    var accessibilityValueText: String?
     private let center: Center
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown: Double = 0
     @State private var appeared = false
 
-    init(progress: Double, lineWidth: CGFloat = 14, @ViewBuilder center: () -> Center) {
+    init(
+        progress: Double, lineWidth: CGFloat = 14, accessibilityValueText: String? = nil,
+        @ViewBuilder center: () -> Center
+    ) {
         self.progress = progress
         self.lineWidth = lineWidth
+        self.accessibilityValueText = accessibilityValueText
         self.center = center()
     }
 
@@ -69,7 +75,7 @@ struct BudgetRing<Center: View>: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(String(localized: "Progres buget"))
-        .accessibilityValue(String(localized: "\(Int((clamped * 100).rounded())) la sută"))
+        .accessibilityValue(accessibilityValueText ?? String(localized: "\(BudgetAccessibility.percent(clamped)) la sută"))
     }
 }
 

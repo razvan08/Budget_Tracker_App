@@ -4,6 +4,7 @@ import SwiftUI
 
 /// Editorul bugetului unei categorii: limită recurentă sau doar pentru luna curentă; ștergere cu confirmare.
 struct CategoryBudgetEditorSheet: View {
+    @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 44
     let target: BudgetEditorTarget
     var onSaved: () -> Void
 
@@ -84,7 +85,7 @@ struct CategoryBudgetEditorSheet: View {
         let text = entry.displayText
         let name = target.name
         return Text("\(text) lei")
-            .font(.system(size: 44, weight: .heavy, design: .rounded))
+            .font(.system(size: amountSize, weight: .heavy, design: .rounded))
             .monospacedDigit()
             .foregroundStyle(.white)
             .lineLimit(1)

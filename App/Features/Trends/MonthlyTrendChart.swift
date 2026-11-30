@@ -54,14 +54,14 @@ struct MonthlyTrendChart: View {
 
     private var xAxis: some AxisContent {
         AxisMarks(values: .stride(by: .month)) { _ in
-            AxisValueLabel(format: Self.monthStyle).foregroundStyle(Color.white.opacity(0.6))
+            AxisValueLabel(format: Self.monthStyle).foregroundStyle(Color.white.opacity(0.7))
         }
     }
 
     private var yAxis: some AxisContent {
         AxisMarks(values: .automatic(desiredCount: 3)) { value in
             AxisGridLine().foregroundStyle(Color.white.opacity(0.08))
-            AxisValueLabel { Text(Self.axisText(value)) }.foregroundStyle(Color.white.opacity(0.4))
+            AxisValueLabel { Text(Self.axisText(value)) }.foregroundStyle(Color.white.opacity(0.7))
         }
     }
 

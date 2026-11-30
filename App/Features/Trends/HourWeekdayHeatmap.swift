@@ -36,13 +36,13 @@ struct HourWeekdayHeatmap: View {
 
     private var xAxis: some AxisContent {
         AxisMarks(values: [0, 6, 12, 18, 24]) { _ in
-            AxisValueLabel().foregroundStyle(Color.white.opacity(0.6))
+            AxisValueLabel().foregroundStyle(Color.white.opacity(0.7))
         }
     }
 
     private var yAxis: some AxisContent {
         AxisMarks { _ in
-            AxisValueLabel().foregroundStyle(Color.white.opacity(0.6))
+            AxisValueLabel().foregroundStyle(Color.white.opacity(0.7))
         }
     }
 

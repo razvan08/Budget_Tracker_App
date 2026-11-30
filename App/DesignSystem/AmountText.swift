@@ -7,17 +7,18 @@ struct AmountText: View {
     var showSign: Bool = false
     var size: CGFloat = 34
 
+    @ScaledMetric(relativeTo: .title) private var scale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Text(MoneyFormatter.format(money, showSign: showSign))
-            .font(.system(size: size, weight: .heavy, design: .rounded))
+            .font(.system(size: size * scale, weight: .heavy, design: .rounded))
             .monospacedDigit()
             // Double e doar un indiciu de direcție pentru numericText, nu un calcul cu bani.
             .contentTransition(.numericText(value: Double(money.minorUnits)))
             .animation(reduceMotion ? nil : Motion.standard, value: money)
             .lineLimit(1)
-            .minimumScaleFactor(0.6)
+            .minimumScaleFactor(0.5)
     }
 }
 

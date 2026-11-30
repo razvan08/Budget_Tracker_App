@@ -93,7 +93,8 @@ struct ProductSpendRowView: View {
                 .monospacedDigit()
                 .foregroundStyle(.white)
             if showsChevron {
-                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.white.opacity(0.5))
+                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.white.opacity(0.7))
+                .accessibilityHidden(true)
             }
         }
         .contentShape(Rectangle())

@@ -135,7 +135,8 @@ struct SpendingRowView: View {
                 Text(row.percentText).font(.caption).foregroundStyle(.white.opacity(0.7))
             }
             if showsChevron {
-                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.white.opacity(0.5))
+                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.white.opacity(0.7))
+                .accessibilityHidden(true)
             }
         }
         .contentShape(Rectangle())

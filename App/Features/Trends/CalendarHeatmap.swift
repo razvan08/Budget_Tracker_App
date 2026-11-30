@@ -20,7 +20,7 @@ struct CalendarHeatmap: View {
     private var header: some View {
         LazyVGrid(columns: columns, spacing: Spacing.xs) {
             ForEach(Array(weekdayLabels.enumerated()), id: \.offset) { item in
-                Text(item.element).font(.caption2).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+                Text(item.element).font(.caption2).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
             }
         }
     }
