@@ -128,3 +128,6 @@ schemes:
       targets:
         - BudgetTests
       gatherCoverageData: true
+      # Testele verifică textele în română (sursa); simulatorul CI rulează în engleză, iar de la M7 app-ul are și EN.
+      language: ro
+      region: RO

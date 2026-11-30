@@ -144,6 +144,7 @@ jobs:
         run: |
           if ! xcodebuild test-without-building \
             -project Budget.xcodeproj -scheme Budget \
+            -testLanguage ro -testRegion RO \
             -destination "${{ steps.sim.outputs.dest }}" \
             -derivedDataPath "$DERIVED_DATA" \
             -resultBundlePath build/TestResults.xcresult \
