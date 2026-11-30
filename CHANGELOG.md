@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.8.0 — M6: Widget-uri și Insights
+- **Widget-uri**:
+  - **mic** („Buget”): „Rămas azi” și inelul lunar. Fără buget setat, arată „Cheltuit luna asta”;
+  - **mediu** („Buget”): inelul, rămasul pe lună și ultimele 3 cheltuieli;
+  - **ecran blocat** („Buget pe ecranul blocat”): cerc, dreptunghi și rând.
+  - Se actualizează singure la miezul nopții.
+  - Sumele și numele comercianților sunt ascunse pe ecranul blocat. Cu blocarea Face ID pornită, sumele sunt ascunse în toate widget-urile.
+  - Dacă luna s-a schimbat și n-ai deschis aplicația, widget-ul arată „Deschide aplicația”.
+  - Adaugi un widget apăsând lung pe ecranul principal, apoi Editează → Adaugă widget → Buget.
+  - Widget-ul de test „Contor test” a dispărut.
+- **Insights luna asta** (card în Tendințe):
+  - schimbări pe categorii față de luna trecută;
+  - proiecția față de buget;
+  - comerciantul de top, cea mai mare cheltuială și ponderea weekend-ului.
+  - Cu Apple Intelligence, frazele sunt formulate natural, pe telefon. Fără el, apar texte standard.
+  - Cifrele sunt mereu calculate de aplicație, nu de model.
+  - În primele zile ale lunii pot apărea mai puține constatări.
+
+Fără permisiuni noi. Fără migrare de date față de v0.7.0.
+
 ## v0.7.0 — M6 (parțial): Bugete pe categorii, abonamente, backup automat, Face ID
 - **Bugete pe categorii** (Gestionare → Bugete pe categorii):
   - o limită lunară pentru fiecare categorie, cu bară de progres;

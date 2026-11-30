@@ -23,3 +23,15 @@ Ghid: `docs/SHORTCUTS_SETUP.md`.
 - [ ] Tranzacții: cardul „Înregistrează automat plățile Apple Pay” apare cât timp nu există nicio plată Apple Pay; „Configurează” deschide ghidul; X îl ascunde definitiv.
 - [ ] Ghidul: butonul Scurtături deschide aplicația Scurtături.
 - [ ] Gestionare → „Automatizare Apple Pay” arată „Ultima plată detectată” după testul de mai sus.
+
+## M6 — Widget-uri și Insights
+- [ ] Widget mic „Buget”: cu buget setat arată „Rămas azi” și inelul lunar; fără buget arată „Cheltuit luna asta”.
+- [ ] Widget mediu „Buget”: inelul, rămasul pe lună și ultimele 3 cheltuieli, cu sumele egale cu cele din Tranzacții.
+- [ ] Ecran blocat „Buget pe ecranul blocat” (cerc, dreptunghi, rând): sumele și numele comercianților sunt ascunse.
+- [ ] Redactare: cu Face ID oprit (Gestionare) sumele apar în widget-uri; cu Face ID pornit sunt ascunse în toate widget-urile.
+- [ ] StandBy: widget-urile mic și mediu se afișează corect, iar sumele respectă aceeași regulă de redactare.
+- [ ] Miezul nopții: lași telefonul peste 00:00 fără să deschizi aplicația, iar „Rămas azi” arată valoarea noii zile.
+- [ ] Lună nouă fără deschiderea aplicației: widget-ul arată „Deschide aplicația”; după ce deschizi aplicația, revine la date.
+- [ ] Card „Insights luna asta” în Tendințe: cu Apple Intelligence frazele sunt naturale; fără el apar texte standard; cifrele sunt aceleași în ambele cazuri.
+- [ ] Zilele 1–4 din lună: cardul Insights apare fără erori, cu mai puține constatări, și nu afișează cifre fără sens.
+- [ ] VoiceOver: widget-urile (inclusiv ecranul blocat) și cardul Insights sunt citite cu sens, iar sumele ascunse nu se citesc.
