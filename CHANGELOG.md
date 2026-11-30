@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.9.0 — M7: Polish
+Aplicația e mai rapidă cu multe tranzacții și mai ușor de folosit: accesibilitate, căutare mai rapidă și limba engleză.
+
+- **Mai rapid cu multe tranzacții** (testat pe 10.000 de tranzacții):
+  - căutarea în Tranzacții e mult mai rapidă; căutarea după sumă e de aproximativ 17 ori mai rapidă;
+  - lista se încarcă pe pagini, nu dintr-o dată;
+  - Acasă și Tendințe citesc mai puține date.
+- **Accesibilitate**:
+  - VoiceOver citește bugetul („65% din buget, rămas 350,00 lei”), rândurile de tranzacții, charturile și tastatura numerică („unu”, „doi”…);
+  - textul și iconițele cresc cu Dynamic Type;
+  - contrast mai bun;
+  - depășirea bugetului are și iconiță, nu doar culoare.
+- **Animație de zoom** de la tranzacție la editare. Dispare dacă ai „Reducere mișcare” pornit (Setări → Accesibilitate → Mișcare).
+- **Limba engleză**: dacă telefonul e în engleză, aplicația, widget-urile și textele permisiunilor apar în engleză. Sumele rămân în format românesc („1.234,56 lei”). Numele aplicației rămâne „Buget”.
+- **Intern**: datele de test folosesc nume inventate.
+
+Fără permisiuni noi. Fără migrare de date față de v0.8.0.
+
 ## v0.8.0 — M6: Widget-uri și Insights
 - **Widget-uri**:
   - **mic** („Buget”): „Rămas azi” și inelul lunar. Fără buget setat, arată „Cheltuit luna asta”;

@@ -35,3 +35,14 @@ Ghid: `docs/SHORTCUTS_SETUP.md`.
 - [ ] Card „Insights luna asta” în Tendințe: cu Apple Intelligence frazele sunt naturale; fără el apar texte standard; cifrele sunt aceleași în ambele cazuri.
 - [ ] Zilele 1–4 din lună: cardul Insights apare fără erori, cu mai puține constatări, și nu afișează cifre fără sens.
 - [ ] VoiceOver: widget-urile (inclusiv ecranul blocat) și cardul Insights sunt citite cu sens, iar sumele ascunse nu se citesc.
+
+## M7 — Polish
+- [ ] Fluiditate pe lista ta reală de tranzacții (nu e nevoie de 10.000): derulare fluidă, fără pauze când se încarcă paginile.
+- [ ] Căutare în Tranzacții după text și după sumă: rezultatele apar repede și sunt corecte.
+- [ ] VoiceOver pe Acasă, Tranzacții și Tendințe: bugetul se citește cu procent și rest („X% din buget, rămas Y lei”), rândurile au sumă, comerciant și categorie, iar charturile au o descriere.
+- [ ] VoiceOver pe tastatura numerică: cifrele se citesc („unu”, „doi”…).
+- [ ] Dynamic Type la AX5 (Setări → Accesibilitate → Afișare și dimensiunea textului → Dimensiuni mai mari): textele și iconițele cresc, nu se taie, iar nicio pagină nu are scroll orizontal.
+- [ ] „Reducere mișcare” pornită (Setări → Accesibilitate → Mișcare): tap pe o tranzacție deschide editarea fără animația de zoom. Oprită: animația apare.
+- [ ] Telefon în engleză: aplicația și widget-urile apar în engleză; sumele rămân în format „1.234,56 lei”; numele rămâne „Buget”.
+- [ ] Telefon în engleză: textele permisiunilor (cameră, Face ID) apar în engleză.
+- [ ] Telefon în română: aplicația și widget-urile arată neschimbate față de v0.8.0.
