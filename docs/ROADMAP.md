@@ -54,3 +54,4 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 
 ## M7 — Polish · `todo`
 - Animații, accesibilitate, performanță (10k tranzacții), localizare EN
+- Conversia fixture-urilor istorice cu mărci reale la nume inventate (fișierele marcate „fixture istoric”)

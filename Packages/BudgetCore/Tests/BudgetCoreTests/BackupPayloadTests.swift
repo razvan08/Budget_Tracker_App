@@ -1,3 +1,4 @@
+// fixtures: mărci reale permise — fixture istoric, anterior regulii — de convertit la nume inventate (ROADMAP M7)
 import Testing
 import Foundation
 @testable import BudgetCore

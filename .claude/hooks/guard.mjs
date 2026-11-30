@@ -8,8 +8,9 @@
 // Blochează cu exit 2 + mesaj pe stderr (mesajul ajunge la Claude ca feedback).
 import { readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
+import { join } from "node:path";
 import {
-  relPath, matchesAny, privacyViolations, isForbiddenDataFile, loadFrozen,
+  projectDir, relPath, matchesAny, privacyViolations, fixtureBrandViolations, isForbiddenDataFile, loadFrozen,
 } from "./rules.mjs";
 
 const [mode, ...args] = process.argv.slice(2);
@@ -45,6 +46,11 @@ switch (mode) {
     const v = privacyViolations(filePath, newText());
     if (v.length) block(`${filePath}: ${v.join("; ")}. Aplicația e 100% locală (CLAUDE.md regula 1–2). ` +
       `Dacă e cu adevărat necesar, oprește-te și cere aprobarea utilizatorului prin orchestrator.`);
+    let existing = "";
+    try { existing = readFileSync(join(projectDir(), filePath), "utf8"); } catch { existing = ""; }
+    const f = fixtureBrandViolations(filePath, newText(), existing);
+    if (f.length) block(`${filePath}: ${f.join("; ")}. Fixtures doar sintetice (CLAUDE.md regula 4). ` +
+      `Excepție doar cu marcaj explicit în fișier: // fixtures: mărci reale permise — <motiv>.`);
     break;
   }
   case "datafiles": {

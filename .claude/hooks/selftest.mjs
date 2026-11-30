@@ -27,6 +27,11 @@ const cases = [
   ["privacy blochează dependență remote", ["privacy"], write("Packages/BudgetCore/Package.swift", ".package(url: \"x\", from: \"1.0.0\")"), 2],
   ["privacy permite cod local", ["privacy"], write("App/Features/X.swift", "import SwiftUI\nstruct A {}"), 0],
   ["privacy ignoră docs", ["privacy"], write("docs/RELEASE.md", "https://github.com"), 0],
+  ["privacy blochează mărci reale în fixtures", ["privacy"], write("App/Tests/Persistence/NewTests.swift", "let m = \"Netflix\""), 2],
+  ["privacy blochează lanț real în teste BudgetCore", ["privacy"], write("Packages/BudgetCore/Tests/BudgetCoreTests/X.swift", "let m = \"KAUFLAND 0001\""), 2],
+  ["privacy permite fixtures inventate", ["privacy"], write("App/Tests/Persistence/NewTests.swift", "let m = \"Magazin Test A\""), 0],
+  ["privacy permite mărci reale cu marcaj explicit", ["privacy"], write("App/Tests/Persistence/NewTests.swift", "// fixtures: mărci reale permise — euristică\nlet m = \"Lidl\""), 0],
+  ["privacy permite mărci în sursa euristicii", ["privacy"], write("Packages/BudgetCore/Sources/BudgetCore/H.swift", "let k = \"lidl\""), 0],
   // datafiles
   ["datafiles blochează .sqlite", ["datafiles"], write("App/Tests/real.sqlite", "x"), 2],
   ["datafiles blochează poză bon", ["datafiles"], write("App/Tests/bon.jpg", "x"), 2],

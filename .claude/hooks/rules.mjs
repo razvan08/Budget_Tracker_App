@@ -47,6 +47,25 @@ export function privacyViolations(path, content) {
   return PRIVACY_RULES.filter(([re]) => re.test(content)).map(([, why]) => why);
 }
 
+// ---------- Fixtures sintetice (fără mărci reale) ----------
+/** Fișierele de test: fixtures trebuie să folosească nume inventate (CLAUDE.md regula 4). */
+export const FIXTURE_SCOPE = ["App/Tests/**/*.swift", "Widgets/**/Tests/**/*.swift", "Packages/**/Tests/**/*.swift"];
+/** Lanțuri/servicii reale frecvente pe bonuri și abonamente (case-insensitive, cuvânt întreg). */
+export const REAL_BRANDS = /\b(lidl|kaufland|carrefour|auchan|mega ?image|penny|selgros|omv|petrom|rompetrol|lukoil|glovo|tazz|emag|altex|dedeman|ikea|netflix|spotify|hbo|disney|starbucks|mcdonald'?s?|kfc|decathlon|zara|vodafone|enel|engie|uber)\b/i;
+/**
+ * Excepție explicită, în fișier: `// fixtures: mărci reale permise — <motiv>`
+ * (ex. teste pentru euristica de comercianți, care trebuie să recunoască lanțuri reale).
+ */
+export const REAL_BRANDS_OPT_OUT = /\/\/\s*fixtures:\s*m[ăa]rci reale permise/i;
+
+/** `content` = textul nou; `fileContent` = conținutul întreg al fișierului (pentru marcajul de excepție), dacă e cunoscut. */
+export function fixtureBrandViolations(path, content, fileContent = "") {
+  if (!matchesAny(path, FIXTURE_SCOPE)) return [];
+  if (REAL_BRANDS_OPT_OUT.test(content) || REAL_BRANDS_OPT_OUT.test(fileContent)) return [];
+  const m = content.match(REAL_BRANDS);
+  return m ? [`marcă/lanț real în fixtures („${m[0]}”) — folosește nume inventate (ex. „Magazin Test A”)`] : [];
+}
+
 // ---------- Fișiere cu date reale ----------
 export const FORBIDDEN_DATA_FILES = [
   "**/*.{store,sqlite,sqlite-shm,sqlite-wal,store-shm,store-wal,budgetbackup}",

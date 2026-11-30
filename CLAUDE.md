@@ -12,7 +12,7 @@ Aplicație iOS 26 de tracking al bugetului, **100% locală** (zero rețea, zero 
 1. **Fără rețea în app**: interzis `URLSession`, `import Network`, `WebKit`, SDK-uri terțe, URL-uri http(s) în `App/`, `Widgets/`, `Packages/`.
 2. **Zero dependențe externe** în app/pachete (SPM remote packages interzise fără aprobarea utilizatorului).
 3. **Nu schimba niciodată** `PRODUCT_BUNDLE_IDENTIFIER`, App Group ID-ul sau o schemă SwiftData deja lansată (vezi `.claude/frozen.txt`). Schimbare de schemă = `SchemaVN` nou + migrare + test de migrare.
-4. **Fără date personale reale** în repo: fixtures doar sintetice; fără imagini de bonuri reale, fără `.sqlite`/`.store`.
+4. **Fără date personale reale** în repo: fixtures doar sintetice, cu nume inventate pentru comercianți și mărci (guard-ul `privacy` blochează lanțurile reale în teste; excepție doar cu marcaj `// fixtures: mărci reale permise — <motiv>`); fără imagini de bonuri reale, fără `.sqlite`/`.store`.
 5. Nu edita `.pbxproj` — proiectul se generează din `project.yml` (XcodeGen).
 6. Logica pură merge în `Packages/BudgetCore` (fără UIKit/SwiftUI/SwiftData), ca să fie testabilă pe Linux.
 7. Bani: întotdeauna `Decimal` / `Money`, niciodată `Double`.
