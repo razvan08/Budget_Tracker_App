@@ -33,6 +33,14 @@ struct ManageView: View {
                     .listRowBackground(Color.white.opacity(0.08))
 
                     NavigationLink {
+                        SubscriptionsView()
+                    } label: {
+                        Label("Abonamente", systemImage: "repeat.circle")
+                            .foregroundStyle(.white)
+                    }
+                    .listRowBackground(Color.white.opacity(0.08))
+
+                    NavigationLink {
                         MerchantsView()
                     } label: {
                         Label("Comercianți", systemImage: "storefront")
