@@ -9,7 +9,7 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
 
     var version: Int
     var generatedAt: Date
-    /// `yyyy-MM`, luna pentru care s-a calculat.
+    /// `MonthPeriod.key` (`yyyy-MM`) al lunii pentru care s-a calculat.
     var monthKey: String
     /// Moneda de bază (ISO).
     var currency: String
@@ -48,14 +48,6 @@ struct WidgetSnapshot: Codable, Equatable, Sendable {
         var lhs = self
         lhs.generatedAt = other.generatedAt
         return lhs == other
-    }
-
-    /// `yyyy-MM` în calendarul dat (gregorian, independent de setările regionale).
-    static func monthKey(for date: Date, calendar: Calendar) -> String {
-        let parts = calendar.dateComponents([.year, .month], from: date)
-        let year = parts.year ?? 0
-        let month = parts.month ?? 0
-        return String(format: "%04d-%02d", year, month)
     }
 }
 
