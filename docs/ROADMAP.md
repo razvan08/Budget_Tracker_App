@@ -48,7 +48,7 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] RecurrenceDetector + calendar abonamente (#37, #39)
 - [x] Backup automat săptămânal (#40, #41)
 - [x] Face ID + blur în app switcher pentru ecranele cu sume (#42)
-- [ ] Widgets: datele (snapshot, ADR-0003) livrate (#43), UI-ul widget-urilor urmează. Live Activity a fost amânată în M7
+- [x] Widgets: mic, mediu și ecran blocat, pe snapshot-ul din App Group (ADR-0003) (#43, #45). Live Activity a fost amânată în M7
 - [ ] Insights lunare on-device
 - [ ] Redenumire/unire produse (alias persistent pentru potrivire → schemă nouă + migrare, necesită aprobare)
 
