@@ -7,11 +7,14 @@ struct MerchantAvatar: View {
     var color: Color
     var size: CGFloat = 44
 
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
     var body: some View {
+        let side = min(size * scale, size * 1.6)
         Text(MerchantInitials.initials(for: name))
-            .font(.system(size: size * 0.38, weight: .heavy, design: .rounded))
+            .font(.system(size: side * 0.38, weight: .heavy, design: .rounded))
             .foregroundStyle(.white)
-            .frame(width: size, height: size)
+            .frame(width: side, height: side)
             .background(
                 Circle().fill(LinearGradient(
                     colors: [color.opacity(0.9), color.opacity(0.45)],

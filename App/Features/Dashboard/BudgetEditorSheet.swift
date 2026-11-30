@@ -4,6 +4,7 @@ import SwiftUI
 
 /// Editorul limitei lunare: recurentă (în fiecare lună) sau doar pentru luna curentă.
 struct BudgetEditorSheet: View {
+    @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 44
     let monthKey: String
     let recurring: Money?
     let monthOverride: Money?
@@ -36,7 +37,7 @@ struct BudgetEditorSheet: View {
                 ScrollView {
                     VStack(spacing: Spacing.l) {
                         Text("\(entry.displayText) lei")
-                            .font(.system(size: 44, weight: .heavy, design: .rounded))
+                            .font(.system(size: amountSize, weight: .heavy, design: .rounded))
                             .monospacedDigit()
                             .foregroundStyle(.white)
                             .lineLimit(1)

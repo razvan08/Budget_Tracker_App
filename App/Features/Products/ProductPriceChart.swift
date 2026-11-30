@@ -77,7 +77,7 @@ struct ProductPriceChart: View {
         AxisMarks(position: .leading) { value in
             AxisValueLabel {
                 if let raw = value.as(Double.self) {
-                    Text(Self.axisLabel(raw)).foregroundStyle(Color.white.opacity(0.6))
+                    Text(Self.axisLabel(raw)).foregroundStyle(Color.white.opacity(0.7))
                 }
             }
         }
@@ -86,7 +86,7 @@ struct ProductPriceChart: View {
     private var xAxis: some AxisContent {
         AxisMarks(values: .automatic(desiredCount: 4)) { _ in
             AxisValueLabel(format: Self.dayStyle)
-                .foregroundStyle(Color.white.opacity(0.6))
+                .foregroundStyle(Color.white.opacity(0.7))
         }
     }
 

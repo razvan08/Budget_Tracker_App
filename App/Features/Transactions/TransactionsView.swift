@@ -137,6 +137,7 @@ struct TransactionsView: View {
                         if let tx = byID[row.id] {
                             Button { editing = tx } label: { TransactionRowView(transaction: tx) }
                                 .buttonStyle(.plain)
+                                .accessibilityHint(String(localized: "Atinge de două ori pentru a edita. Acțiuni: Șterge"))
                                 .listRowBackground(Color.clear)
                                 .listRowSeparator(.hidden)
                                 .listRowInsets(EdgeInsets(
@@ -169,7 +170,7 @@ struct TransactionsView: View {
             Spacer()
             Text(total).font(.subheadline.weight(.semibold)).monospacedDigit()
             if section.hasMixedCurrencies {
-                Text("+ alte monede").font(.caption).foregroundStyle(.white.opacity(0.6))
+                Text("+ alte monede").font(.caption).foregroundStyle(.white.opacity(0.7))
             }
         }
         .foregroundStyle(.white.opacity(0.85))
@@ -179,6 +180,7 @@ struct TransactionsView: View {
             section.hasMixedCurrencies
                 ? "\(title), total \(total) și alte monede"
                 : "\(title), total \(total)")
+        .accessibilityAddTraits(.isHeader)
     }
 
     /// Reface lista din baza de date (paginat dacă nu sunt filtre), apoi recalculează secțiunile.

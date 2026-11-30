@@ -33,7 +33,8 @@ struct CategoryBudgetsEntryCard<Refresh: Equatable>: View {
         HStack {
             Text("Bugete pe categorii").font(.headline).foregroundStyle(.white)
             Spacer()
-            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.white.opacity(0.5))
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.white.opacity(0.7))
+                .accessibilityHidden(true)
         }
     }
 

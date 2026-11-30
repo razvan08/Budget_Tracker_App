@@ -20,6 +20,8 @@ struct SpendingDonutChart: View {
     var body: some View {
         chart
             .overlay { center }
+            .accessibilityLabel(String(localized: "Distribuția cheltuielilor"))
+            .accessibilityValue(MoneyFormatter.format(total))
             .accessibilityChartDescriptor(SpendingChartDescriptor(rows: plotted, currency: total.currency))
             .haptic(.selection, trigger: selected?.id, condition: Self.didSelect)
     }

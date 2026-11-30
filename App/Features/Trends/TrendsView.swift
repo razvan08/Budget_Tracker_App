@@ -74,6 +74,7 @@ struct TrendsView: View {
         GlassCard {
             VStack(alignment: .leading, spacing: Spacing.m) {
                 Text(title).font(.headline).foregroundStyle(.white)
+                    .accessibilityAddTraits(.isHeader)
                 content()
             }
         }
@@ -116,14 +117,15 @@ struct MonthOverMonthCard: View {
 
     private func rowView(_ row: CategoryDeltaRow) -> some View {
         HStack(spacing: Spacing.m) {
-            Circle().fill(row.color).frame(width: 12, height: 12)
-            Text(row.name).font(.subheadline).foregroundStyle(.white).lineLimit(1)
+            Circle().fill(row.color).frame(width: 12, height: 12).accessibilityHidden(true)
+            Text(row.name).font(.subheadline).foregroundStyle(.white).lineLimit(2)
             Spacer(minLength: Spacing.s)
             Text(MoneyFormatter.format(row.delta, showSign: true))
                 .font(.subheadline.weight(.semibold))
                 .monospacedDigit()
                 .foregroundStyle(Self.color(forDelta: row.delta))
         }
+        .accessibilityElement(children: .combine)
     }
 
     /// Roșu dacă s-a cheltuit mai mult, verde dacă mai puțin.
@@ -150,7 +152,8 @@ struct TrendsEntryCard: View {
             Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(Neon.cyan)
             Text("Tendințe").font(.headline).foregroundStyle(.white)
             Spacer()
-            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.white.opacity(0.5))
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.white.opacity(0.7))
+                .accessibilityHidden(true)
         }
     }
 }

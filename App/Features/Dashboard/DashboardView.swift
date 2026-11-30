@@ -9,6 +9,8 @@ struct DashboardView: View {
     @State private var model = DashboardModel()
     @State private var showEditor = false
     @State private var savedTick = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .largeTitle) private var ringSize: CGFloat = 240
 
     /// Începutul lunii curente; schimbat la revenirea în prim-plan, ca semnalul să urmărească luna nouă.
     @State private var monthStart = DashboardView.currentMonthStart()
@@ -107,13 +109,15 @@ struct DashboardView: View {
     private func heroCard(_ summary: MonthlyBudgetSummary) -> some View {
         if let limit = summary.limit, let remaining = summary.remaining {
             GlassCard {
-                BudgetRing(progress: Self.displayProgress(summary.progress), lineWidth: 18) {
+                BudgetRing(
+                    progress: Self.displayProgress(summary.progress), lineWidth: 18,
+                    accessibilityValueText: BudgetAccessibility.value(
+                        progress: Self.displayProgress(summary.progress), remaining: remaining)
+                ) {
                     ringCenter(remaining: remaining, limit: limit)
                 }
-                .frame(width: 240, height: 240)
+                .frame(width: ringSize, height: ringSize)
                 .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Self.ringLabel(summary.progress, remaining: remaining))
             }
         }
     }
@@ -121,7 +125,7 @@ struct DashboardView: View {
     private func ringCenter(remaining: Money, limit: Money) -> some View {
         VStack(spacing: Spacing.xs) {
             if remaining.minorUnits < 0 {
-                Text("Depășit cu \(MoneyFormatter.format(Money(minorUnits: -remaining.minorUnits, currency: remaining.currency)))")
+                Label("Depășit cu \(MoneyFormatter.format(Money(minorUnits: -remaining.minorUnits, currency: remaining.currency)))", systemImage: "exclamationmark.triangle.fill")
                     .font(.system(.title3, design: .rounded).weight(.heavy))
                     .foregroundStyle(Neon.red)
                     .multilineTextAlignment(.center)
@@ -170,9 +174,12 @@ struct DashboardView: View {
     }
 
     private func statRow(_ title: LocalizedStringKey, _ money: Money) -> some View {
-        HStack {
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
+            : AnyLayout(HStackLayout(spacing: Spacing.m))
+        return layout {
             Text(title).foregroundStyle(.white.opacity(0.85))
-            Spacer(minLength: Spacing.m)
+            if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: Spacing.m) }
             AmountText(money: money, size: 20).foregroundStyle(.white)
         }
         .accessibilityElement(children: .combine)
@@ -184,15 +191,6 @@ struct DashboardView: View {
     private static func displayProgress(_ progress: Decimal?) -> Double {
         guard let progress else { return 0 }
         return max(0, NSDecimalNumber(decimal: progress).doubleValue)
-    }
-
-    private static func ringLabel(_ progress: Decimal?, remaining: Money) -> String {
-        let percent = Int((displayProgress(progress) * 100).rounded())
-        if remaining.minorUnits < 0 {
-            let over = MoneyFormatter.format(Money(minorUnits: -remaining.minorUnits, currency: remaining.currency))
-            return String(localized: "Buget consumat \(percent) la sută, depășit cu \(over)")
-        }
-        return String(localized: "Buget consumat \(percent) la sută, rămân \(MoneyFormatter.format(remaining))")
     }
 
     private static func daysText(_ days: Int) -> String {

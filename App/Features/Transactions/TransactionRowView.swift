@@ -8,6 +8,8 @@ struct TransactionRowView: View {
 
     private static let gray = Color(white: 0.55)
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         let row = transaction.row
         let name = displayName(row)
@@ -17,6 +19,8 @@ struct TransactionRowView: View {
         let subtitle = [row.categoryName, time].compactMap { $0 }.joined(separator: " · ")
         let amount = MoneyFormatter.format(row.amount)
         let isPending = transaction.status == .pending
+        let day = transaction.date.formatted(
+            .dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "ro_RO")))
 
         HStack(spacing: Spacing.m) {
             MerchantAvatar(name: name, color: color)
@@ -29,12 +33,12 @@ struct TransactionRowView: View {
                     Text(name)
                         .font(.headline)
                         .foregroundStyle(.white)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                 }
                 Text(subtitle)
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.75))
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
             }
             Spacer(minLength: Spacing.s)
             Text(amount)
@@ -48,7 +52,7 @@ struct TransactionRowView: View {
         .glassEffect(.regular, in: .rect(cornerRadius: Radius.chip + 6))
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(row.categoryName ?? String(localized: "fără categorie")), \(amount), \(time)\(isPending ? ", " + String(localized: "de verificat") : "")")
+        .accessibilityLabel("\(name), \(row.categoryName ?? String(localized: "fără categorie")), \(amount), \(day), \(time)\(isPending ? ", " + String(localized: "de verificat") : "")")
     }
 
     private func displayName(_ row: TransactionRow) -> String {

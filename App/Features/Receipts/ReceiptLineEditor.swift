@@ -3,13 +3,17 @@ import SwiftUI
 /// Rând editabil pentru o linie de bon: nume, cantitate, total linie.
 struct ReceiptLineEditor: View {
     @Binding var line: EditableReceiptLine
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.s) {
             nameField
-            HStack(spacing: Spacing.m) {
+            let layout = dynamicTypeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s))
+                : AnyLayout(HStackLayout(spacing: Spacing.m))
+            layout {
                 quantityField
-                Spacer(minLength: 0)
+                if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
                 totalField
             }
         }
@@ -29,7 +33,7 @@ struct ReceiptLineEditor: View {
             Text("Cant.").font(.caption).foregroundStyle(.white.opacity(0.7))
             TextField("1", text: $line.quantityText)
                 .keyboardType(.decimalPad)
-                .frame(width: 56)
+                .frame(minWidth: 56)
                 .monospacedDigit()
                 .accessibilityLabel(Text("Cantitate"))
         }

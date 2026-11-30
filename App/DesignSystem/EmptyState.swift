@@ -7,11 +7,13 @@ struct EmptyState: View {
     var message: String
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .largeTitle) private var symbolSize: CGFloat = 56
 
     var body: some View {
         VStack(spacing: Spacing.m) {
             Image(systemName: symbol)
-                .font(.system(size: 56, weight: .semibold))
+                .font(.system(size: symbolSize, weight: .semibold))
+                .accessibilityHidden(true)
                 .foregroundStyle(Neon.cyan)
                 .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
                 .padding(.bottom, Spacing.s)
