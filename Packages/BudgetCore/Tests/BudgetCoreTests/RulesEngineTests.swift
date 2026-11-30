@@ -1,3 +1,4 @@
+// fixtures: mărci reale permise — testează recunoașterea lanțurilor reale (euristică/normalizare comercianți)
 import Foundation
 import Testing
 @testable import BudgetCore

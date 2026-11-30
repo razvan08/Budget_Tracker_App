@@ -34,7 +34,7 @@ orchestrator (opus) ── sesiunea principală, "agent": "orchestrator" în set
 ## Garanții (guard-uri)
 | Guard | Când | Ce blochează |
 |---|---|---|
-| `privacy` | orice scriere | rețea, analytics, URL-uri, dependențe remote în codul app |
+| `privacy` | orice scriere | rețea, analytics, URL-uri, dependențe remote în codul app; mărci/lanțuri reale în fixtures de test (fără marcaj de excepție) |
 | `frozen` | orice scriere | schimbarea bundle ID, App Group, schemelor lansate |
 | `datafiles` | orice scriere | DB-uri, backup-uri, poze de bonuri în repo |
 | `bash` | orice comandă shell | force-push, ștergere tag/release, `reset --hard`, `--no-verify`, `rm -rf` periculos, commit cu date reale |
