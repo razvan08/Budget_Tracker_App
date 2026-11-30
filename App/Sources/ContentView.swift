@@ -6,6 +6,7 @@ import WidgetKit
 /// Va fi înlocuit de Dashboard în M2/M4.
 struct ContentView: View {
     @Binding var probe: UpdateProbe
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -72,7 +73,7 @@ struct ContentView: View {
     }
 
     private func increment() {
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.6)) {
             probe.counter += 1
             probe.updatedAt = .now
         }

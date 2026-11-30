@@ -27,6 +27,8 @@ struct TransactionsView: View {
     @State private var deleteTick = 0
     @State private var router = AppRouter.shared
     @State private var showInbox = false
+    @Namespace private var zoomNamespace
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var calendar: Calendar {
         var c = Calendar.current
@@ -82,7 +84,10 @@ struct TransactionsView: View {
             }
             .sheet(isPresented: $showAdd) { AddExpenseView() }
             .fullScreenCover(isPresented: $showScan) { ReceiptScanFlow() }
-            .sheet(item: $editing) { tx in AddExpenseView(editing: tx) }
+            .sheet(item: $editing) { tx in
+                AddExpenseView(editing: tx)
+                    .zoomDestination(sourceID: tx.id, in: zoomNamespace, reduceMotion: reduceMotion)
+            }
             .sheet(isPresented: $showFilters) {
                 TransactionFilterSheet(filter: $filter)
                     .presentationDetents([.medium, .large])
@@ -137,6 +142,7 @@ struct TransactionsView: View {
                         if let tx = byID[row.id] {
                             Button { editing = tx } label: { TransactionRowView(transaction: tx) }
                                 .buttonStyle(.plain)
+                                .zoomSource(id: tx.id, in: zoomNamespace)
                                 .accessibilityHint(String(localized: "Atinge de două ori pentru a edita. Acțiuni: Șterge"))
                                 .listRowBackground(Color.clear)
                                 .listRowSeparator(.hidden)

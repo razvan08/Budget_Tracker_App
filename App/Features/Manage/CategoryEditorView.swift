@@ -36,6 +36,8 @@ struct CategoryEditorView: View {
     @State private var parentID: UUID?
     @State private var errorMessage: String?
     @State private var saveTick = 0
+    @ScaledMetric(relativeTo: .title) private var previewIconSize: CGFloat = 26
+    @ScaledMetric(relativeTo: .title) private var previewBadgeSize: CGFloat = 56
     @State private var selectionTick = 0
     /// Blochează apeluri repetate (dublu-tap) între salvare și închidere.
     @State private var isFinishing = false
@@ -155,9 +157,9 @@ struct CategoryEditorView: View {
         Section {
             HStack(spacing: Spacing.m) {
                 Image(systemName: icon)
-                    .font(.system(size: 26, weight: .semibold))
+                    .font(.system(size: previewIconSize, weight: .semibold))
                     .foregroundStyle(tint)
-                    .frame(width: 56, height: 56)
+                    .frame(width: previewBadgeSize, height: previewBadgeSize)
                     .background(Circle().fill(tint.opacity(0.18)))
                     .overlay(Circle().strokeBorder(tint.opacity(0.6), lineWidth: 1.5))
                 Text(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
