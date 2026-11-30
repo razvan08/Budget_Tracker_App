@@ -167,8 +167,17 @@ struct MigrationTests {
         try withTempDirectory { (dir: URL) throws in
             let url = StoreLocator.storeURL(in: dir)
             try MigrationHarness.createStore(schema: SchemaV1.self, at: url, populate: MigrationHarness.populateV1)
-            let before = try Data(contentsOf: url)
-            try Data("x".utf8).write(to: dir.appending(path: StoreSnapshot.snapshotsDirectoryName))
+            // Nu comparăm octeții fișierului: închiderea asincronă a containerului din `createStore` poate face
+            // checkpoint WAL (rescrie fișierul principal) oricând, deci octeții/mtime sunt instabili. Verificăm
+            // invarianții logici: setul de fișiere store (fără -wal/-shm, care pot apărea/dispărea la checkpoint),
+            // lipsa markerului și datele intacte.
+            func storeFileNames() throws -> Set<String> {
+                Set(try FileManager.default.contentsOfDirectory(atPath: dir.path)
+                    .filter { !$0.hasSuffix("-wal") && !$0.hasSuffix("-shm") })
+            }
+            let namesBefore = try storeFileNames()
+            let blocker = dir.appending(path: StoreSnapshot.snapshotsDirectoryName)
+            try Data("x".utf8).write(to: blocker)
 
             #expect(throws: StoreSnapshotError.self) {
                 _ = try PersistenceController.openStore(at: url, currentVersion: current,
@@ -176,7 +185,13 @@ struct MigrationTests {
             }
             #expect(StoreSnapshot(storeURL: url).readMarker() == nil)
             #expect(FileManager.default.fileExists(atPath: url.path))
-            #expect(try Data(contentsOf: url) == before)
+            // Nimic mutat/șters/adăugat în afară de blocker-ul pus de test; blocker-ul rămâne neatins.
+            #expect(try storeFileNames() == namesBefore.union([StoreSnapshot.snapshotsDirectoryName]))
+            #expect(try Data(contentsOf: blocker) == Data("x".utf8))
+            // Store-ul nu a fost migrat/modificat: se deschide la schema V1 și toate datele sunt la locul lor.
+            let container = try PersistenceController.makeContainer(url: url)
+            defer { withExtendedLifetime(container) {} }
+            try MigrationHarness.verifyV1Data(in: ModelContext(container), categories: 1)
         }
     }
 }
