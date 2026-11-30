@@ -58,6 +58,12 @@ struct CategoryBudgetEditorSheet: View {
                 Toggle("Doar pentru luna aceasta", isOn: $onlyThisMonth)
                     .foregroundStyle(.white)
                     .tint(Neon.cyan)
+                    .onChange(of: onlyThisMonth) { loadEntryForMode() }
+            }
+            if !onlyThisMonth, target.monthOverride != nil {
+                Text("Luna aceasta are o limită separată, care rămâne activă.")
+                    .font(.footnote)
+                    .foregroundStyle(Neon.amber)
             }
             if let errorMessage {
                 Text(errorMessage)
@@ -93,6 +99,12 @@ struct CategoryBudgetEditorSheet: View {
             Text(onlyThisMonth ? "Șterge bugetul acestei luni" : "Șterge bugetul recurent")
         }
         .foregroundStyle(Neon.red)
+    }
+
+    /// La comutare se încarcă limita modului ales (dacă există una).
+    private func loadEntryForMode() {
+        let stored = onlyThisMonth ? target.monthOverride : target.recurring
+        if let stored { entry = AmountEntry(money: stored) }
     }
 
     private func save() {

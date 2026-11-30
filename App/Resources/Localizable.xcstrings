@@ -2140,6 +2140,16 @@
           }
         }
       }
+    },
+    "Luna aceasta are o limită separată, care rămâne activă." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This month has a separate limit, which stays active."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

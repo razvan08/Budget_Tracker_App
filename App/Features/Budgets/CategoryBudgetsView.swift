@@ -8,6 +8,8 @@ struct CategoryBudgetsView: View {
     @State private var model = CategoryBudgetsModel()
     @State private var sheet: ActiveSheet?
     @State private var savedTick = 0
+    /// Editorul de deschis după ce sheet-ul pickerului s-a închis complet.
+    @State private var pendingEditor: BudgetEditorTarget?
 
     private enum ActiveSheet: Identifiable {
         case picker
@@ -24,7 +26,7 @@ struct CategoryBudgetsView: View {
     var body: some View {
         screen
             .onAppear { reload() }
-            .sheet(item: $sheet) { item in sheetContent(item) }
+            .sheet(item: $sheet, onDismiss: openPendingEditor) { item in sheetContent(item) }
             .haptic(.success, trigger: savedTick)
     }
 
@@ -85,7 +87,8 @@ struct CategoryBudgetsView: View {
         switch item {
         case .picker:
             CategoryBudgetPickerSheet(options: model.availableOptions) { option in
-                sheet = .editor(model.target(for: option))
+                pendingEditor = model.target(for: option)
+                sheet = nil
             }
         case .editor(let target):
             CategoryBudgetEditorSheet(target: target) {
@@ -93,6 +96,12 @@ struct CategoryBudgetsView: View {
                 savedTick += 1
             }
         }
+    }
+
+    private func openPendingEditor() {
+        guard let target = pendingEditor else { return }
+        pendingEditor = nil
+        sheet = .editor(target)
     }
 
     private func reload() {

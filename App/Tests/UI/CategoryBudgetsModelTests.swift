@@ -47,4 +47,17 @@ struct CategoryBudgetsModelTests {
         #expect(row.percentText == "120%")
         #expect(row.projectionExceedsLimit)
     }
+
+    @Test func percentIsRoundedDown() {
+        func row(_ progress: Decimal) -> CategoryBudgetRow {
+            let status = CategoryBudgetStatus(
+                budgetID: UUID(), categoryID: UUID(), monthKey: "2026-11",
+                spent: Money(minorUnits: 0), limit: Money(minorUnits: 10_000), progress: progress,
+                remaining: Money(minorUnits: 0), crossedThresholds: [], projectedMonthEnd: Money(minorUnits: 0))
+            return CategoryBudgetRow(status: status, option: option("Test"))
+        }
+        #expect(row(Decimal(796) / Decimal(1000)).percentText == "79%")
+        #expect(row(Decimal(29) / Decimal(100)).percentText == "29%")
+        #expect(row(1).percentText == "100%")
+    }
 }

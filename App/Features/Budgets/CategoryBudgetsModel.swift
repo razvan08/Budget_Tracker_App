@@ -63,8 +63,13 @@ struct CategoryBudgetRow: Identifiable, Equatable {
     var ratio: Double { BudgetLevel.ratio(status.progress) }
     var isOver: Bool { status.remaining.minorUnits < 0 }
 
+    /// Procent rotunjit în jos (79,6% nu devine „80%”, ca să nu contrazică culoarea).
     var percentText: String {
-        "\(Int(min(ratio * 100, 9_999).rounded()))%"
+        var scaled = status.progress * 100
+        var floored = Decimal()
+        NSDecimalRound(&floored, &scaled, 0, .down)
+        let value = NSDecimalNumber(decimal: floored).doubleValue
+        return "\(Int(min(max(value, 0), 9_999)))%"
     }
 
     var spentOfLimitText: String {
