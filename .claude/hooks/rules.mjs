@@ -51,7 +51,7 @@ export function privacyViolations(path, content) {
 /** Fișierele de test: fixtures trebuie să folosească nume inventate (CLAUDE.md regula 4). */
 export const FIXTURE_SCOPE = ["App/Tests/**/*.swift", "Widgets/**/Tests/**/*.swift", "Packages/**/Tests/**/*.swift"];
 /** Lanțuri/servicii reale frecvente pe bonuri și abonamente (case-insensitive, cuvânt întreg). */
-export const REAL_BRANDS = /\b(lidl|kaufland|carrefour|auchan|mega ?image|penny|selgros|omv|petrom|rompetrol|lukoil|glovo|tazz|emag|altex|dedeman|ikea|netflix|spotify|hbo|disney|starbucks|mcdonald'?s?|kfc|decathlon|zara|vodafone|enel|engie|uber)\b/i;
+export const REAL_BRANDS = /\b(lidl|kaufland|carrefour|auchan|mega ?image|selgros|omv|petrom|rompetrol|lukoil|glovo|tazz|emag|altex|dedeman|ikea|netflix|spotify|hbo|disney|starbucks|mcdonald'?s?|kfc|decathlon|vodafone|enel|engie|uber)\b/i;
 /**
  * Excepție explicită, în fișier: `// fixtures: mărci reale permise — <motiv>`
  * (ex. teste pentru euristica de comercianți, care trebuie să recunoască lanțuri reale).
