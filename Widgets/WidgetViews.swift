@@ -272,17 +272,29 @@ private struct InlineView: View {
 
 // MARK: - Previews (date sintetice)
 
-private func previewEntries() -> [BudgetEntry] {
-    [.sample(at: .now),
-     .sample(at: .now, spentMinor: 255_000),
-     .sample(at: .now, spentMinor: 320_000),
-     .sample(at: .now, limitMinor: nil),
-     .sample(at: .now, locked: true),
-     BudgetEntry(date: .now, snapshot: nil, isLocked: false)]
+// `timeline:` acceptă doar intrări individuale (TimelineEntryBuilder), nu un array.
+private enum PreviewEntries {
+    static var normal: BudgetEntry { BudgetEntry.sample(at: .now) }
+    static var warning: BudgetEntry { BudgetEntry.sample(at: .now, spentMinor: 255_000) }
+    static var over: BudgetEntry { BudgetEntry.sample(at: .now, spentMinor: 320_000) }
+    static var noBudget: BudgetEntry { BudgetEntry.sample(at: .now, limitMinor: nil) }
+    static var locked: BudgetEntry { BudgetEntry.sample(at: .now, locked: true) }
+    static var empty: BudgetEntry { BudgetEntry(date: .now, snapshot: nil, isLocked: false) }
 }
 
-#Preview("Mic", as: .systemSmall) { BudgetSummaryWidget() } timeline: { previewEntries() }
-#Preview("Mediu", as: .systemMedium) { BudgetSummaryWidget() } timeline: { previewEntries() }
-#Preview("Cerc", as: .accessoryCircular) { BudgetLockScreenWidget() } timeline: { previewEntries() }
-#Preview("Dreptunghi", as: .accessoryRectangular) { BudgetLockScreenWidget() } timeline: { previewEntries() }
-#Preview("Rând", as: .accessoryInline) { BudgetLockScreenWidget() } timeline: { previewEntries() }
+#Preview("Mic", as: .systemSmall) { BudgetSummaryWidget() } timeline: {
+    PreviewEntries.normal; PreviewEntries.warning; PreviewEntries.over
+    PreviewEntries.noBudget; PreviewEntries.locked; PreviewEntries.empty
+}
+#Preview("Mediu", as: .systemMedium) { BudgetSummaryWidget() } timeline: {
+    PreviewEntries.normal; PreviewEntries.over; PreviewEntries.locked; PreviewEntries.empty
+}
+#Preview("Cerc", as: .accessoryCircular) { BudgetLockScreenWidget() } timeline: {
+    PreviewEntries.normal; PreviewEntries.warning; PreviewEntries.locked
+}
+#Preview("Dreptunghi", as: .accessoryRectangular) { BudgetLockScreenWidget() } timeline: {
+    PreviewEntries.normal; PreviewEntries.noBudget; PreviewEntries.empty
+}
+#Preview("Rând", as: .accessoryInline) { BudgetLockScreenWidget() } timeline: {
+    PreviewEntries.normal; PreviewEntries.over
+}
