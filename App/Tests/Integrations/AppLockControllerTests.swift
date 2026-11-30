@@ -6,19 +6,24 @@ import Testing
 private final class FakeAuthenticator: DeviceAuthenticating, @unchecked Sendable {
     private let lock = NSLock()
     private var _result: Bool
-    private var _available: Bool
+    private var _availability: DeviceAuthAvailability
+    private var _delay = false
     private var _calls = 0
 
-    init(result: Bool = true, available: Bool = true) {
+    init(result: Bool = true, availability: DeviceAuthAvailability = .available, delay: Bool = false) {
         _result = result
-        _available = available
+        _availability = availability
+        _delay = delay
     }
 
     var calls: Int { lock.withLock { _calls } }
     func set(result: Bool) { lock.withLock { _result = result } }
-    func canAuthenticate() -> Bool { lock.withLock { _available } }
+    func set(availability: DeviceAuthAvailability) { lock.withLock { _availability = availability } }
+    func availability() -> DeviceAuthAvailability { lock.withLock { _availability } }
     func authenticate(reason: String) async -> Bool {
-        lock.withLock {
+        let delay = lock.withLock { _delay }
+        if delay { try? await Task.sleep(for: .milliseconds(50)) }
+        return lock.withLock {
             _calls += 1
             return _result
         }
@@ -41,10 +46,15 @@ struct AppLockControllerTests {
         let clock: Clock
 
         @MainActor
-        init(authResult: Bool = true, enabledPersisted: Bool = false) throws {
+        init(
+            authResult: Bool = true,
+            enabledPersisted: Bool = false,
+            availability: DeviceAuthAvailability = .available,
+            delay: Bool = false
+        ) throws {
             defaults = try #require(UserDefaults(suiteName: suite))
             if enabledPersisted { defaults.set(true, forKey: AppLockController.enabledKey) }
-            auth = FakeAuthenticator(result: authResult)
+            auth = FakeAuthenticator(result: authResult, availability: availability, delay: delay)
             clock = Clock()
         }
 
@@ -168,5 +178,86 @@ struct AppLockControllerTests {
         let c = env.makeController()
         #expect(c.isEnabled)
         #expect(c.isLocked)
+    }
+
+    @Test("unlock fără cod pe telefon: deblocat și dezactivat")
+    func unlockWithoutPasscodeDisables() async throws {
+        let env = try Env(enabledPersisted: true)
+        defer { env.cleanUp() }
+        let c = env.makeController()
+        #expect(c.isLocked)
+        env.auth.set(availability: .noPasscode)
+        #expect(await c.unlock())
+        #expect(!c.isLocked)
+        #expect(!c.isEnabled)
+        #expect(!env.defaults.bool(forKey: AppLockController.enabledKey))
+        #expect(env.auth.calls == 0)
+    }
+
+    @Test("didBecomeActive fără cod dezactivează lock-ul")
+    func becomeActiveWithoutPasscodeDisables() async throws {
+        let env = try Env(enabledPersisted: true)
+        defer { env.cleanUp() }
+        let c = env.makeController()
+        env.auth.set(availability: .noPasscode)
+        c.didBecomeActive()
+        #expect(!c.isEnabled)
+        #expect(!c.isLocked)
+        #expect(!c.isAvailable)
+    }
+
+    @Test("Init enabled fără cod: nu rămâne blocat")
+    func initEnabledWithoutPasscode() throws {
+        let env = try Env(enabledPersisted: true, availability: .noPasscode)
+        defer { env.cleanUp() }
+        let c = env.makeController()
+        #expect(!c.isLocked)
+        #expect(!c.isEnabled)
+        #expect(!env.defaults.bool(forKey: AppLockController.enabledKey))
+    }
+
+    @Test("setEnabled(false) cu eroare tranzitorie: refuzat")
+    func disableWhileTransientlyUnavailable() async throws {
+        let env = try Env(enabledPersisted: true, availability: .unavailable)
+        defer { env.cleanUp() }
+        let c = env.makeController()
+        #expect(!(await c.setEnabled(false)))
+        #expect(c.isEnabled)
+        #expect(c.isLocked)
+        #expect(env.auth.calls == 0)
+    }
+
+    @Test("setEnabled(false) fără cod: permis fără prompt")
+    func disableWithoutPasscode() async throws {
+        let env = try Env(enabledPersisted: true)
+        defer { env.cleanUp() }
+        let c = env.makeController()
+        env.auth.set(availability: .noPasscode)
+        #expect(await c.setEnabled(false))
+        #expect(!c.isEnabled)
+        #expect(env.auth.calls == 0)
+    }
+
+    @Test("setEnabled(true) fără cod: false")
+    func enableWithoutPasscode() async throws {
+        let env = try Env(availability: .noPasscode)
+        defer { env.cleanUp() }
+        let c = env.makeController()
+        #expect(!(await c.setEnabled(true)))
+        #expect(!c.isEnabled)
+        #expect(!c.isAvailable)
+    }
+
+    @Test("unlock concurent: un singur prompt")
+    func concurrentUnlockSinglePrompt() async throws {
+        let env = try Env(enabledPersisted: true, delay: true)
+        defer { env.cleanUp() }
+        let c = env.makeController()
+        async let a = c.unlock()
+        async let b = c.unlock()
+        let results = await [a, b]
+        #expect(env.auth.calls == 1)
+        #expect(results.filter { $0 }.count == 1)
+        #expect(!c.isLocked)
     }
 }

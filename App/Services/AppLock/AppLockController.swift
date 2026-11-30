@@ -19,6 +19,8 @@ final class AppLockController {
 
     private(set) var isEnabled: Bool
     private(set) var isLocked: Bool
+    /// Reevaluată la init și la `didBecomeActive()`; observabilă din UI.
+    private(set) var isAvailable: Bool
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let authenticator: any DeviceAuthenticating
@@ -34,32 +36,40 @@ final class AppLockController {
         self.defaults = defaults
         self.authenticator = authenticator
         self.now = now
-        let enabled = defaults.bool(forKey: Self.enabledKey)
+        let availability = authenticator.availability()
+        var enabled = defaults.bool(forKey: Self.enabledKey)
+        // Cod șters cât lock-ul era activ: nu ne putem autentifica niciodată, deci dezactivăm (altfel blocaj permanent).
+        if enabled && availability == .noPasscode {
+            enabled = false
+            defaults.set(false, forKey: Self.enabledKey)
+        }
         self.isEnabled = enabled
         self.isLocked = enabled
+        self.isAvailable = availability == .available
     }
-
-    var isAvailable: Bool { authenticator.canAuthenticate() }
 
     func didEnterBackground() {
         lastBackgroundAt = now()
     }
 
     func didBecomeActive() {
+        refreshAvailability()
         // Fără `.background` de la ultima activare (ex. revenire din prompt-ul Face ID) nu reevaluăm:
         // `AppLockPolicy` tratează `nil` ca pornire la rece (blocare), caz acoperit deja de `init`.
         guard let last = lastBackgroundAt else { return }
-        isLocked = isLocked || AppLockPolicy.shouldLock(
+        isLocked = isEnabled && (isLocked || AppLockPolicy.shouldLock(
             isEnabled: isEnabled,
             lastBackgroundAt: last,
             now: now()
-        )
+        ))
         lastBackgroundAt = nil
     }
 
     /// Cere autentificare. Un singur prompt odată: apelurile concurente întorc `false` fără prompt nou.
+    /// Dacă telefonul nu mai are cod, lock-ul se dezactivează și rezultatul e `true` (deblocat).
     @discardableResult
     func unlock() async -> Bool {
+        refreshAvailability()
         guard isLocked else { return true }
         guard !isAuthenticating else { return false }
         isAuthenticating = true
@@ -67,12 +77,18 @@ final class AppLockController {
         let ok = await authenticator.authenticate(
             reason: String(localized: "Deblochează Buget pentru a vedea datele tale.")
         )
-        if ok { isLocked = false }
-        return ok
+        if ok {
+            isLocked = false
+            return true
+        }
+        // Eșecul poate veni din ștergerea codului în timpul prompt-ului.
+        refreshAvailability()
+        return !isLocked
     }
 
     /// Pornirea și oprirea cer autentificare reușită; la eșec starea rămâne neschimbată.
-    /// Excepție: dacă dispozitivul nu mai poate autentifica deloc (cod șters), oprirea e permisă ca să nu rămână utilizatorul blocat.
+    /// Excepție: oprirea fără prompt DOAR când telefonul nu mai are cod (`.noPasscode`).
+    /// O indisponibilitate tranzitorie (`.unavailable`) refuză, ca blocarea să nu poată fi ocolită.
     @discardableResult
     func setEnabled(_ on: Bool) async -> Bool {
         if on == isEnabled { return true }
@@ -80,25 +96,42 @@ final class AppLockController {
         isAuthenticating = true
         defer { isAuthenticating = false }
 
+        let availability = authenticator.availability()
+        isAvailable = availability == .available
         let ok: Bool
-        if on {
-            guard authenticator.canAuthenticate() else { return false }
+        switch (on, availability) {
+        case (true, .available):
             ok = await authenticator.authenticate(
                 reason: String(localized: "Confirmă pentru a activa blocarea aplicației.")
             )
-        } else if authenticator.canAuthenticate() {
+        case (false, .available):
             ok = await authenticator.authenticate(
                 reason: String(localized: "Confirmă pentru a dezactiva blocarea aplicației.")
             )
-        } else {
+        case (false, .noPasscode):
             ok = true
+        default:
+            ok = false
         }
         guard ok else { return false }
 
-        isEnabled = on
-        defaults.set(on, forKey: Self.enabledKey)
+        persistEnabled(on)
         isLocked = false
         lastBackgroundAt = nil
         return true
+    }
+
+    private func refreshAvailability() {
+        let availability = authenticator.availability()
+        isAvailable = availability == .available
+        if isEnabled && availability == .noPasscode {
+            persistEnabled(false)
+            isLocked = false
+        }
+    }
+
+    private func persistEnabled(_ on: Bool) {
+        isEnabled = on
+        defaults.set(on, forKey: Self.enabledKey)
     }
 }

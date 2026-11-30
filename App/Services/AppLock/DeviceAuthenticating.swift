@@ -1,10 +1,19 @@
 import Foundation
 import LocalAuthentication
 
+enum DeviceAuthAvailability: Sendable, Equatable {
+    /// Se poate autentifica (biometrie sau cod).
+    case available
+    /// Telefonul nu mai are cod setat: autentificarea nu va mai fi posibilă niciodată până la setarea unui cod.
+    case noPasscode
+    /// Indisponibil din alt motiv, posibil tranzitoriu (blocat după încercări greșite, eroare de sistem).
+    case unavailable
+}
+
 /// Abstracție peste autentificarea dispozitivului, ca logica de blocare să fie testabilă cu un fake.
 protocol DeviceAuthenticating: Sendable {
-    /// `true` dacă dispozitivul poate autentifica proprietarul (biometrie sau cod setat).
-    func canAuthenticate() -> Bool
+    /// Starea curentă a autentificării pe dispozitiv (biometrie sau cod).
+    func availability() -> DeviceAuthAvailability
     /// `false` la eșec sau anulare. Nu aruncă niciodată.
     func authenticate(reason: String) async -> Bool
 }
@@ -14,9 +23,13 @@ protocol DeviceAuthenticating: Sendable {
 struct LocalDeviceAuthenticator: DeviceAuthenticating {
     init() {}
 
-    func canAuthenticate() -> Bool {
+    func availability() -> DeviceAuthAvailability {
         var error: NSError?
-        return LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: &error)
+        if LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) { return .available }
+        if let error, error.domain == LAError.errorDomain, error.code == LAError.passcodeNotSet.rawValue {
+            return .noPasscode
+        }
+        return .unavailable
     }
 
     func authenticate(reason: String) async -> Bool {
