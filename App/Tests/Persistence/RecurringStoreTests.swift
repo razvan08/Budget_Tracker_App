@@ -192,8 +192,8 @@ struct RecurringStoreTests {
     @Test func dismissedMerchantKeysListsOnlyUnconfirmed() throws {
         let (container, ctx, store) = try makeStack()
         defer { withExtendedLifetime(container) {} }
-        let dismissed = BudgetMerchant(canonicalName: "Kaufland")
-        let confirmedMerchant = BudgetMerchant(canonicalName: "Netflix")
+        let dismissed = BudgetMerchant(canonicalName: "Magazin Test C")
+        let confirmedMerchant = BudgetMerchant(canonicalName: "Serviciu Test A")
         ctx.insert(dismissed)
         ctx.insert(confirmedMerchant)
         let rule = BudgetRecurringRule(expectedAmountMinor: 1_000, isConfirmed: true)
