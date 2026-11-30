@@ -21,7 +21,7 @@ enum CategoryStoreError: Error, Equatable, Sendable {
     case invalidReassignmentTarget
 }
 
-/// CRUD pentru categorii. Nu schimbă schema; folosește doar modelele `SchemaV1` (prin typealias-uri).
+/// CRUD pentru categorii. Nu schimbă schema; folosește doar modelele din schema curentă (prin typealias-uri).
 /// Validarea de nume/ierarhie e în `BudgetCore.CategoryHierarchy`. Nu atinge `CategorySeeder`:
 /// o categorie de sistem ștearsă nu revine (seeder-ul ține minte ID-urile deja semănate).
 @MainActor

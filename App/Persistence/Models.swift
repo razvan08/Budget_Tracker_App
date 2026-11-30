@@ -1,21 +1,21 @@
 import Foundation
 
-// Alias-uri către modelele din ULTIMA schemă. La `SchemaV2` se schimbă DOAR acest fișier.
+// Alias-uri către modelele din ULTIMA schemă (acum `SchemaV2`). La `SchemaV3` se schimbă DOAR acest fișier.
 //
 // Prefix `Budget*` intenționat: `Transaction` e tip SwiftUI, `Tag` e tip Swift Testing,
 // `CategorizationRule` există și în BudgetCore, iar `Budget` e numele modulului aplicației.
-typealias BudgetCategory = SchemaV1.Category
-typealias BudgetMerchant = SchemaV1.Merchant
-typealias BudgetTransaction = SchemaV1.Transaction
-typealias BudgetTransactionSplit = SchemaV1.TransactionSplit
-typealias BudgetReceipt = SchemaV1.Receipt
-typealias BudgetReceiptItem = SchemaV1.ReceiptItem
-typealias BudgetProduct = SchemaV1.Product
-typealias BudgetPricePoint = SchemaV1.PricePoint
-typealias BudgetLimit = SchemaV1.Budget
-typealias BudgetRecurringRule = SchemaV1.RecurringRule
-typealias BudgetTag = SchemaV1.Tag
-typealias StoredCategorizationRule = SchemaV1.CategorizationRule
+typealias BudgetCategory = SchemaV2.Category
+typealias BudgetMerchant = SchemaV2.Merchant
+typealias BudgetTransaction = SchemaV2.Transaction
+typealias BudgetTransactionSplit = SchemaV2.TransactionSplit
+typealias BudgetReceipt = SchemaV2.Receipt
+typealias BudgetReceiptItem = SchemaV2.ReceiptItem
+typealias BudgetProduct = SchemaV2.Product
+typealias BudgetPricePoint = SchemaV2.PricePoint
+typealias BudgetLimit = SchemaV2.Budget
+typealias BudgetRecurringRule = SchemaV2.RecurringRule
+typealias BudgetTag = SchemaV2.Tag
+typealias StoredCategorizationRule = SchemaV2.CategorizationRule
 
 // Enum-uri de stocare: valorile raw sunt CONTRACT cu datele de pe disc — nu se redenumesc, doar se adaugă.
 enum TransactionSource: String, Sendable, CaseIterable {

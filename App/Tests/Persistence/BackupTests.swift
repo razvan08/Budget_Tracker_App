@@ -52,6 +52,7 @@ private func populateSample(_ ctx: ModelContext) throws {
     let product = BudgetProduct(canonicalName: "Lapte", variant: "1.5% grăsime")
     ctx.insert(product)
     product.category = child
+    product.aliases = ["Lapte Brand Test 1L", "Lapte Vechi; Test ș"]
 
     let item = BudgetReceiptItem(rawText: "LAPTE", quantity: Decimal(string: "1.375")!, unitPriceMinor: 799, totalMinor: 1099, currency: "RON")
     ctx.insert(item)
@@ -212,6 +213,51 @@ struct BackupTests {
         #expect(tx.date == Date(timeIntervalSinceReferenceDate: 800_000_000.123456))
         let tag = try #require(tx.tags.first)
         #expect(tag.transactions.count == 1)
+        let product = try #require(try ctx2.fetch(FetchDescriptor<BudgetProduct>()).first)
+        #expect(product.aliases == ["Lapte Brand Test 1L", "Lapte Vechi; Test ș"])
+    }
+
+    @Test func payloadCarriesAliasesAndSchemaVersion200() throws {
+        let (container, ctx) = try makeBackupStack()
+        defer { withExtendedLifetime(container) {} }
+        try populateSample(ctx)
+        let payload = try BackupMapper.makePayload(from: ctx, appBuild: "1", now: fixedNow)
+        #expect(payload.schemaVersion == "2.0.0")
+        #expect(payload.formatVersion == 1)
+        #expect(payload.products.first?.aliases == ["Lapte Brand Test 1L", "Lapte Vechi; Test ș"])
+        // Prin JSON: cheia `aliases` apare și se decodează înapoi identic.
+        let decoded = try BackupPayload.makeDecoder().decode(BackupPayload.self, from: BackupPayload.makeEncoder().encode(payload))
+        #expect(decoded.schemaVersion == "2.0.0")
+        #expect(decoded.products == payload.products)
+    }
+
+    @Test func restoringOldPayloadWithoutAliasesGivesEmptyAliases() throws {
+        let (c1, source) = try makeBackupStack()
+        let (c2, target) = try makeBackupStack()
+        defer { withExtendedLifetime((c1, c2)) {} }
+        try populateSample(source)
+        let current = try BackupMapper.makePayload(from: source, appBuild: "1", now: fixedNow)
+
+        // Payload în forma v0.9: fără cheia `aliases` pe produse, schemaVersion 1.0.0.
+        var json = try #require(try JSONSerialization.jsonObject(with: BackupPayload.makeEncoder().encode(current)) as? [String: Any])
+        var products = try #require(json["products"] as? [[String: Any]])
+        for index in products.indices { products[index].removeValue(forKey: "aliases") }
+        json["products"] = products
+        json["schemaVersion"] = "1.0.0"
+        let old = try BackupPayload.makeDecoder().decode(BackupPayload.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(old.products.count == 1 && old.products.allSatisfy { $0.aliases.isEmpty })
+        try old.validate()
+
+        // Țintă care are deja aliasuri pe același produs: restaurarea înlocuiește complet → goale.
+        try BackupMapper.restore(current, into: target)
+        #expect(try #require(try target.fetch(FetchDescriptor<BudgetProduct>()).first).aliases.count == 2)
+        try BackupMapper.restore(old, into: target)
+        let products2 = try target.fetch(FetchDescriptor<BudgetProduct>())
+        #expect(products2.count == 1)
+        #expect(products2.allSatisfy { $0.aliases == [] })
+        #expect(products2.first?.canonicalName == "Lapte")
+        #expect(try count(BudgetPricePoint.self, target) == 1)
+        #expect(try count(BudgetReceiptItem.self, target) == 1)
     }
 
     @Test func importRestoresIntoSameStoreWithIdenticalIDs() throws {

@@ -2,7 +2,7 @@ import BudgetCore
 import Foundation
 import SwiftData
 
-/// Conversie între modelele SwiftData (SchemaV1) și `BackupPayload`. Rulează pe `ModelContext`-ul primit,
+/// Conversie între modelele SwiftData (schema curentă) și `BackupPayload`. Rulează pe `ModelContext`-ul primit,
 /// sincron, pe firul apelantului.
 enum BackupMapper {
     // MARK: - Export
@@ -56,7 +56,7 @@ enum BackupMapper {
         }
         let productRecords: [ProductRecord] = byID(products, { $0.id }).map {
             ProductRecord(id: $0.id, canonicalName: $0.canonicalName, variant: $0.variant,
-                          categoryID: $0.category?.id)
+                          categoryID: $0.category?.id, aliases: $0.aliases)
         }
         let pricePointRecords: [PricePointRecord] = byID(pricePoints, { $0.id }).map {
             PricePointRecord(id: $0.id, date: $0.date, unitPriceMinor: $0.unitPriceMinor,
@@ -162,7 +162,7 @@ enum BackupMapper {
             let products = upsert(payload.products, existing: oldProducts, context: context,
                                   recordID: { $0.id }, modelID: { $0.id },
                                   make: { BudgetProduct(id: $0.id, canonicalName: $0.canonicalName) }) { m, r in
-                m.canonicalName = r.canonicalName; m.variant = r.variant
+                m.canonicalName = r.canonicalName; m.variant = r.variant; m.aliases = r.aliases
             }
             let pricePoints = upsert(payload.pricePoints, existing: oldPricePoints, context: context,
                                      recordID: { $0.id }, modelID: { $0.id },

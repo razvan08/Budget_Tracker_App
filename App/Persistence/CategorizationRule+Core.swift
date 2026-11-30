@@ -1,7 +1,7 @@
 import BudgetCore
 import Foundation
 
-extension SchemaV1.CategorizationRule {
+extension SchemaV2.CategorizationRule {
     /// Conversie spre motorul din BudgetCore. `nil` dacă regula nu are categorie sau `kindRaw` e necunoscut.
     /// Sumele min/max au moneda regulii (implicit RON).
     func toCore() -> BudgetCore.CategorizationRule? {
