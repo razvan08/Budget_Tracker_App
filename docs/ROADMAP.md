@@ -44,7 +44,7 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] Istoric de prețuri, comparație între magazine, drill-down comerciant → produs (#32, #33)
 
 ## M6 — Extra · `in-progress`
-- [ ] Bugete pe categorii + alerte 80/100% (logică, persistență, UI, notificări locale)
+- [x] Bugete pe categorii + alerte 80/100% (logică, persistență, UI, notificări locale) (#35, #36)
 - [ ] RecurrenceDetector + calendar abonamente
 - [ ] Backup automat săptămânal
 - [ ] Face ID + blur în app switcher pentru ecranele cu sume
