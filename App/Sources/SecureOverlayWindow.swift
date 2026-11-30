@@ -15,6 +15,8 @@ final class SecureOverlayController {
 
         if overlay == .none {
             window.isUserInteractionEnabled = false
+            setOtherWindowsAccessibilityHidden(false, except: window)
+            host.view.accessibilityViewIsModal = false
             guard !window.isHidden else { return }
             UIView.animate(
                 withDuration: 0.15,
@@ -31,9 +33,21 @@ final class SecureOverlayController {
             window.isHidden = false
             host.view.setNeedsLayout()
             host.view.layoutIfNeeded()
+            // VoiceOver nu are voie să ajungă la ferestrele de dedesubt (sheet-uri cu sume).
+            host.view.accessibilityViewIsModal = true
+            setOtherWindowsAccessibilityHidden(true, except: window)
+            if overlay == .lock {
+                UIAccessibility.post(notification: .screenChanged, argument: host.view)
+            }
             // Tastatura aplicației nu trebuie să rămână deschisă sub overlay.
             UIApplication.shared.sendAction(
                 #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        }
+    }
+
+    private func setOtherWindowsAccessibilityHidden(_ hidden: Bool, except overlayWindow: UIWindow) {
+        for other in overlayWindow.windowScene?.windows ?? [] where other !== overlayWindow {
+            other.accessibilityElementsHidden = hidden
         }
     }
 
