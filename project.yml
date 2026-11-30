@@ -77,6 +77,10 @@ targets:
     sources:
       - Widgets
       - App/Shared
+    dependencies:
+      # Aceeași dependență ca la target-ul Budget (ADR-0003: snapshot-ul de widget folosește tipuri din BudgetCore).
+      # Produs static (vezi Package.swift): se leagă în app și în extensie, fiecare cu propria copie; nu se embedează.
+      - package: BudgetCore
     entitlements:
       path: Widgets/Supporting/BudgetWidgets.entitlements
       properties:
