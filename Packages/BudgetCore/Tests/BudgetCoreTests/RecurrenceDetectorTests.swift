@@ -168,4 +168,25 @@ struct RecurrenceDetectorTests {
         #expect(r1.map(\.merchantKey) == ["mid", "alfa", "zeta"])
         #expect(r1 == r2)
     }
+
+    @Test func advanceHelper() {
+        let cal = Self.cal
+        let feb = RecurrenceDetector.advance(Self.d(2026, 1, 31), cadence: .monthly, steps: 1, calendar: cal)
+        #expect(feb == Self.d(2026, 2, 28))
+        let mar = RecurrenceDetector.advance(feb, cadence: .monthly, steps: 1, calendar: cal)
+        #expect(mar == Self.d(2026, 3, 31))
+        #expect(RecurrenceDetector.advance(Self.d(2026, 1, 15), cadence: .monthly, steps: 1, calendar: cal) == Self.d(2026, 2, 15))
+        #expect(RecurrenceDetector.advance(Self.d(2026, 1, 15), cadence: .quarterly, steps: 2, calendar: cal) == Self.d(2026, 7, 15))
+        #expect(RecurrenceDetector.advance(Self.d(2026, 2, 28), cadence: .monthly, steps: 1, calendar: cal, anchorDay: 28) == Self.d(2026, 3, 28))
+        #expect(RecurrenceDetector.advance(Self.d(2026, 3, 2), cadence: .weekly, steps: 3, calendar: cal) == Self.d(2026, 3, 23))
+        #expect(RecurrenceDetector.advance(Self.d(2026, 3, 2), cadence: .biweekly, steps: 1, calendar: cal) == Self.d(2026, 3, 16))
+        #expect(RecurrenceDetector.advance(Self.d(2024, 2, 29), cadence: .yearly, steps: 1, calendar: cal) == Self.d(2025, 2, 28))
+        #expect(RecurrenceDetector.advance(Self.d(2026, 3, 2), cadence: .weekly, steps: 0, calendar: cal) == Self.d(2026, 3, 2))
+    }
+
+    @Test func upcomingIDIncludesCadence() {
+        let a = UpcomingPayment(merchantKey: "k", merchantName: nil, cadence: .weekly, date: Self.d(2026, 3, 1), amount: .zero)
+        let b = UpcomingPayment(merchantKey: "k", merchantName: nil, cadence: .monthly, date: Self.d(2026, 3, 1), amount: .zero)
+        #expect(a.id != b.id)
+    }
 }

@@ -63,13 +63,15 @@ public struct RecurrenceCandidate: Sendable, Hashable, Identifiable {
 public struct UpcomingPayment: Sendable, Hashable, Identifiable {
     public var merchantKey: String
     public var merchantName: String?
+    public var cadence: Cadence
     public var date: Date
     public var amount: Money
-    public var id: String { merchantKey + "|" + String(Int(date.timeIntervalSince1970)) }
+    public var id: String { merchantKey + "|" + cadence.rawValue + "|" + String(Int(date.timeIntervalSince1970)) }
 
-    public init(merchantKey: String, merchantName: String?, date: Date, amount: Money) {
+    public init(merchantKey: String, merchantName: String?, cadence: Cadence, date: Date, amount: Money) {
         self.merchantKey = merchantKey
         self.merchantName = merchantName
+        self.cadence = cadence
         self.date = date
         self.amount = amount
     }
@@ -120,19 +122,21 @@ public enum RecurrenceDetector {
     }
 
     /// Plățile prevăzute în `[from, to)`: proiectează din `nextDate` cu cadența. Sortat după dată, apoi `merchantKey`.
+    /// O plată restantă (`nextDate < from`) nu apare ca atare; apar doar ocurențele proiectate care cad în interval.
     public static func upcoming(
         _ candidates: [RecurrenceCandidate], from: Date, to: Date, calendar: Calendar
     ) -> [UpcomingPayment] {
         guard from < to else { return [] }
         var result: [UpcomingPayment] = []
         for c in candidates {
-            let anchor = c.anchorDay > 0 ? c.anchorDay : calendar.component(.day, from: c.nextDate)
+            let anchor: Int? = c.anchorDay > 0 ? c.anchorDay : nil
             var step = 0
-            while step < 5_000, let date = advance(c.nextDate, c.cadence, steps: step, anchor: anchor, calendar: calendar) {
+            while step < 5_000 {
+                let date = advance(c.nextDate, cadence: c.cadence, steps: step, calendar: calendar, anchorDay: anchor)
                 if date >= to { break }
                 if date >= from {
                     result.append(UpcomingPayment(merchantKey: c.merchantKey, merchantName: c.merchantName,
-                                                  date: date, amount: c.typicalAmount))
+                                                  cadence: c.cadence, date: date, amount: c.typicalAmount))
                 }
                 step += 1
             }
@@ -209,9 +213,9 @@ public enum RecurrenceDetector {
         }
         guard let chosen = best else { return nil }
 
-        let countBase = Decimal(chosen.rule.cadence == .yearly ? 2 : 4)
+        let base = chosen.rule.cadence == .yearly ? 2 : 4
         let regularity = Decimal(chosen.hits) / Decimal(intervals.count)
-        let countFactor = Decimal(min(count, Int(truncating: countBase as NSDecimalNumber))) / countBase
+        let countFactor = Decimal(min(count, base)) / Decimal(base)
         let confidence = regularity * countFactor
         guard confidence >= minConfidence else { return nil }
 
@@ -234,32 +238,40 @@ public enum RecurrenceDetector {
             let lastComponent = days[count - 1]
             anchor = lastComponent == lastDayOfMonth ? (days.max() ?? lastComponent) : lastComponent
         }
-        let effectiveAnchor = anchor > 0 ? anchor : calendar.component(.day, from: lastExact)
-        guard let next = advance(lastExact, chosen.rule.cadence, steps: 1, anchor: effectiveAnchor, calendar: calendar) else {
-            return nil
-        }
+        let next = advance(lastExact, cadence: chosen.rule.cadence, steps: 1, calendar: calendar,
+                           anchorDay: anchor > 0 ? anchor : nil)
         return RecurrenceCandidate(
             merchantKey: key, merchantName: name, cadence: chosen.rule.cadence,
             typicalAmount: Money(minorUnits: median, currency: currency), amountVaries: varies,
             lastDate: lastExact, nextDate: next, occurrences: count, confidence: confidence, anchorDay: anchor)
     }
 
-    /// `base` + `steps` cadențe; lunar/trimestrial păstrează ziua de ancorare (clamp la finalul lunii).
-    private static func advance(_ base: Date, _ cadence: Cadence, steps: Int, anchor: Int, calendar: Calendar) -> Date? {
+    /// `date` avansată cu `steps` cadențe, calculat direct (fără buclă); `steps <= 0` întoarce `date`.
+    /// Pentru `.monthly` / `.quarterly` ancora e `anchorDay` dacă e dat; altfel 31 dacă `date` cade în ultima zi a
+    /// lunii, altfel ziua din `date`; ziua se limitează la lungimea lunii țintă (31 ian → 28 feb → 31 mar).
+    /// Compromis: fără `anchorDay`, o ancoră reală de 28 februarie devine 31 din martie.
+    /// `weekly`, `biweekly` și `yearly` adună direct (29 feb + 1 an → 28 feb).
+    public static func advance(
+        _ date: Date, cadence: Cadence, steps: Int, calendar: Calendar, anchorDay: Int? = nil
+    ) -> Date {
+        guard steps > 0 else { return date }
         switch cadence {
-        case .weekly: return calendar.date(byAdding: .day, value: 7 * steps, to: base)
-        case .biweekly: return calendar.date(byAdding: .day, value: 14 * steps, to: base)
-        case .yearly: return calendar.date(byAdding: .year, value: steps, to: base)
+        case .weekly: return calendar.date(byAdding: .day, value: 7 * steps, to: date) ?? date
+        case .biweekly: return calendar.date(byAdding: .day, value: 14 * steps, to: date) ?? date
+        case .yearly: return calendar.date(byAdding: .year, value: steps, to: date) ?? date
         case .monthly, .quarterly:
             let months = (cadence == .monthly ? 1 : 3) * steps
-            var parts = calendar.dateComponents([.year, .month, .hour, .minute, .second], from: base)
+            let day = calendar.component(.day, from: date)
+            let currentLength = calendar.range(of: .day, in: .month, for: date)?.count ?? 31
+            let anchor = anchorDay ?? (day == currentLength ? 31 : day)
+            var parts = calendar.dateComponents([.year, .month, .hour, .minute, .second], from: date)
             parts.day = 1
             guard let first = calendar.date(from: parts),
                   let shifted = calendar.date(byAdding: .month, value: months, to: first),
-                  let length = calendar.range(of: .day, in: .month, for: shifted)?.count else { return nil }
+                  let length = calendar.range(of: .day, in: .month, for: shifted)?.count else { return date }
             var target = calendar.dateComponents([.year, .month, .hour, .minute, .second], from: shifted)
             target.day = min(max(anchor, 1), length)
-            return calendar.date(from: target)
+            return calendar.date(from: target) ?? date
         }
     }
 
