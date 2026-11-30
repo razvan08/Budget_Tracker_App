@@ -16,6 +16,15 @@
       "category": "utilities",
       "versions": [
         {
+          "version": "0.9.0",
+          "buildVersion": "65",
+          "date": "2026-11-30T21:48:37Z",
+          "localizedDescription": "M7: mai rapid cu multe tranzacții, accesibilitate (VoiceOver, Dynamic Type), animație zoom, limba engleză. Fără migrare de date.",
+          "downloadURL": "https://github.com/razvan08/Budget_Tracker_App/releases/download/v0.9.0/Budget.ipa",
+          "size": 2813327,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.8.0",
           "buildVersion": "58",
           "date": "2026-11-30T18:45:19Z",
