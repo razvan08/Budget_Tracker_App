@@ -7,6 +7,9 @@ struct NotificationDraft: Sendable, Equatable {
     let body: String
     let categoryIdentifier: String
     let userInfo: [String: String]
+    /// `nil` = identificator aleatoriu (comportamentul tranzacțiilor).
+    var identifier: String? = nil
+    var threadIdentifier: String? = nil
 }
 
 enum TransactionNotificationContent {

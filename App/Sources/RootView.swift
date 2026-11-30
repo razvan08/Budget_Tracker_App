@@ -29,6 +29,7 @@ struct RootView: View {
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             await PendingAutoCategorizer.run(container: modelContext.container)
+            await BudgetAlertService.evaluate(container: modelContext.container)
         }
         // Imagini de bonuri rămase orfane (anulări, crash-uri): se șterg o dată la pornire.
         .task { sweepReceiptImages() }

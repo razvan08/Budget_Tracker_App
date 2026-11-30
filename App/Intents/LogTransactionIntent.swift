@@ -27,7 +27,6 @@ struct LogTransactionIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let text = await Self.run(amount: amount, merchant: merchant, card: card, now: Date())
-        // TODO(M6-budget): verificare de buget (alertă la 80% și 100%).
         return .result(dialog: IntentDialog(stringLiteral: text))
     }
 
@@ -42,6 +41,9 @@ struct LogTransactionIntent: AppIntent {
                 await TransactionNotifier.post(draft)  // best-effort, nu aruncă
             }
             WidgetCenter.shared.reloadAllTimelines()
+            if case .logged(_, _, _, _, let status) = result, status == .confirmed {
+                await BudgetAlertService.evaluate(container: container, now: now)  // best-effort, nu aruncă
+            }
             return message(for: result)
         } catch {
             return String(localized: "Nu am putut salva plata. Deschide aplicația.")

@@ -77,6 +77,7 @@ struct DashboardView: View {
                     emptyCard
                 }
                 statsCard(summary)
+                CategoryBudgetsEntryCard(refresh: signature)
                 SpendingEntryCard(refresh: signature)
                 TrendsEntryCard()
             }
