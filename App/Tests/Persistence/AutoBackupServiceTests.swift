@@ -7,10 +7,11 @@ import Testing
 @MainActor
 @Suite("AutoBackupService")
 struct AutoBackupServiceTests {
-    private static let now = Date(timeIntervalSince1970: 1_800_000_000)
-    private static let password = "parola de test ăîșț"
+    nonisolated private static let now = Date(timeIntervalSince1970: 1_800_000_000)
+    nonisolated private static let password = "parola de test ăîșț"
 
     /// Totul izolat: store in-memory, folder temporar, parolă în memorie, UserDefaults cu suită unică.
+    @MainActor
     private struct Fixture {
         let container: ModelContainer
         let context: ModelContext
