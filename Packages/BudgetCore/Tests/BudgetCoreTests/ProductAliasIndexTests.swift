@@ -99,4 +99,19 @@ private func uid(_ n: Int) -> UUID {
         #expect(index.resolve(rawName: "LAPTE ALFA 1L") == uid(1))
         #expect(index.resolve(rawName: "LAPTE BETA 1L") == uid(1))
     }
+
+    @Test func emptyKeysAreIgnored() {
+        let index = Index([
+            Entry(id: uid(1), canonicalName: "***", variant: nil, aliases: ["###", "Lapte Alfa 1L"]),
+        ])
+        #expect(index.resolve(rawName: "") == nil)
+        #expect(index.resolve(rawName: "***") == nil)
+        #expect(index.owner(ofKey: "") == nil)
+        #expect(index.resolve(rawName: "Lapte Alfa 1L") == uid(1))
+        let target = Entry(id: uid(2), canonicalName: "Pâine", variant: nil)
+        let src = Entry(id: uid(3), canonicalName: "***", variant: nil, aliases: ["", "Pâine Neagră"])
+        #expect(Index.mergedAliases(target: target, sources: [src]) == ["Pâine Neagră"])
+        let old = Entry(id: uid(4), canonicalName: "---", variant: nil)
+        #expect(Index.renamedAliases(old: old, newCanonical: "Unt", newVariant: nil).isEmpty)
+    }
 }

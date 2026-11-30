@@ -55,12 +55,14 @@ public struct ProductAliasIndex<ID: Hashable & Sendable & CustomStringConvertibl
 
     /// Titlul unei linii de bon → id produs (cheie proprie, apoi alias); `nil` = produs nou.
     public func resolve(rawName: String) -> ID? {
-        owner(ofKey: ProductNormalizer.normalize(rawName).key)
+        let key = Self.key(forTitle: rawName)
+        return key.isEmpty ? nil : owner(ofKey: key)
     }
 
     /// Proprietarul unei chei: cheia proprie are prioritate față de aliasuri. Pentru detectarea coliziunilor.
     public func owner(ofKey key: String) -> ID? {
-        ownKeys[key] ?? aliasKeys[key]
+        guard !key.isEmpty else { return nil }
+        return ownKeys[key] ?? aliasKeys[key]
     }
 
     // MARK: - Helperi
@@ -72,8 +74,11 @@ public struct ProductAliasIndex<ID: Hashable & Sendable & CustomStringConvertibl
     }
 
     /// Cheia unui titlu (funcția de cheie existentă a `ProductNormalizer`).
+    /// Titlurile fără nicio literă/cifră (gol, „***”) întorc `""` și sunt ignorate de index
+    /// (altfel normalizatorul le-ar mapa pe „Produs”).
     public static func key(forTitle title: String) -> String {
-        ProductNormalizer.normalize(title).key
+        guard title.contains(where: { $0.isLetter || $0.isNumber }) else { return "" }
+        return ProductNormalizer.normalize(title).key
     }
 
     /// Aliasurile țintei după unire: aliasurile ei + titlul fiecărei surse + aliasurile surselor,
@@ -99,7 +104,7 @@ public struct ProductAliasIndex<ID: Hashable & Sendable & CustomStringConvertibl
         var result: [(key: String, text: String)] = []
         for text in candidates {
             let key = key(forTitle: text)
-            guard !text.trimmingCharacters(in: .whitespaces).isEmpty, seen.insert(key).inserted else { continue }
+            guard !key.isEmpty, seen.insert(key).inserted else { continue }
             result.append((key, text))
         }
         result.sort { $0.key != $1.key ? $0.key < $1.key : $0.text < $1.text }
@@ -107,6 +112,7 @@ public struct ProductAliasIndex<ID: Hashable & Sendable & CustomStringConvertibl
     }
 
     private static func insert(_ dict: inout [String: ID], key: String, id: ID) {
+        guard !key.isEmpty else { return }
         if let existing = dict[key], existing.description <= id.description { return }
         dict[key] = id
     }
