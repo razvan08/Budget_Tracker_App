@@ -27,9 +27,10 @@ import Testing
 
     @Test func missingCategoryFallsBack() async {
         let n = await narrate(.categoryIncrease(categoryID: nil, current: ron(300), previous: ron(200), percent: 50))
-        #expect(n.title.hasPrefix("Fără categorie"))
+        let fallback = String(localized: "Fără categorie")  // localizat ca în app (simulatorul poate rula în engleză)
+        #expect(n.title.hasPrefix(fallback))
         let unknown = await narrate(.categoryIncrease(categoryID: UUID(), current: ron(300), previous: ron(200), percent: 50))
-        #expect(unknown.title.hasPrefix("Fără categorie"))
+        #expect(unknown.title.hasPrefix(fallback))
     }
 
     @Test func budgetProjections() async {
