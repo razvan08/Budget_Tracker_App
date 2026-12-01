@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.11.1 — M8: fix-uri din folosire
+- **Proiecție final de lună** (Acasă și Bugete pe categorii): nu mai afișează cifre uriașe la început de lună.
+  - apare abia din ziua 7 (până atunci scrie „Din ziua 7”);
+  - abonamentele confirmate se adună o singură dată, nu se înmulțesc cu zilele lunii;
+  - sub cifră e o explicație: cât vei cheltui până la final de lună dacă păstrezi ritmul de până acum.
+- **Pe categorii**: atingerea unei categorii deschide direct pagina ei.
+- **Notificări cu blocarea Face ID pornită**: aplicația nu mai rămâne blocată pe ecranul cu lacăt; butonul „Deblochează” funcționează întotdeauna.
+
+Fără permisiuni noi. Fără migrare de date față de v0.11.0.
+
 ## v0.11.0 — M8: Abonamente automate și filtre salvate
 - **Abonamente înregistrate automat** (pentru abonamentele trase direct de pe card, care nu declanșează automatizarea din Shortcuts):
   - în ziua plății primești o notificare „<Comerciant> · <sumă> azi”, iar cheltuiala apare în „De verificat” cu eticheta „Abonament”;
