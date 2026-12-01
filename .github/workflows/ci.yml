@@ -86,8 +86,8 @@ jobs:
     if: >
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && needs.changes.outputs.ios == 'true')
-    # macos-26 a rămas des fără runner alocat (2026-12-01); macos-15 cu Xcode 26 produce același build.
-    runs-on: macos-15
+    # 2026-12-01: GitHub are lipsă de capacitate pe runner-ele macOS arm64 (job-uri nealocate); Intel cu Xcode 26 produce același build.
+    runs-on: macos-15-intel
     timeout-minutes: 40
     env:
       DERIVED_DATA: ${{ github.workspace }}/build/DerivedData
