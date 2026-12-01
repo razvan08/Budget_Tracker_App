@@ -29,7 +29,7 @@ struct MonthNavigationTests {
 
     @Test func spendingModelGoesBackAndReloads() throws {
         let (container, context) = try seededContext()
-        _ = container
+        defer { withExtendedLifetime(container) {} }
         let model = SpendingModel(calendar: calendar, now: { date(2026, 5, 20) })
         model.load(context: context)
         #expect(model.period.key == "2026-05")
@@ -50,7 +50,7 @@ struct MonthNavigationTests {
 
     @Test func trendsModelGoesBackAcrossYearBoundary() throws {
         let (container, context) = try seededContext()
-        _ = container
+        defer { withExtendedLifetime(container) {} }
         let model = TrendsModel(calendar: calendar, now: { date(2026, 1, 15) })
         model.load(context: context)
         #expect(model.period.key == "2026-01")
