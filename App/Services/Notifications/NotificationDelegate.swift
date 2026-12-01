@@ -16,32 +16,58 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 }
 
+/// Delegate-ul NU este izolat pe MainActor și folosește variantele cu completion handler:
+/// variantele `async` ale protocolului provoacă crash de izolare (dispatch_assert_queue) la runtime
+/// cu Swift 6 / iOS 18+ când sunt implementate într-o clasă neizolată. Din `response` (non-Sendable)
+/// se extrag doar string-uri, iar munca reală rulează explicit pe MainActor.
 final class NotificationResponder: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
     static let shared = NotificationResponder()
 
-    func userNotificationCenter(
-        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
-    ) async -> UNNotificationPresentationOptions {
-        [.banner, .list]
+    /// `completionHandler` e apelat de sistem pe orice thread și o singură dată; îl apelăm o singură dată.
+    private struct Completion<T>: @unchecked Sendable {
+        let call: (T) -> Void
     }
 
-    func userNotificationCenter(
-        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
-    ) async {
-        let action = response.actionIdentifier
-        let txID = (response.notification.request.content.userInfo[TransactionNotificationContent.txIDKey] as? String)
-            .flatMap { UUID(uuidString: $0) }
-        let identifier = response.notification.request.identifier
-        if response.notification.request.content.categoryIdentifier == BudgetAlertContent.category {
-            await MainActor.run { AppRouter.shared.selectedTab = .dashboard }
-            return
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .list])
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let request = response.notification.request
+        let tap = NotificationTap.parse(
+            actionIdentifier: response.actionIdentifier,
+            categoryIdentifier: request.content.categoryIdentifier,
+            requestIdentifier: request.identifier,
+            txIDString: request.content.userInfo[TransactionNotificationContent.txIDKey] as? String)
+        let done = Completion<Void> { completionHandler() }
+        Task { @MainActor in
+            await Self.perform(tap)
+            done.call(())
         }
-        let confirmed = await MainActor.run { Self.handle(action: action, txID: txID) }
-        if confirmed {
-            UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [identifier])
-            if action == TransactionNotifier.confirmAction {
-                await Self.evaluateBudgetAlerts()
+    }
+
+    @MainActor
+    static func perform(_ tap: NotificationTap) async {
+        switch tap {
+        case .budgetAlert:
+            AppRouter.shared.selectedTab = .dashboard
+        case .open(let id):
+            open(id)
+        case .confirm(let id, let identifier):
+            if confirm(id) {
+                UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [identifier])
+                await evaluateBudgetAlerts()
             }
+        case .ignore:
+            break
         }
     }
 
@@ -50,20 +76,6 @@ final class NotificationResponder: NSObject, UNUserNotificationCenterDelegate, @
     private static func evaluateBudgetAlerts() async {
         guard let container = try? SharedModelContainer.container() else { return }
         await BudgetAlertService.evaluate(container: container)
-    }
-
-    /// `true` dacă tranzacția a fost confirmată din notificare.
-    @MainActor
-    static func handle(action: String, txID: UUID?) -> Bool {
-        switch action {
-        case TransactionNotifier.confirmAction:
-            return confirm(txID)
-        case TransactionNotifier.changeCategoryAction, UNNotificationDefaultActionIdentifier:
-            open(txID)
-        default:
-            break
-        }
-        return false
     }
 
     /// Pending ⇒ inbox; deja confirmată ⇒ editorul tranzacției.
