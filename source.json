@@ -16,6 +16,15 @@
       "category": "utilities",
       "versions": [
         {
+          "version": "0.11.0",
+          "buildVersion": "81",
+          "date": "2026-12-01T18:03:55Z",
+          "localizedDescription": "Abonamente înregistrate automat (notificare în ziua plății), filtre salvate și export CSV pe filtru în Tranzacții.",
+          "downloadURL": "https://github.com/razvan08/Budget_Tracker_App/releases/download/v0.11.0/Budget.ipa",
+          "size": 3110249,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.10.1",
           "buildVersion": "74",
           "date": "2026-12-01T12:15:00Z",
