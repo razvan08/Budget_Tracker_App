@@ -66,5 +66,5 @@ Prioritățile utilizatorului (2026-12-01): întâi bug-urile găsite pe telefon
 - [x] Fix: tap pe notificare închide aplicația (crash la deschidere din notificare) (#59)
 - [x] Fix: săgeata „luna anterioară” din Pe categorii / Tendințe nu reacționează (#59)
 - [x] Release v0.10.1 (patch, fără migrare) (#60)
-- [ ] Abonamente înregistrate automat: la data scadentă, regulile confirmate creează o tranzacție `pending` + notificare „Confirmă” (fără dublură cu plata Apple Pay a aceluiași comerciant)
+- [x] Abonamente înregistrate automat: la data scadentă, regulile confirmate creează o tranzacție `pending` + notificare „Confirmă” (fără dublură cu plata Apple Pay a aceluiași comerciant) (ADR-0005; #61, #62, #63)
 - [ ] Filtre salvate în Tranzacții + export CSV pe filtru
