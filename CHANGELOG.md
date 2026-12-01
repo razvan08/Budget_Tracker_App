@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.10.1 — M8: fix-uri din folosire
+- **Notificări**: atingerea unei notificări deschide aplicația, nu o mai închide.
+- **Pe categorii și Tendințe**: săgeata „luna anterioară” funcționează. Ambele săgeți au zonă de atingere mai mare.
+
+Fără permisiuni noi. Fără migrare față de v0.10.0. Dacă actualizezi direct de pe v0.9.0, se aplică migrarea V1→V2 din v0.10.0, deci fă backup înainte.
+
 ## v0.10.0 — M7: Redenumire și unire produse
 Poți da produselor un nume mai bun și le poți uni când apar duplicate. Bonurile scanate după asta se potrivesc corect.
 
