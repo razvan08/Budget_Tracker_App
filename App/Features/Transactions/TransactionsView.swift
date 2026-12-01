@@ -135,58 +135,7 @@ struct TransactionsView: View {
                 TransactionFilterSheet(filter: $filter)
                     .presentationDetents([.medium, .large])
             }
-            .alert(namePromptTitle, isPresented: Binding(
-                get: { namePrompt != nil },
-                set: { if !$0 { namePrompt = nil } })
-            ) {
-                TextField("Nume filtru", text: $nameDraft)
-                Button("Salvează") { commitName() }
-                Button("Anulează", role: .cancel) { namePrompt = nil }
-            }
-            .alert(
-                "Nu am putut salva filtrul",
-                isPresented: Binding(get: { nameError != nil }, set: { if !$0 { nameError = nil } })
-            ) {
-                Button("Închide", role: .cancel) {}
-            } message: {
-                Text(nameError?.userMessage ?? "")
-            }
-            .alert(
-                "Nu am putut șterge filtrul",
-                isPresented: Binding(get: { filterDeleteError != nil }, set: { if !$0 { filterDeleteError = nil } })
-            ) {
-                Button("Închide", role: .cancel) {}
-            } message: {
-                Text(filterDeleteError?.userMessage ?? "")
-            }
-            .confirmationDialog(
-                "Ștergi filtrul salvat?",
-                isPresented: Binding(
-                    get: { pendingDeleteFilter != nil },
-                    set: { if !$0 { pendingDeleteFilter = nil } }),
-                titleVisibility: .visible
-            ) {
-                Button("Șterge", role: .destructive) {
-                    if let item = pendingDeleteFilter { deleteSaved(item) }
-                    pendingDeleteFilter = nil
-                }
-                Button("Anulează", role: .cancel) { pendingDeleteFilter = nil }
-            }
-            .confirmationDialog("Exportă CSV", isPresented: $confirmExport, titleVisibility: .visible) {
-                Button("Exportă") { exportCSV() }
-                Button("Anulează", role: .cancel) {}
-            } message: {
-                Text("Fișierul CSV nu este criptat: conține tranzacțiile filtrate în text simplu. Păstrează-l într-un loc sigur.")
-            }
-            .fileExporter(
-                isPresented: $showExporter, document: exportDocument,
-                contentType: .commaSeparatedText, defaultFilename: exportFileName
-            ) { _ in }
-            .alert("Nu am putut exporta CSV", isPresented: $exportFailed) {
-                Button("Închide", role: .cancel) {}
-            } message: {
-                Text("Exportul nu a reușit. Încearcă din nou.")
-            }
+            .modifier(savedFiltersPresentation)
             .alert("Nu am putut șterge tranzacția", isPresented: $deleteFailed) {
                 Button("Închide", role: .cancel) {}
             } message: {
@@ -194,9 +143,7 @@ struct TransactionsView: View {
             }
             .confirmationDialog(
                 "Ștergi această cheltuială?",
-                isPresented: Binding(
-                    get: { pendingDelete != nil },
-                    set: { if !$0 { pendingDelete = nil } }),
+                isPresented: isDeleteConfirmShown,
                 titleVisibility: .visible
             ) {
                 Button("Șterge", role: .destructive) {
@@ -216,7 +163,8 @@ struct TransactionsView: View {
                 guard let id else { return }
                 router.editTransactionID = nil
                 let descriptor = FetchDescriptor<BudgetTransaction>(predicate: #Predicate { $0.id == id })
-                if let tx = (try? context.fetch(descriptor))?.first { editing = tx }
+                let fetched: [BudgetTransaction]? = try? context.fetch(descriptor)
+                if let tx = fetched?.first { editing = tx }
             }
             .onAppear { reload() }
             // `didSave` poate veni din orice context/thread (intent, notificări): livrare pe main.
@@ -318,6 +266,32 @@ struct TransactionsView: View {
         if calendar.isDateInYesterday(day) { return String(localized: "Ieri") }
         return day.formatted(
             .dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "ro_RO")))
+    }
+
+    private var isDeleteConfirmShown: Binding<Bool> {
+        Binding<Bool>(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })
+    }
+
+    private var isNamePromptShown: Binding<Bool> {
+        Binding<Bool>(get: { namePrompt != nil }, set: { if !$0 { namePrompt = nil } })
+    }
+
+    private var savedFiltersPresentation: SavedFiltersPresentation {
+        SavedFiltersPresentation(
+            namePromptTitle: namePromptTitle,
+            isNamePromptShown: isNamePromptShown,
+            nameDraft: $nameDraft,
+            onCommitName: { commitName() },
+            nameError: $nameError,
+            deleteError: $filterDeleteError,
+            pendingDelete: $pendingDeleteFilter,
+            onConfirmDelete: { deleteSaved($0) },
+            confirmExport: $confirmExport,
+            onExport: { exportCSV() },
+            showExporter: $showExporter,
+            exportDocument: exportDocument,
+            exportFileName: exportFileName,
+            exportFailed: $exportFailed)
     }
 
     private var namePromptTitle: LocalizedStringKey {
