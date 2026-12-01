@@ -351,6 +351,26 @@
         }
       }
     },
+    "Înregistrează automat abonamentele" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log subscriptions automatically"
+          }
+        }
+      }
+    },
+    "În ziua plății primești o notificare și cheltuiala apare în așteptare. Pentru abonamentele trase direct de pe card." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the payment day you get a notification and the expense appears as pending. For subscriptions charged directly to your card."
+          }
+        }
+      }
+    },
     "Nimic de verificat" : {
       "localizations" : {
         "en" : {
@@ -5396,6 +5416,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Possible duplicate of the subscription"
+          }
+        }
+      }
+    },
+    "%@ · %@ azi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %@ today"
+          }
+        }
+      }
+    },
+    "Confirmă sau modifică suma" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm or edit the amount"
           }
         }
       }

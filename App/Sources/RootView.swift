@@ -60,11 +60,16 @@ struct RootView: View {
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             // Luna/ziua s-au putut schimba de la ultima scriere a snapshot-ului (ADR-0003).
+            // Abonamente auto-înregistrate (ADR-0005): best-effort, idempotent; înaintea snapshot-ului widget.
+            let now = Date.now
+            let applied = RecurringAutoLogRunner.applyData(context: modelContext, now: now)
             WidgetSnapshotService.shared.refreshNow(context: modelContext)
             await PendingAutoCategorizer.run(container: modelContext.container)
             await BudgetAlertService.evaluate(container: modelContext.container)
             // Backup săptămânal: tăcut; rezultatul se înregistrează în settings (vizibil în „Backup și restaurare”).
             _ = await AutoBackupService().runIfDue(context: modelContext)
+            // Ultimul: așteptările din UNUserNotificationCenter nu întârzie widget-ul / categorizarea.
+            await RecurringAutoLogRunner.syncNotifications(created: applied.created, context: modelContext, now: now)
         }
         // Imagini de bonuri rămase orfane (anulări, crash-uri): se șterg o dată la pornire.
         .task { sweepReceiptImages() }

@@ -26,6 +26,16 @@ struct SubscriptionsModelTests {
             expectedAmount: Money(minorUnits: amount), cadence: cadence, nextDate: next, isConfirmed: confirmed)
     }
 
+    /// Defaults efemer (nu atinge App Group-ul real), fără notificări.
+    private func config(enabled: Bool, since: Date? = nil) throws -> (AutoLogConfig, () -> Void) {
+        let suite = "SubscriptionsModelTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        RecurringAutoLogger.setEnabled(enabled, defaults: defaults)
+        if let since { defaults.set(since, forKey: RecurringAutoLogger.sinceKey) }
+        return (AutoLogConfig(defaults: defaults, syncNotifications: false),
+                { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) })
+    }
+
     private func candidate(key: String, next: Date) -> RecurrenceCandidate {
         RecurrenceCandidate(
             merchantKey: key, merchantName: "Sala Atlas", cadence: .monthly,
@@ -103,7 +113,9 @@ struct SubscriptionsModelTests {
         }
         try context.save()
 
-        let model = SubscriptionsModel()
+        let (cfg, cleanUp) = try config(enabled: false)
+        defer { cleanUp() }
+        let model = SubscriptionsModel(autoLog: cfg)
         model.reload(context: context, now: now, calendar: Self.calendar)
         let suggestion = try #require(model.suggestions.first)
         #expect(suggestion.merchantKey == merchant.id.uuidString)
@@ -137,12 +149,62 @@ struct SubscriptionsModelTests {
             tx.merchant = merchant
         }
         try context.save()
-        let model = SubscriptionsModel()
+        let (cfg, cleanUp) = try config(enabled: false)
+        defer { cleanUp() }
+        let model = SubscriptionsModel(autoLog: cfg)
         model.reload(context: context, now: now, calendar: Self.calendar)
         let suggestion = try #require(model.suggestions.first)
         model.dismiss(suggestion, context: context, now: now, calendar: Self.calendar)
         #expect(model.suggestions.isEmpty)
         #expect(model.confirmed.isEmpty)
         #expect(model.confirmTick == 0)
+    }
+
+    private func insertRule(_ context: ModelContext, next: Date) throws -> BudgetRecurringRule {
+        let merchant = BudgetMerchant(canonicalName: "Serviciu Test R")
+        context.insert(merchant)
+        let rule = BudgetRecurringRule(expectedAmountMinor: 4_000, cadence: .monthly, nextDate: next, isConfirmed: true)
+        context.insert(rule)
+        rule.merchant = merchant
+        try context.save()
+        return rule
+    }
+
+    @Test func reloadWithAutoLogOnCreatesPendingAndAdvancesCursor() throws {
+        let container = try PersistenceController.makeContainer(inMemory: true)
+        defer { withExtendedLifetime(container) {} }
+        let context = ModelContext(container)
+        let now = date(2026, 6, 15)
+        let due = date(2026, 6, 15, hour: 8)
+        let rule = try insertRule(context, next: due)
+        let (cfg, cleanUp) = try config(enabled: true, since: date(2026, 1, 1))
+        defer { cleanUp() }
+
+        let model = SubscriptionsModel(autoLog: cfg)
+        model.reload(context: context, now: now, calendar: Self.calendar)
+
+        let txs = try context.fetch(FetchDescriptor<BudgetTransaction>())
+        #expect(txs.count == 1)
+        #expect(txs.first?.source == .recurring)
+        #expect(txs.first?.status == .pending)
+        #expect(rule.nextDate == date(2026, 7, 15, hour: 8))
+        #expect(model.errorMessage == nil)
+    }
+
+    @Test func reloadWithAutoLogOffOnlyRollsForward() throws {
+        let container = try PersistenceController.makeContainer(inMemory: true)
+        defer { withExtendedLifetime(container) {} }
+        let context = ModelContext(container)
+        let now = date(2026, 6, 15)
+        let rule = try insertRule(context, next: date(2026, 6, 10, hour: 8))
+        let (cfg, cleanUp) = try config(enabled: false, since: date(2026, 1, 1))
+        defer { cleanUp() }
+
+        let model = SubscriptionsModel(autoLog: cfg)
+        model.reload(context: context, now: now, calendar: Self.calendar)
+
+        #expect(try context.fetch(FetchDescriptor<BudgetTransaction>()).isEmpty)
+        #expect(rule.nextDate >= Self.calendar.startOfDay(for: now))
+        #expect(model.errorMessage == nil)
     }
 }

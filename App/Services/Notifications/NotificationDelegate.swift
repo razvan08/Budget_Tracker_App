@@ -46,7 +46,9 @@ final class NotificationResponder: NSObject, UNUserNotificationCenterDelegate, @
             actionIdentifier: response.actionIdentifier,
             categoryIdentifier: request.content.categoryIdentifier,
             requestIdentifier: request.identifier,
-            txIDString: request.content.userInfo[TransactionNotificationContent.txIDKey] as? String)
+            txIDString: request.content.userInfo[TransactionNotificationContent.txIDKey] as? String,
+            ruleIDString: request.content.userInfo[RecurringNotificationContent.ruleIDKey] as? String,
+            dueString: request.content.userInfo[RecurringNotificationContent.dueKey] as? String)
         let done = Completion<Void> { completionHandler() }
         Task { @MainActor in
             await Self.perform(tap)
@@ -59,9 +61,11 @@ final class NotificationResponder: NSObject, UNUserNotificationCenterDelegate, @
         switch tap {
         case .budgetAlert:
             AppRouter.shared.selectedTab = .dashboard
-        case .open(let id):
+        case .open(let id, let occurrence):
+            await materializeIfNeeded(id, occurrence)
             open(id)
-        case .confirm(let id, let identifier):
+        case .confirm(let id, let identifier, let occurrence):
+            await materializeIfNeeded(id, occurrence)
             if confirm(id) {
                 UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [identifier])
                 await evaluateBudgetAlerts()
@@ -69,6 +73,18 @@ final class NotificationResponder: NSObject, UNUserNotificationCenterDelegate, @
         case .ignore:
             break
         }
+    }
+
+    /// Notificare de abonament: dacă tranzacția nu există încă, o creează (idempotent, ADR-0005),
+    /// apoi reprogramează notificările (cursorul a avansat). Best-effort.
+    @MainActor
+    private static func materializeIfNeeded(_ id: UUID?, _ occurrence: NotificationTap.RecurringOccurrence?) async {
+        guard let id, let occurrence, fetch(id).tx == nil,
+              let container = try? SharedModelContainer.container() else { return }
+        let context = ModelContext(container)
+        let created = try? RecurringAutoLogger(context: context).materializeOccurrence(
+            ruleID: occurrence.ruleID, due: occurrence.due)
+        if created != nil { await RecurringReminderScheduler.resync(context: context) }
     }
 
     /// Best-effort, după o confirmare reușită; erorile se înghit.
