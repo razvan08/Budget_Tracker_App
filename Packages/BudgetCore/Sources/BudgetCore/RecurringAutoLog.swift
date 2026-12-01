@@ -59,6 +59,9 @@ public enum RecurringAutoLog {
 public enum OccurrenceID {
     /// UUIDv8 determinist din (`ruleID`, ziua `yyyy-MM-dd` în `calendar`): FNV-1a 64-bit de două ori
     /// (seed-uri diferite) → 128 biți, cu biții de versiune (8) și variantă (RFC 4122) setați.
+    ///
+    /// Limitare: cheia zilei depinde de fusul orar al `calendar`; aceeași scadență sub alt fus poate da alt id.
+    /// App-ul trebuie să paseze mereu `Calendar.current`.
     public static func make(ruleID: UUID, dueDay: Date, calendar: Calendar) -> UUID {
         let c = calendar.dateComponents([.year, .month, .day], from: dueDay)
         let day = pad(c.year ?? 0, 4) + "-" + pad(c.month ?? 0, 2) + "-" + pad(c.day ?? 0, 2)
@@ -167,6 +170,8 @@ public enum RecurringOccurrencePlanner {
     /// altfel `.create`. O plată acoperă o singură ocurență (pe toate regulile). Scadențele din (azi, azi+`windowDays`]
     /// deja acoperite de o plată sunt `.satisfied` și cursorul avansează peste ele. `newNextDate` folosește
     /// `RecurrenceDetector.advance` din `nextDate` (păstrează ancora de final de lună).
+    /// O regulă cu `expectedAmount.minorUnits <= 0` nu creează și nu potrivește nimic: doar avansează cursorul
+    /// cu `.skipStale`. Sumele din `PlannerTransaction` trebuie proiectate de apelant în moneda de bază a regulii.
     public static func plan(
         rules: [PlannerRule], existing: [PlannerTransaction], now: Date, since: Date, calendar: Calendar
     ) -> [PlannerOutput] {
@@ -178,20 +183,22 @@ public enum RecurringOccurrencePlanner {
 
         for rule in rules {
             var actions: [PlannerAction] = []
+            let validAmount = rule.expectedAmount.minorUnits > 0
             var step = 0
             var nextDate = rule.nextDate
             while step < maxSteps {
                 let due = RecurrenceDetector.advance(
                     rule.nextDate, cadence: rule.cadence, steps: step, calendar: calendar, anchorDay: rule.anchorDay)
                 let ahead = RecurringAutoLog.dayDistance(today, due, calendar: calendar)
-                let available = payments.filter { !used.contains($0.id) }
                 func match() -> PlannerTransaction? {
-                    RecurringAutoLog.closest(to: due, expected: rule.expectedAmount, merchantKey: rule.merchantKey,
+                    guard validAmount else { return nil }
+                    let available = payments.filter { !used.contains($0.id) }
+                    return RecurringAutoLog.closest(to: due, expected: rule.expectedAmount, merchantKey: rule.merchantKey,
                                              among: available, calendar: calendar)
                 }
                 if ahead <= 0 {
                     let dueDay = calendar.startOfDay(for: due)
-                    if dueDay < sinceDay || -ahead > RecurringAutoLog.maxLookbackDays {
+                    if !validAmount || dueDay < sinceDay || -ahead > RecurringAutoLog.maxLookbackDays {
                         actions.append(.skipStale(due: due))
                     } else if let tx = match() {
                         used.insert(tx.id)

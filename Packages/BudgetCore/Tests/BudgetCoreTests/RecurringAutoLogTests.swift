@@ -283,6 +283,16 @@ struct RecurringAutoLogTests {
         #expect(a == b)
     }
 
+    @Test func nonPositiveExpectedAmountOnlyAdvances() {
+        for minor: Int64 in [0, -500] {
+            let r = Self.rule(minor: minor, next: Self.d(2026, 2, 10))
+            let p = Self.tx(minor, Self.d(2026, 3, 10))
+            let out = Self.plan([r], [p], now: Self.d(2026, 3, 10))
+            #expect(out[0].actions == [.skipStale(due: Self.d(2026, 2, 10)), .skipStale(due: Self.d(2026, 3, 10))])
+            #expect(out[0].newNextDate == Self.d(2026, 4, 10))
+        }
+    }
+
     // MARK: RecurringMatch
 
     @Test func reconcilePicksClosestPending() {
