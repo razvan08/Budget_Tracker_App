@@ -16,6 +16,15 @@
       "category": "utilities",
       "versions": [
         {
+          "version": "0.11.1",
+          "buildVersion": "84",
+          "date": "2026-12-01T21:33:06Z",
+          "localizedDescription": "Proiecția de final de lună apare din ziua 7 și nu mai înmulțește abonamentele; atingerea unei categorii din Pe categorii deschide pagina ei; aplicația nu mai rămâne blocată pe lacăt după tap pe notificare.",
+          "downloadURL": "https://github.com/razvan08/Budget_Tracker_App/releases/download/v0.11.1/Budget.ipa",
+          "size": 3122926,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.11.0",
           "buildVersion": "81",
           "date": "2026-12-01T18:03:55Z",
