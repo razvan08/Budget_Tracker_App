@@ -69,3 +69,5 @@ Prioritățile utilizatorului (2026-12-01): întâi bug-urile găsite pe telefon
 - [x] Abonamente înregistrate automat: la data scadentă, regulile confirmate creează o tranzacție `pending` + notificare „Confirmă” (fără dublură cu plata Apple Pay a aceluiași comerciant) (ADR-0005; #61, #62, #63)
 - [x] Filtre salvate în Tranzacții + export CSV pe filtru (#64, #65)
 - [x] Release v0.11.0 (fără migrare)
+- [x] Fix: proiecție final de lună (din ziua 7, abonamentele neextrapolate), navigare „Pe categorii”, blocat pe lacăt după tap pe notificare (#67)
+- [ ] Release v0.11.1 (patch, fără migrare)

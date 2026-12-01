@@ -69,3 +69,10 @@ Ghid: `docs/SHORTCUTS_SETUP.md`.
 - [ ] Abonamente → oprește „Înregistrează automat abonamentele” → nu mai apar tranzacții sau notificări de abonament.
 - [ ] Tranzacții: salvează un filtru, închide și redeschide aplicația → filtrul e încă acolo; redenumire și ștergere din apăsare lungă.
 - [ ] „Exportă CSV” cu un filtru activ → apare avertismentul, iar fișierul conține doar tranzacțiile filtrate.
+
+## v0.11.1 — M8: fix-uri din folosire
+- [ ] Acasă: în primele 6 zile ale lunii, „Proiecție final de lună” arată „Din ziua 7”; explicația apare sub rând.
+- [ ] Din ziua 7: o chirie/abonament confirmat plătit pe 1 nu umflă proiecția.
+- [ ] Acasă → Pe categorii → atinge o categorie → se deschide direct pagina ei; „Înapoi” revine la listă.
+- [ ] Blocare Face ID pornită, aplicația închisă → atinge o notificare → apare Face ID sau butonul „Deblochează” funcționează.
+- [ ] La fel cu aplicația în fundal.
