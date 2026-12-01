@@ -33,13 +33,15 @@ struct SpendingStore {
             predicate: #Predicate { $0.statusRaw == confirmed && $0.date >= start && $0.date < end },
             sortBy: [SortDescriptor(\.date)])
         descriptor.relationshipKeyPathsForPrefetching = [\.category, \.merchant]
+        let fixedMerchants = try BudgetStore.recurringMerchantIDs(in: context)
         return try context.fetch(descriptor).map { tx in
             SpendRecord(
                 amount: Money(minorUnits: tx.amountBaseMinor, currency: BudgetStore.baseCurrency),
                 date: tx.date,
                 categoryID: tx.category?.id,
                 merchantID: tx.merchant?.id,
-                merchantName: tx.merchant?.canonicalName)
+                merchantName: tx.merchant?.canonicalName,
+                isRecurring: tx.merchant.map { fixedMerchants.contains($0.id) } ?? false)
         }
     }
 

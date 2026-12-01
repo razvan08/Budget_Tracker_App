@@ -1,6 +1,7 @@
 import BudgetCore
 import Foundation
 import Observation
+import UIKit
 
 /// Stare și reguli pentru blocarea aplicației (opțional, oprit implicit).
 ///
@@ -26,13 +27,22 @@ final class AppLockController {
     @ObservationIgnored private let authenticator: any DeviceAuthenticating
     @ObservationIgnored private let now: @MainActor () -> Date
     @ObservationIgnored private var lastBackgroundAt: Date?
+    @ObservationIgnored private let autoUnlockDelay: Duration
+    @ObservationIgnored private let isApplicationActive: @MainActor () -> Bool
     @ObservationIgnored private var isAuthenticating = false
+    /// Crește la fiecare evaluare nouă; o evaluare veche (anulată/atârnată) care se întoarce târziu
+    /// nu mai are voie să elibereze `isAuthenticating` al celei noi.
+    @ObservationIgnored private var generation = 0
 
     init(
         defaults: UserDefaults = UserDefaults(suiteName: AppGroup.identifier) ?? .standard,
         authenticator: any DeviceAuthenticating = LocalDeviceAuthenticator(),
-        now: @escaping @MainActor () -> Date = { .now }
+        now: @escaping @MainActor () -> Date = { .now },
+        autoUnlockDelay: Duration = .milliseconds(450),
+        isApplicationActive: @escaping @MainActor () -> Bool = { UIApplication.shared.applicationState == .active }
     ) {
+        self.autoUnlockDelay = autoUnlockDelay
+        self.isApplicationActive = isApplicationActive
         self.defaults = defaults
         self.authenticator = authenticator
         self.now = now
@@ -65,25 +75,56 @@ final class AppLockController {
         lastBackgroundAt = nil
     }
 
-    /// Cere autentificare. Un singur prompt odată: apelurile concurente întorc `false` fără prompt nou.
+    private enum Outcome { case unlocked, cancelled, failed, busy, superseded }
+
+    /// Cere autentificare.
+    /// - `userInitiated == false` (implicit): un singur prompt odată; dacă e deja unul în curs întoarce `false` fără prompt nou.
+    /// - `userInitiated == true` (butonul „Deblochează”): anulează evaluarea în curs (posibil blocată) și pornește una nouă,
+    ///   ca butonul să funcționeze ÎNTOTDEAUNA.
     /// Dacă telefonul nu mai are cod, lock-ul se dezactivează și rezultatul e `true` (deblocat).
     @discardableResult
-    func unlock() async -> Bool {
+    func unlock(userInitiated: Bool = false) async -> Bool {
+        let outcome = await evaluate(userInitiated: userInitiated)
+        return outcome == .unlocked || !isLocked
+    }
+
+    /// Face ID automat la revenirea în foreground / lansare (inclusiv din notificare).
+    /// Așteaptă ca rutarea notificării și tranziția scenei să se termine, pornește doar dacă aplicația e activă
+    /// și reîncearcă o singură dată dacă sistemul a anulat evaluarea cât aplicația e încă activă și blocată.
+    func autoUnlock() async {
+        for attempt in 0..<2 {
+            guard isLocked else { return }
+            if autoUnlockDelay > .zero { try? await Task.sleep(for: autoUnlockDelay) }
+            guard !Task.isCancelled, isLocked, isApplicationActive() else { return }
+            let outcome = await evaluate(userInitiated: false)
+            guard outcome == .cancelled, attempt == 0 else { return }
+        }
+    }
+
+    private func evaluate(userInitiated: Bool) async -> Outcome {
         refreshAvailability()
-        guard isLocked else { return true }
-        guard !isAuthenticating else { return false }
+        guard isLocked else { return .unlocked }
+        if isAuthenticating {
+            guard userInitiated else { return .busy }
+            authenticator.cancel()
+        }
         isAuthenticating = true
-        defer { isAuthenticating = false }
-        let ok = await authenticator.authenticate(
+        generation += 1
+        let mine = generation
+        let result = await authenticator.authenticate(
             reason: String(localized: "Deblochează Buget pentru a vedea datele tale.")
         )
-        if ok {
+        if generation == mine { isAuthenticating = false }
+        if result == .success {
             isLocked = false
-            return true
+            return .unlocked
         }
+        // O evaluare înlocuită de una nouă nu mai atinge starea (cea nouă decide).
+        guard generation == mine else { return .superseded }
         // Eșecul poate veni din ștergerea codului în timpul prompt-ului.
         refreshAvailability()
-        return !isLocked
+        if !isLocked { return .unlocked }
+        return result == .cancelled ? .cancelled : .failed
     }
 
     /// Pornirea și oprirea cer autentificare reușită; la eșec starea rămâne neschimbată.
@@ -92,9 +133,13 @@ final class AppLockController {
     @discardableResult
     func setEnabled(_ on: Bool) async -> Bool {
         if on == isEnabled { return true }
-        guard !isAuthenticating else { return false }
+        // Inițiat de utilizator (comutator în Setări): o evaluare în curs, posibil atârnată, se anulează
+        // și este înlocuită, ca în `evaluate(userInitiated: true)`; comutatorul nu rămâne blocat.
+        if isAuthenticating { authenticator.cancel() }
         isAuthenticating = true
-        defer { isAuthenticating = false }
+        generation += 1
+        let mine = generation
+        defer { if generation == mine { isAuthenticating = false } }
 
         let availability = authenticator.availability()
         isAvailable = availability == .available
@@ -103,17 +148,18 @@ final class AppLockController {
         case (true, .available):
             ok = await authenticator.authenticate(
                 reason: String(localized: "Confirmă pentru a activa blocarea aplicației.")
-            )
+            ) == .success
         case (false, .available):
             ok = await authenticator.authenticate(
                 reason: String(localized: "Confirmă pentru a dezactiva blocarea aplicației.")
-            )
+            ) == .success
         case (false, .noPasscode):
             ok = true
         default:
             ok = false
         }
-        guard ok else { return false }
+        // Înlocuit între timp de o evaluare/comutare mai nouă: aceea decide starea.
+        guard ok, generation == mine else { return false }
 
         persistEnabled(on)
         isLocked = false

@@ -15,6 +15,8 @@ struct RootView: View {
     @State private var returningFromBackground = true
     /// Fereastra UIKit care ține scutul și ecranul de blocare deasupra sheet-urilor.
     @State private var secureOverlay = SecureOverlayController()
+    /// Face ID automat în curs (cu întârzierea lui); anulat la `.inactive`/`.background` și înainte de unul nou.
+    @State private var autoUnlockTask: Task<Void, Never>?
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
 
@@ -40,14 +42,21 @@ struct RootView: View {
         .onAppear { updateOverlay(scenePhase) }
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
+            case .inactive:
+                autoUnlockTask?.cancel()
+                autoUnlockTask = nil
             case .background:
+                autoUnlockTask?.cancel()
+                autoUnlockTask = nil
                 appLock.didEnterBackground()
                 returningFromBackground = true
                 WidgetSnapshotService.shared.refreshNow(context: modelContext)
             case .active:
                 appLock.didBecomeActive()
                 if appLock.isLocked, returningFromBackground {
-                    Task { await appLock.unlock() }
+                    autoUnlockTask?.cancel()
+                    let lock = appLock
+                    autoUnlockTask = Task { await lock.autoUnlock() }
                 }
                 returningFromBackground = false
             default:

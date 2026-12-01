@@ -42,6 +42,7 @@ struct CategoryBudgetStore {
     func statuses(today: Date, calendar: Calendar) throws -> [CategoryBudgetStatus] {
         let spending = SpendingStore(context: context)
         let period = MonthPeriod(containing: today, calendar: calendar)
+        // `records` marchează deja `isRecurring` (cheltuieli fixe).
         let records = try spending.records(in: period)
         let nodes = try spending.categoryNodes()
         let all = try candidates()

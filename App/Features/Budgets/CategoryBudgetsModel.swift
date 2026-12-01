@@ -88,10 +88,12 @@ struct CategoryBudgetRow: Identifiable, Equatable {
         return String(localized: "Rămân \(left)")
     }
 
-    var projectionExceedsLimit: Bool { status.projectedMonthEnd > status.limit }
+    var projectionExceedsLimit: Bool { status.projectedMonthEnd.map { $0 > status.limit } ?? false }
 
-    var projectionText: String {
-        let projected = MoneyFormatter.format(status.projectedMonthEnd)
+    /// `nil` în primele zile ale lunii (proiecția nu e încă relevantă) — rândul se ascunde.
+    var projectionText: String? {
+        guard let projectedMonthEnd = status.projectedMonthEnd else { return nil }
+        let projected = MoneyFormatter.format(projectedMonthEnd)
         return String(localized: "Proiecție la final de lună: \(projected)")
     }
 

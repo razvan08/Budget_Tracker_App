@@ -3,20 +3,24 @@ import Observation
 import SwiftData
 import SwiftUI
 
-/// Rădăcina fluxului: deține modelul (luna rămâne aleasă pe tot parcursul navigării) și destinațiile nivelurilor.
-/// Se împinge în `NavigationStack`-ul apelantului (fără stack propriu).
+/// Rădăcina fluxului: deține modelul (luna rămâne aleasă pe tot parcursul navigării).
+/// Se împinge în `NavigationStack`-ul apelantului (fără stack propriu). Navigarea din flux folosește
+/// exclusiv `NavigationLink { view }` (fără `navigationDestination(for:)`), ca să nu se amestece cu
+/// link-ul bazat pe view din `SpendingEntryCard` (altfel stiva se inversează și apare rădăcina).
 struct SpendingRootView: View {
     @State private var model = SpendingModel()
 
     var body: some View {
         SpendingBreakdownView(model: model, level: .root)
-            .navigationDestination(for: SpendingLevel.self) { level in
-                destination(level)
-            }
     }
+}
 
-    @ViewBuilder
-    private func destination(_ level: SpendingLevel) -> some View {
+/// Destinația unui nivel: produse pentru `.products`, altfel defalcarea generică.
+struct SpendingDestinationView: View {
+    var model: SpendingModel
+    var level: SpendingLevel
+
+    var body: some View {
         if case .products(let merchantID) = level {
             SpendingProductsView(model: model, merchantID: merchantID)
         } else {
@@ -101,7 +105,9 @@ struct SpendingBreakdownView: View {
     @ViewBuilder
     private func rowLink(_ row: SpendingRow) -> some View {
         if let destination = row.destination {
-            NavigationLink(value: destination) {
+            NavigationLink {
+                SpendingDestinationView(model: model, level: destination)
+            } label: {
                 SpendingRowView(row: row, showsChevron: true)
             }
             .buttonStyle(.plain)

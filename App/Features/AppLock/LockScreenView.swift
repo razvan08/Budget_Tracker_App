@@ -30,7 +30,7 @@ struct LockScreenView: View {
                     .accessibilityAddTraits(.isHeader)
                     .foregroundStyle(.white)
                 Button {
-                    Task { await appLock.unlock() }
+                    Task { await appLock.unlock(userInitiated: true) }
                 } label: {
                     Text("Deblochează")
                         .font(.headline)

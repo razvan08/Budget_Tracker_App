@@ -159,7 +159,7 @@ struct DashboardView: View {
                 if let safe = summary.safeToSpendToday {
                     statRow("Poți cheltui azi", safe)
                 }
-                statRow("Proiecție final de lună", summary.projectedMonthEnd)
+                projectionRow(summary.projectedMonthEnd)
                 if let overrun = summary.projectedOverrun {
                     Label("Vei depăși cu \(MoneyFormatter.format(overrun))", systemImage: "exclamationmark.triangle.fill")
                         .font(.subheadline.weight(.semibold))
@@ -170,6 +170,30 @@ struct DashboardView: View {
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.75))
             }
+        }
+    }
+
+    /// Proiecția de final de lună: sumă după `BudgetMath.projectionMinimumDays` zile, altfel „Din ziua N”.
+    private func projectionRow(_ projected: Money?) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            if let projected {
+                statRow("Proiecție final de lună", projected)
+            } else {
+                let layout = dynamicTypeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
+                    : AnyLayout(HStackLayout(spacing: Spacing.m))
+                layout {
+                    Text("Proiecție final de lună").foregroundStyle(.white.opacity(0.85))
+                    if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: Spacing.m) }
+                    Text("Din ziua \(BudgetMath.projectionMinimumDays)")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.75))
+                }
+                .accessibilityElement(children: .combine)
+            }
+            Text("Cât vei cheltui până la final de lună dacă păstrezi ritmul de până acum (abonamentele se adună o singură dată).")
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.6))
         }
     }
 

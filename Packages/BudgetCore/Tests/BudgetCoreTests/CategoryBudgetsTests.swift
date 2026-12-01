@@ -112,6 +112,18 @@ struct CategoryBudgetsTests {
         #expect(s[0].projectedMonthEnd == ron(12_000 * 31 / 10 + 0)) // 37 200
     }
 
+    @Test func projectionHiddenEarlyAndFixedNotExtrapolated() {
+        let early = statuses([budget(1, food, nil, 10_000)], [record(12_000, date(2026, 3, 2), food)],
+                             today: date(2026, 3, 6))
+        #expect(early[0].projectedMonthEnd == nil)
+        let fixed = SpendRecord(
+            amount: ron(10_000), date: date(2026, 3, 1), categoryID: food, merchantID: nil, merchantName: nil,
+            isRecurring: true)
+        let s = statuses([budget(1, food, nil, 10_000)], [fixed, record(1_000, date(2026, 3, 5), food)],
+                         today: date(2026, 3, 10))
+        #expect(s[0].projectedMonthEnd == ron(10_000 + 1_000 * 31 / 10))  // 13 100
+    }
+
     @Test func zeroLimit() {
         let s = statuses([budget(1, food, nil, 0)], [record(500, date(2026, 3, 2), food)])
         #expect(s[0].progress == 0)

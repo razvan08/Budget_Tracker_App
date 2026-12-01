@@ -135,7 +135,7 @@ struct MonthlyBudgetTests {
         #expect(s.monthKey == "2028-02")
         #expect(s.daysInMonth == 29)
         #expect(s.daysRemaining == 29)
-        #expect(s.projectedMonthEnd == ron(29_000))
+        #expect(s.projectedMonthEnd == nil)
         #expect(s.projectedOverrun == nil)
         #expect(s.safeToSpendToday == ron(28_000 / 29))
     }
@@ -226,5 +226,26 @@ struct MonthlyBudgetTests {
             entries: [entry(5000, date(2026, 6, 5))], budget: budget(10_000, thresholds: [50, 90]),
             today: date(2026, 6, 10), calendar: cal)
         #expect(s.crossedThresholds == [50])
+    }
+
+    @Test func recurringEntriesAreNotExtrapolated() {
+        let entries = [
+            SpendEntry(amount: ron(100_000), date: date(2026, 12, 1), isRecurring: true),
+            entry(10_000, date(2026, 12, 5)),
+        ]
+        let early = MonthlyBudgetCalculator.summarize(
+            entries: entries, budget: budget(50_000), today: date(2026, 12, 6), calendar: cal)
+        #expect(early.projectedMonthEnd == nil)
+        #expect(early.projectedOverrun == nil)
+        let s = MonthlyBudgetCalculator.summarize(
+            entries: entries, budget: budget(50_000), today: date(2026, 12, 10), calendar: cal)
+        #expect(s.projectedMonthEnd == ron(131_000))  // 100000 + 10000/10*31
+        #expect(s.projectedOverrun == ron(81_000))
+    }
+
+    @Test func pastMonthProjectionEqualsSpent() {
+        let s = MonthlyBudgetCalculator.summarize(
+            entries: [entry(4_200, date(2026, 11, 3))], budget: nil, today: date(2026, 11, 30), calendar: cal)
+        #expect(s.projectedMonthEnd == ron(4_200))
     }
 }

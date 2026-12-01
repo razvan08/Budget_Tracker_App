@@ -52,13 +52,17 @@ final class SecureOverlayController {
     }
 
     private func ensureWindow(overlay: LockOverlay, appLock: AppLockController) -> UIWindow? {
-        if let window, window.windowScene != nil { return window }
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         guard
             let scene = scenes.first(where: { $0.activationState == .foregroundActive })
                 ?? scenes.first(where: { $0.activationState == .foregroundInactive })
                 ?? scenes.first
-        else { return nil }
+        else { return window }
+        if let window {
+            // Lansare la rece din notificare: fereastra a putut fi legată de o scenă încă neactivă / înlocuită.
+            if window.windowScene !== scene { window.windowScene = scene }
+            return window
+        }
 
         let host = UIHostingController(
             rootView: SecureOverlayContent(overlay: overlay, appLock: appLock))

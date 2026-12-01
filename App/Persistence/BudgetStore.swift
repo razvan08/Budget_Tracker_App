@@ -42,11 +42,19 @@ struct BudgetStore {
         var descriptor = FetchDescriptor<BudgetTransaction>(
             predicate: #Predicate { $0.statusRaw == confirmed && $0.date >= start && $0.date < end },
             sortBy: [SortDescriptor(\.date)])
-        // Doar cele două câmpuri citite mai jos; restul atributelor nu se încarcă (fără efect asupra rezultatului).
-        descriptor.propertiesToFetch = [\.amountBaseMinor, \.date]
+        descriptor.relationshipKeyPathsForPrefetching = [\.merchant]
+        let fixedMerchants = try Self.recurringMerchantIDs(in: context)
         return try context.fetch(descriptor).map {
-            SpendEntry(amount: Money(minorUnits: $0.amountBaseMinor, currency: Self.baseCurrency), date: $0.date)
+            SpendEntry(
+                amount: Money(minorUnits: $0.amountBaseMinor, currency: Self.baseCurrency), date: $0.date,
+                isRecurring: $0.merchant.map { fixedMerchants.contains($0.id) } ?? false)
         }
+    }
+
+    /// Comercianții cu cel puțin o regulă recurentă confirmată (cheltuieli fixe: nu se extrapolează în proiecție).
+    static func recurringMerchantIDs(in context: ModelContext) throws -> Set<UUID> {
+        let descriptor = FetchDescriptor<BudgetRecurringRule>(predicate: #Predicate { $0.isConfirmed })
+        return Set(try context.fetch(descriptor).compactMap { $0.merchant?.id })
     }
 
     func monthlySummary(today: Date = .now, calendar: Calendar = .current) throws -> MonthlyBudgetSummary {

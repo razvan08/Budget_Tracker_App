@@ -791,6 +791,26 @@
         }
       }
     },
+    "Din ziua %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From day %lld"
+          }
+        }
+      }
+    },
+    "Cât vei cheltui până la final de lună dacă păstrezi ritmul de până acum (abonamentele se adună o singură dată)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you will spend by the end of the month if you keep your current pace (subscriptions are counted only once)."
+          }
+        }
+      }
+    },
     "Proiecție final de lună" : {
       "localizations" : {
         "en" : {
