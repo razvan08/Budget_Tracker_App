@@ -61,7 +61,7 @@ struct RootView: View {
             guard scenePhase == .active else { return }
             // Luna/ziua s-au putut schimba de la ultima scriere a snapshot-ului (ADR-0003).
             // Abonamente auto-înregistrate (ADR-0005): best-effort, idempotent; înaintea snapshot-ului widget.
-            RecurringAutoLogRunner.run(context: modelContext, now: .now)
+            await RecurringAutoLogRunner.run(context: modelContext, now: .now)
             WidgetSnapshotService.shared.refreshNow(context: modelContext)
             await PendingAutoCategorizer.run(container: modelContext.container)
             await BudgetAlertService.evaluate(container: modelContext.container)

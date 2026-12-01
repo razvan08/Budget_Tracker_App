@@ -83,7 +83,6 @@ struct SubscriptionsView: View {
             .onChange(of: autoLog) { _, value in
                 guard value != RecurringAutoLogger.isEnabled() else { return }
                 RecurringAutoLogger.setEnabled(value)
-                RecurringAutoLogRunner.run(context: context, now: .now)
                 model.reload(context: context)
             }
         } footer: {

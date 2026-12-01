@@ -78,7 +78,8 @@ final class SubscriptionsModel {
         do {
             let store = RecurringStore(context: context)
             // Comutator pornit: materializează scadențele (ADR-0005); oprit: runner-ul face `rollForward`.
-            RecurringAutoLogRunner.run(context: context, now: now)
+            let created = RecurringAutoLogRunner.applyData(context: context, now: now, calendar: calendar)
+            Task { await RecurringAutoLogRunner.syncNotifications(created: created, context: context, now: now, calendar: calendar) }
             let currency = BudgetStore.baseCurrency
             let rules = try store.rules().filter { $0.isConfirmed && $0.merchantID != nil }
             let detected = RecurrenceDetector.detect(

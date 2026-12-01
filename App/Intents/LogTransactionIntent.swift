@@ -38,6 +38,10 @@ struct LogTransactionIntent: AppIntent {
             let context = ModelContext(container)
             let logger = TransactionLogger(context: context)
             let result = try logger.log(amountText: amount, merchantText: merchant, card: card, now: now)
+            // Plata reconciliază o tranzacție `recurring`: notificarea abonamentului nu mai e relevantă.
+            if case .logged(let id, _, _, _, _) = result {
+                await RecurringReminderScheduler.removeDelivered(occId: id)
+            }
             if let draft = TransactionNotificationContent.make(for: result) {
                 await TransactionNotifier.post(draft)  // best-effort, nu aruncă
             }
@@ -46,6 +50,8 @@ struct LogTransactionIntent: AppIntent {
             if case .logged(_, _, _, _, let status) = result, status == .confirmed {
                 await BudgetAlertService.evaluate(container: container, now: now)  // best-effort, nu aruncă
             }
+            // Abonamente (ADR-0005): materializare + resync, best-effort (nu aruncă).
+            await RecurringAutoLogRunner.run(context: context, now: now)
             return message(for: result)
         } catch {
             return String(localized: "Nu am putut salva plata. Deschide aplicația.")
