@@ -7,7 +7,7 @@
   - dacă vine și o plată Apple Pay de la același comerciant (±3 zile, sumă apropiată), nu apare dublură: plata completează abonamentul;
   - se aplică doar abonamentelor confirmate în ecranul Abonamente și doar de la instalarea acestei versiuni (nu se adaugă plăți vechi);
   - se poate opri din Abonamente → „Înregistrează automat abonamentele”.
-- **Filtre salvate** în Tranzacții: aplici un filtru, apoi meniul „…” → „Salvează filtrul”. Filtrele apar ca butoane sub căutare; apăsare lungă pentru Redenumește / Șterge.
+- **Filtre salvate** în Tranzacții: aplici un filtru, apoi meniul „…” → „Salvează filtrul”. Filtrele apar ca butoane deasupra listei; apăsare lungă pentru Redenumește / Șterge.
 - **Export CSV pe filtru**: meniul „…” → „Exportă CSV” exportă doar tranzacțiile afișate. Fișierul nu e criptat; aplicația te avertizează înainte.
 
 Fără permisiuni noi. Fără migrare de date față de v0.10.1.
