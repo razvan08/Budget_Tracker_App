@@ -10,17 +10,30 @@ enum DeviceAuthAvailability: Sendable, Equatable {
     case unavailable
 }
 
+/// Rezultatul unei autentificări. `cancelled` = anulare de sistem/aplicație (tranziție de scenă, `invalidate()`),
+/// nu o decizie a utilizatorului: merită reîncercat; `failed` include anularea de către utilizator.
+enum DeviceAuthResult: Sendable, Equatable {
+    case success, cancelled, failed
+}
+
 /// Abstracție peste autentificarea dispozitivului, ca logica de blocare să fie testabilă cu un fake.
 protocol DeviceAuthenticating: Sendable {
     /// Starea curentă a autentificării pe dispozitiv (biometrie sau cod).
     func availability() -> DeviceAuthAvailability
-    /// `false` la eșec sau anulare. Nu aruncă niciodată.
-    func authenticate(reason: String) async -> Bool
+    /// Nu aruncă niciodată.
+    func authenticate(reason: String) async -> DeviceAuthResult
+    /// Anulează evaluarea în curs (dacă există); apelul `authenticate` respectiv se termină cu `.cancelled`
+    /// (sau, dacă sistemul nu mai răspunde, poate să nu se mai termine niciodată — apelantul nu trebuie să depindă de el).
+    func cancel()
 }
 
 /// Face ID / Touch ID cu fallback automat la codul telefonului (`.deviceOwnerAuthentication`).
-/// Un `LAContext` nou pentru fiecare apel (un context folosit o dată rămâne „evaluat”). Nu se loghează nimic.
-struct LocalDeviceAuthenticator: DeviceAuthenticating {
+/// Un `LAContext` nou pentru fiecare apel (un context folosit o dată rămâne „evaluat”); ținem contextul curent
+/// ca să-l putem invalida. Nu se loghează nimic.
+final class LocalDeviceAuthenticator: DeviceAuthenticating, @unchecked Sendable {
+    private let lock = NSLock()
+    private var current: LAContext?
+
     init() {}
 
     func availability() -> DeviceAuthAvailability {
@@ -32,14 +45,41 @@ struct LocalDeviceAuthenticator: DeviceAuthenticating {
         return .unavailable
     }
 
-    func authenticate(reason: String) async -> Bool {
+    func authenticate(reason: String) async -> DeviceAuthResult {
         let context = LAContext()
         var error: NSError?
-        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else { return false }
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else { return .failed }
+        let previous = swapCurrent(context)
+        previous?.invalidate()
+        defer { clearCurrent(ifSameAs: context) }
         do {
-            return try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+            let ok = try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+            return ok ? .success : .failed
+        } catch let error as LAError {
+            switch error.code {
+            case .systemCancel, .appCancel, .notInteractive: return .cancelled
+            default: return .failed
+            }
         } catch {
-            return false
+            return .failed
         }
+    }
+
+    func cancel() {
+        swapCurrent(nil)?.invalidate()
+    }
+
+    private func swapCurrent(_ new: LAContext?) -> LAContext? {
+        lock.lock()
+        defer { lock.unlock() }
+        let old = current
+        current = new
+        return old
+    }
+
+    private func clearCurrent(ifSameAs context: LAContext) {
+        lock.lock()
+        defer { lock.unlock() }
+        if current === context { current = nil }
     }
 }

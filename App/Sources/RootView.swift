@@ -47,7 +47,7 @@ struct RootView: View {
             case .active:
                 appLock.didBecomeActive()
                 if appLock.isLocked, returningFromBackground {
-                    Task { await appLock.unlock() }
+                    Task { await appLock.autoUnlock() }
                 }
                 returningFromBackground = false
             default:

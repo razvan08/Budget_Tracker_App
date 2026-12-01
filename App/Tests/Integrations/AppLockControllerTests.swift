@@ -4,28 +4,73 @@ import Testing
 @testable import Budget
 
 private final class FakeAuthenticator: DeviceAuthenticating, @unchecked Sendable {
+    /// Scenariul pentru apelul următor.
+    enum Script: Sendable {
+        /// Întoarce `result` (după `delay`, dacă e setat).
+        case answer(DeviceAuthResult)
+        /// Atârnă până la `cancel()`, apoi întoarce `.cancelled`.
+        case hangUntilCancel
+        /// Atârnă „pentru totdeauna”, ignorând `cancel()` (sistem care nu mai răspunde).
+        case hangForever
+    }
+
     private let lock = NSLock()
-    private var _result: Bool
+    private var _result: DeviceAuthResult
     private var _availability: DeviceAuthAvailability
     private var _delay = false
     private var _calls = 0
+    private var _cancels = 0
+    private var _active = 0
+    private var _maxActive = 0
+    private var _scripts: [Script] = []
+    private var _waiters: [CheckedContinuation<Void, Never>] = []
 
     init(result: Bool = true, availability: DeviceAuthAvailability = .available, delay: Bool = false) {
-        _result = result
+        _result = result ? .success : .failed
         _availability = availability
         _delay = delay
     }
 
     var calls: Int { lock.withLock { _calls } }
-    func set(result: Bool) { lock.withLock { _result = result } }
+    var cancels: Int { lock.withLock { _cancels } }
+    var maxConcurrent: Int { lock.withLock { _maxActive } }
+    func set(result: Bool) { lock.withLock { _result = result ? .success : .failed } }
     func set(availability: DeviceAuthAvailability) { lock.withLock { _availability = availability } }
+    /// Scenarii consumate în ordine, câte unul per apel; după epuizare se folosește `result`.
+    func enqueue(_ scripts: Script...) { lock.withLock { _scripts.append(contentsOf: scripts) } }
     func availability() -> DeviceAuthAvailability { lock.withLock { _availability } }
-    func authenticate(reason: String) async -> Bool {
-        let delay = lock.withLock { _delay }
-        if delay { try? await Task.sleep(for: .milliseconds(50)) }
-        return lock.withLock {
+
+    func cancel() {
+        let waiters: [CheckedContinuation<Void, Never>] = lock.withLock {
+            _cancels += 1
+            defer { _waiters = [] }
+            return _waiters
+        }
+        for w in waiters { w.resume() }
+    }
+
+    func authenticate(reason: String) async -> DeviceAuthResult {
+        let (script, delay): (Script?, Bool) = lock.withLock {
             _calls += 1
-            return _result
+            _active += 1
+            _maxActive = max(_maxActive, _active)
+            return (_scripts.isEmpty ? nil : _scripts.removeFirst(), _delay)
+        }
+        defer { lock.withLock { _active -= 1 } }
+        switch script {
+        case .hangUntilCancel:
+            await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+                lock.withLock { _waiters.append(c) }
+            }
+            return .cancelled
+        case .hangForever:
+            try? await Task.sleep(for: .seconds(3600))
+            return .cancelled
+        case .answer(let r):
+            return r
+        case nil:
+            if delay { try? await Task.sleep(for: .milliseconds(50)) }
+            return lock.withLock { _result }
         }
     }
 }
@@ -61,7 +106,9 @@ struct AppLockControllerTests {
         @MainActor
         func makeController() -> AppLockController {
             let clock = clock
-            return AppLockController(defaults: defaults, authenticator: auth, now: { clock.date })
+            return AppLockController(
+                defaults: defaults, authenticator: auth, now: { clock.date },
+                autoUnlockDelay: .zero, isApplicationActive: { true })
         }
 
         func cleanUp() { UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite) }
@@ -259,5 +306,106 @@ struct AppLockControllerTests {
         #expect(env.auth.calls == 1)
         #expect(results.filter { $0 }.count == 1)
         #expect(!c.isLocked)
+    }
+
+    @Test("Evaluare atârnată (ignoră cancel) + tap pe Deblochează: se deblochează")
+    func hungEvaluationThenUserTap() async throws {
+        let env = try Env(enabledPersisted: true)
+        defer { env.cleanUp() }
+        let c = env.makeController()
+        env.auth.enqueue(.hangForever)
+        let hung = Task { await c.unlock() }
+        while env.auth.calls < 1 { await Task.yield() }
+        try? await Task.sleep(for: .milliseconds(30))  // fake-ul își înregistrează așteptarea pe alt executor
+        // Fără cerere de la utilizator, un apel concurent nu pornește nimic.
+        #expect(!(await c.unlock()))
+        #expect(env.auth.calls == 1)
+        // Tap pe buton: anulează și pornește una nouă (rezultat implicit: succes).
+        #expect(await c.unlock(userInitiated: true))
+        #expect(env.auth.cancels == 1)
+        #expect(env.auth.calls == 2)
+        #expect(!c.isLocked)
+        hung.cancel()
+    }
+
+    @Test("Tap pe Deblochează anulează prompt-ul în curs; niciodată două simultan")
+    func userTapCancelsPendingPrompt() async throws {
+        let env = try Env(enabledPersisted: true)
+        defer { env.cleanUp() }
+        let c = env.makeController()
+        env.auth.enqueue(.hangUntilCancel)
+        let first = Task { await c.unlock() }
+        while env.auth.calls < 1 { await Task.yield() }
+        try? await Task.sleep(for: .milliseconds(30))  // fake-ul își înregistrează așteptarea pe alt executor
+        #expect(await c.unlock(userInitiated: true))
+        _ = await first.value
+        #expect(env.auth.maxConcurrent == 1)
+        #expect(!c.isLocked)
+    }
+
+    @Test("Evaluarea veche anulată nu eliberează starea celei noi")
+    func staleEvaluationDoesNotClobber() async throws {
+        let env = try Env(enabledPersisted: true)
+        defer { env.cleanUp() }
+        let c = env.makeController()
+        env.auth.enqueue(.hangUntilCancel, .hangUntilCancel)
+        let first = Task { await c.unlock() }
+        while env.auth.calls < 1 { await Task.yield() }
+        try? await Task.sleep(for: .milliseconds(30))  // fake-ul își înregistrează așteptarea pe alt executor
+        let second = Task { await c.unlock(userInitiated: true) }
+        while env.auth.calls < 2 { await Task.yield() }
+        try? await Task.sleep(for: .milliseconds(30))
+        // Prima s-a întors (anulată); a doua încă rulează: un apel nou fără cerere de utilizator rămâne „busy”.
+        _ = await first.value
+        let calls = env.auth.calls
+        #expect(!(await c.unlock()))
+        #expect(env.auth.calls == calls)
+        env.auth.cancel()
+        _ = await second.value
+        #expect(c.isLocked)
+    }
+
+    @Test("autoUnlock: anulare de sistem => o singură reîncercare, apoi deblocat")
+    func autoUnlockRetriesOnceAfterCancel() async throws {
+        let env = try Env(enabledPersisted: true)
+        defer { env.cleanUp() }
+        let c = env.makeController()
+        env.auth.enqueue(.answer(.cancelled))
+        await c.autoUnlock()
+        #expect(env.auth.calls == 2)
+        #expect(!c.isLocked)
+    }
+
+    @Test("autoUnlock: două anulări => doar o reîncercare, rămâne blocat")
+    func autoUnlockRetriesOnlyOnce() async throws {
+        let env = try Env(enabledPersisted: true)
+        defer { env.cleanUp() }
+        let c = env.makeController()
+        env.auth.enqueue(.answer(.cancelled), .answer(.cancelled), .answer(.cancelled))
+        await c.autoUnlock()
+        #expect(env.auth.calls == 2)
+        #expect(c.isLocked)
+    }
+
+    @Test("autoUnlock: anulare de utilizator (eșec) nu se reîncearcă")
+    func autoUnlockNoRetryOnUserFailure() async throws {
+        let env = try Env(authResult: false, enabledPersisted: true)
+        defer { env.cleanUp() }
+        let c = env.makeController()
+        await c.autoUnlock()
+        #expect(env.auth.calls == 1)
+        #expect(c.isLocked)
+    }
+
+    @Test("autoUnlock: nu pornește cât aplicația nu e activă")
+    func autoUnlockSkipsWhenInactive() async throws {
+        let env = try Env(enabledPersisted: true)
+        defer { env.cleanUp() }
+        let c = AppLockController(
+            defaults: env.defaults, authenticator: env.auth,
+            autoUnlockDelay: .zero, isApplicationActive: { false })
+        await c.autoUnlock()
+        #expect(env.auth.calls == 0)
+        #expect(c.isLocked)
     }
 }
