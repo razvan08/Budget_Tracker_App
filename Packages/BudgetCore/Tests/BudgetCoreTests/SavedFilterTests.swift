@@ -138,7 +138,7 @@ import Foundation
 
     @Test func listRoundTrip() throws {
         var l = SavedFilterList()
-        try l.add(name: "Mâncare luna asta", filter: TransactionFilter(query: "lidl", categoryIDs: [catA], period: .thisMonth, minAmount: Money(minorUnits: 4599)), id: id(1), createdAt: t0)
+        try l.add(name: "Mâncare luna asta", filter: TransactionFilter(query: "magazin test", categoryIDs: [catA], period: .thisMonth, minAmount: Money(minorUnits: 4599)), id: id(1), createdAt: t0)
         try l.add(name: "Mari", filter: TransactionFilter(period: .custom(t0...t0.addingTimeInterval(1000))), id: id(2), createdAt: t0)
         let data = l.encoded()
         #expect(String(decoding: data, as: UTF8.self).hasPrefix("{\"items\":["))
