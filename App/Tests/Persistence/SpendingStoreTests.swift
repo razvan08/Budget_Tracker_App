@@ -145,4 +145,28 @@ struct SpendingStoreTests {
         #expect(nodes.first { $0.id == child.id }?.sortOrder == 1)
         #expect(nodes.first { $0.id == child.id }?.name == "Restaurante")
     }
+
+    @Test func marksRecurringOnlyForMerchantWithConfirmedRule() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let fixed = BudgetMerchant(canonicalName: "Abonament Demo")
+        let draft = BudgetMerchant(canonicalName: "Magazin Test")
+        for m in [fixed, draft] { ctx.insert(m) }
+        let confirmedRule = BudgetRecurringRule(expectedAmountMinor: 4_000, isConfirmed: true)
+        let draftRule = BudgetRecurringRule(expectedAmountMinor: 900, isConfirmed: false)
+        ctx.insert(confirmedRule)
+        ctx.insert(draftRule)
+        confirmedRule.merchant = fixed
+        draftRule.merchant = draft
+        for (minor, merchant) in [(4_000, fixed), (900, draft)] as [(Int64, BudgetMerchant)] {
+            let tx = BudgetTransaction(amountMinor: minor, date: date(2026, 3, 10))
+            ctx.insert(tx)
+            tx.merchant = merchant
+        }
+        ctx.insert(BudgetTransaction(amountMinor: 100, date: date(2026, 3, 11)))
+        try ctx.save()
+        let records = try store.records(in: march())
+        #expect(records.count == 3)
+        #expect(records.filter(\.isRecurring).map(\.amount.minorUnits) == [4_000])
+    }
 }
