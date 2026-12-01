@@ -14,6 +14,12 @@ private final class FakeAuthenticator: DeviceAuthenticating, @unchecked Sendable
         case hangForever
     }
 
+    private struct CallWaiter {
+        let id: UUID
+        let target: Int
+        let continuation: CheckedContinuation<Bool, Never>
+    }
+
     private let lock = NSLock()
     private var _result: DeviceAuthResult
     private var _availability: DeviceAuthAvailability
@@ -23,7 +29,13 @@ private final class FakeAuthenticator: DeviceAuthenticating, @unchecked Sendable
     private var _active = 0
     private var _maxActive = 0
     private var _scripts: [Script] = []
+    /// Apeluri `hangUntilCancel` deja înregistrate, în așteptarea lui `cancel()`.
     private var _waiters: [CheckedContinuation<Void, Never>] = []
+    /// Fiecare apel `hangUntilCancel` primește un bilet la pornire; `cancel()` anulează toate biletele emise până atunci,
+    /// chiar dacă apelul nu și-a înregistrat încă continuarea (fără cursă între `cancel()` și înregistrare).
+    private var _nextTicket = 0
+    private var _cancelFloor = 0
+    private var _callWaiters: [CallWaiter] = []
 
     init(result: Bool = true, availability: DeviceAuthAvailability = .available, delay: Bool = false) {
         _result = result ? .success : .failed
@@ -40,9 +52,34 @@ private final class FakeAuthenticator: DeviceAuthenticating, @unchecked Sendable
     func enqueue(_ scripts: Script...) { lock.withLock { _scripts.append(contentsOf: scripts) } }
     func availability() -> DeviceAuthAvailability { lock.withLock { _availability } }
 
+    /// Așteaptă (fără polling) ca cel puțin `n` apeluri `authenticate` să fi început; `false` la expirarea timpului de siguranță.
+    func waitForCalls(_ n: Int, timeout: Duration = .seconds(10)) async -> Bool {
+        let id = UUID()
+        let timer = Task { [self] in
+            try? await Task.sleep(for: timeout)
+            guard !Task.isCancelled else { return }
+            let expired: CheckedContinuation<Bool, Never>? = lock.withLock {
+                guard let i = _callWaiters.firstIndex(where: { $0.id == id }) else { return nil }
+                return _callWaiters.remove(at: i).continuation
+            }
+            expired?.resume(returning: false)
+        }
+        let started = await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+            let immediate = lock.withLock { () -> Bool in
+                if _calls >= n { return true }
+                _callWaiters.append(CallWaiter(id: id, target: n, continuation: c))
+                return false
+            }
+            if immediate { c.resume(returning: true) }
+        }
+        timer.cancel()
+        return started
+    }
+
     func cancel() {
         let waiters: [CheckedContinuation<Void, Never>] = lock.withLock {
             _cancels += 1
+            _cancelFloor = _nextTicket
             defer { _waiters = [] }
             return _waiters
         }
@@ -50,20 +87,35 @@ private final class FakeAuthenticator: DeviceAuthenticating, @unchecked Sendable
     }
 
     func authenticate(reason: String) async -> DeviceAuthResult {
-        let (script, delay): (Script?, Bool) = lock.withLock {
+        let (script, delay, ticket, ready): (Script?, Bool, Int, [CheckedContinuation<Bool, Never>]) = lock.withLock {
             _calls += 1
             _active += 1
             _maxActive = max(_maxActive, _active)
-            return (_scripts.isEmpty ? nil : _scripts.removeFirst(), _delay)
+            let script = _scripts.isEmpty ? nil : _scripts.removeFirst()
+            var ticket = -1
+            if case .hangUntilCancel = script {
+                ticket = _nextTicket
+                _nextTicket += 1
+            }
+            let satisfied = _callWaiters.filter { _calls >= $0.target }
+            _callWaiters.removeAll { _calls >= $0.target }
+            return (script, _delay, ticket, satisfied.map(\.continuation))
         }
+        for c in ready { c.resume(returning: true) }
         defer { lock.withLock { _active -= 1 } }
         switch script {
         case .hangUntilCancel:
             await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-                lock.withLock { _waiters.append(c) }
+                let alreadyCancelled = lock.withLock { () -> Bool in
+                    if ticket < _cancelFloor { return true }
+                    _waiters.append(c)
+                    return false
+                }
+                if alreadyCancelled { c.resume() }
             }
             return .cancelled
         case .hangForever:
+            // `Task.cancel()` al apelantului îl eliberează (curățare în teste), altfel nu răspunde niciodată.
             try? await Task.sleep(for: .seconds(3600))
             return .cancelled
         case .answer(let r):
@@ -315,8 +367,8 @@ struct AppLockControllerTests {
         let c = env.makeController()
         env.auth.enqueue(.hangForever)
         let hung = Task { await c.unlock() }
-        while env.auth.calls < 1 { await Task.yield() }
-        try? await Task.sleep(for: .milliseconds(30))  // fake-ul își înregistrează așteptarea pe alt executor
+        defer { hung.cancel() }  // și la un #expect eșuat: eliberează task-ul atârnat
+        #expect(await env.auth.waitForCalls(1))
         // Fără cerere de la utilizator, un apel concurent nu pornește nimic.
         #expect(!(await c.unlock()))
         #expect(env.auth.calls == 1)
@@ -325,7 +377,24 @@ struct AppLockControllerTests {
         #expect(env.auth.cancels == 1)
         #expect(env.auth.calls == 2)
         #expect(!c.isLocked)
-        hung.cancel()
+    }
+
+    @Test("setEnabled cu evaluare atârnată: anulează evaluarea și comută")
+    func setEnabledWithHungEvaluation() async throws {
+        let env = try Env(enabledPersisted: true)
+        defer { env.cleanUp() }
+        let c = env.makeController()
+        env.auth.enqueue(.hangForever)
+        let hung = Task { await c.unlock() }
+        defer { hung.cancel() }
+        #expect(await env.auth.waitForCalls(1))
+        let ok = await c.setEnabled(false)
+        #expect(ok)
+        #expect(env.auth.cancels == 1)
+        #expect(env.auth.calls == 2)
+        #expect(!c.isEnabled)
+        #expect(!c.isLocked)
+        #expect(!env.defaults.bool(forKey: AppLockController.enabledKey))
     }
 
     @Test("Tap pe Deblochează anulează prompt-ul în curs; niciodată două simultan")
@@ -335,8 +404,8 @@ struct AppLockControllerTests {
         let c = env.makeController()
         env.auth.enqueue(.hangUntilCancel)
         let first = Task { await c.unlock() }
-        while env.auth.calls < 1 { await Task.yield() }
-        try? await Task.sleep(for: .milliseconds(30))  // fake-ul își înregistrează așteptarea pe alt executor
+        defer { env.auth.cancel() }  // eliberează un apel rămas atârnat dacă un #expect eșuează
+        #expect(await env.auth.waitForCalls(1))
         #expect(await c.unlock(userInitiated: true))
         _ = await first.value
         #expect(env.auth.maxConcurrent == 1)
@@ -350,11 +419,10 @@ struct AppLockControllerTests {
         let c = env.makeController()
         env.auth.enqueue(.hangUntilCancel, .hangUntilCancel)
         let first = Task { await c.unlock() }
-        while env.auth.calls < 1 { await Task.yield() }
-        try? await Task.sleep(for: .milliseconds(30))  // fake-ul își înregistrează așteptarea pe alt executor
+        defer { env.auth.cancel() }
+        #expect(await env.auth.waitForCalls(1))
         let second = Task { await c.unlock(userInitiated: true) }
-        while env.auth.calls < 2 { await Task.yield() }
-        try? await Task.sleep(for: .milliseconds(30))
+        #expect(await env.auth.waitForCalls(2))
         // Prima s-a întors (anulată); a doua încă rulează: un apel nou fără cerere de utilizator rămâne „busy”.
         _ = await first.value
         let calls = env.auth.calls
