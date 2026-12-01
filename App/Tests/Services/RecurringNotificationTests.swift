@@ -98,4 +98,24 @@ struct RecurringNotificationTests {
         #expect(!RecurringReminderPlanner.shouldPostImmediately(due: date(5), now: date(5, 9), calendar: calendar))
         #expect(!RecurringReminderPlanner.shouldPostImmediately(due: date(4), now: date(5, 11), calendar: calendar))
     }
+
+    @Test func tapIsoDueRoundTripAndInvalidRuleID() {
+        let due = Date(timeIntervalSince1970: 1_800_000_000)
+        let ok = NotificationTap.parse(
+            actionIdentifier: "CHANGE_CATEGORY", categoryIdentifier: "TRANSACTION_LOGGED", requestIdentifier: "r",
+            txIDString: occId.uuidString, ruleIDString: ruleID.uuidString, dueString: due.formatted(.iso8601))
+        #expect(ok == .open(txID: occId, occurrence: NotificationTap.RecurringOccurrence(ruleID: ruleID, due: due)))
+        let bad = NotificationTap.parse(
+            actionIdentifier: "CHANGE_CATEGORY", categoryIdentifier: "TRANSACTION_LOGGED", requestIdentifier: "r",
+            txIDString: occId.uuidString, ruleIDString: "nu-e-uuid", dueString: due.formatted(.iso8601))
+        #expect(bad == .open(txID: occId))
+    }
+
+    @Test func todayTriggerOnlyBeforeTen() {
+        #expect(RecurringReminderPlanner.todayTrigger(due: date(5, 0), now: date(5, 9), calendar: calendar) == date(5, 10))
+        #expect(RecurringReminderPlanner.todayTrigger(due: date(5, 0), now: date(5, 10), calendar: calendar) == nil)
+        #expect(RecurringReminderPlanner.todayTrigger(due: date(5, 0), now: date(5, 11), calendar: calendar) == nil)
+        #expect(RecurringReminderPlanner.todayTrigger(due: date(6, 0), now: date(5, 9), calendar: calendar) == nil)
+        #expect(RecurringReminderPlanner.todayTrigger(due: date(4, 0), now: date(5, 9), calendar: calendar) == nil)
+    }
 }

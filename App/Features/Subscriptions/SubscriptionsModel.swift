@@ -74,12 +74,32 @@ final class SubscriptionsModel {
     /// Crește la fiecare confirmare reușită (declanșează haptic-ul).
     private(set) var confirmTick = 0
 
+    /// Sursa comutatorului / cutover-ului și dacă se ating notificările (testele: defaults efemer, fără notificări).
+    private let autoLog: AutoLogConfig
+    /// Sincronizarea notificărilor în curs; un reload nou o anulează pe cea precedentă.
+    private var syncTask: Task<Void, Never>?
+
+    init(autoLog: AutoLogConfig = AutoLogConfig()) {
+        self.autoLog = autoLog
+    }
+
     func reload(context: ModelContext, now: Date = .now, calendar: Calendar = .current) {
         do {
             let store = RecurringStore(context: context)
-            // Comutator pornit: materializează scadențele (ADR-0005); oprit: runner-ul face `rollForward`.
-            let created = RecurringAutoLogRunner.applyData(context: context, now: now, calendar: calendar)
-            Task { await RecurringAutoLogRunner.syncNotifications(created: created, context: context, now: now, calendar: calendar) }
+            // Comutator pornit: materializează scadențele (ADR-0005); oprit: `rollForward`.
+            let applied = RecurringAutoLogRunner.applyData(
+                context: context, now: now, calendar: calendar, defaults: autoLog.defaults)
+            syncTask?.cancel()
+            syncTask = nil
+            if autoLog.syncNotifications {
+                let created = applied.created
+                let defaults = autoLog.defaults
+                syncTask = Task {
+                    guard !Task.isCancelled else { return }
+                    await RecurringAutoLogRunner.syncNotifications(
+                        created: created, context: context, now: now, calendar: calendar, defaults: defaults)
+                }
+            }
             let currency = BudgetStore.baseCurrency
             let rules = try store.rules().filter { $0.isConfirmed && $0.merchantID != nil }
             let detected = RecurrenceDetector.detect(
@@ -96,7 +116,8 @@ final class SubscriptionsModel {
                 RecurrenceDetector.upcoming(projectable, from: window.from, to: window.to, calendar: calendar),
                 calendar: calendar)
             monthlyCost = RecurrenceDetector.monthlyCost(projectable, currency: currency)
-            errorMessage = nil
+            errorMessage = applied.error == nil
+                ? nil : String(localized: "Nu am putut actualiza datele abonamentelor. Încearcă din nou.")
         } catch {
             errorMessage = String(localized: "Nu am putut încărca abonamentele. Încearcă din nou.")
         }

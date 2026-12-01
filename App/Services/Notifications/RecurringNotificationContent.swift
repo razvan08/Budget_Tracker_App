@@ -74,6 +74,14 @@ enum RecurringReminderPlanner {
         return Array(plans.prefix(max(0, cap)))
     }
 
+    /// Pentru o scadență de azi deja materializată și încă neconfirmată, înainte de 10:00: ora triggerului
+    /// (același identificator `recurring.<occId>`); altfel `nil` (după 10:00 se postează imediat).
+    static func todayTrigger(due: Date, now: Date, calendar: Calendar) -> Date? {
+        guard calendar.isDate(due, inSameDayAs: now),
+              let trigger = triggerDate(for: due, calendar: calendar), now < trigger else { return nil }
+        return trigger
+    }
+
     /// Ocurență de azi, materializată după 10:00 ⇒ notificarea programată a trecut deja, se postează imediat.
     static func shouldPostImmediately(due: Date, now: Date, calendar: Calendar) -> Bool {
         guard calendar.isDate(due, inSameDayAs: now),
