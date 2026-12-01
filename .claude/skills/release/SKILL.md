@@ -9,7 +9,7 @@ description: Publică o versiune nouă a aplicației pe telefonul utilizatorului
 1. `main` e verde în CI: `gh run list --branch main --limit 3`.
 2. `docs/ROADMAP.md` și `CHANGELOG.md` sunt actualizate.
 3. **Migrare de date în acest release?** Verifică `git diff <ultimul-tag>..main -- App/Persistence/Schema`.
-   - **Da** → OPREȘTE-TE și cere confirmarea utilizatorului: „Release-ul conține migrarea VX→VY. Fă un backup din Setări → Backup înainte de update. Continui?”
+   - **Da** → OPREȘTE-TE și cere confirmarea utilizatorului: „Release-ul conține migrarea VX→VY. Fă un backup din Gestionare → Backup și restaurare (parolă + folder setate, apoi „Fă backup acum”) înainte de update. Continui?”
    - Dacă e prima schemă lansată, propune adăugarea ei în `.claude/frozen.txt` după release.
 4. Versiune (semver):
    - **minor** pentru un milestone sau un feature nou;

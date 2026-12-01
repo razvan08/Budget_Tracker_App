@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.10.0 — M7: Redenumire și unire produse
+Poți da produselor un nume mai bun și le poți uni când apar duplicate. Bonurile scanate după asta se potrivesc corect.
+
+**Conține migrare de date (schema V1→V2). Înainte de update fă un backup criptat din Gestionare → Backup și restaurare: setează parola (min. 8 caractere) și folderul, apoi „Fă backup acum” și verifică să apară „Backup creat”.**
+
+- **Redenumire produs** (Gestionare → Produse și prețuri → atinge produsul → butonul ⋯ → „Redenumește”):
+  - numele vechi rămâne recunoscut, deci bonurile noi nu creează un duplicat;
+  - pagina produsului arată „Recunoscut și ca: …”.
+- **Unire produse** (Gestionare → Produse și prețuri):
+  - glisează un produs spre stânga sau ține apăsat pe el → „Unește…”; sau din pagina produsului, ⋯ → „Unește cu…”;
+  - alegi produsele, apoi vezi câte prețuri și linii de bon se mută și confirmi;
+  - prețurile și liniile de bon trec pe produsul țintă, iar produsele sursă se șterg. Înainte se face automat o copie internă de siguranță (nu se poate restaura din aplicație);
+  - dacă numele nou există deja la alt produs, aplicația îți propune să le unești.
+- **Unirea nu are „anulare”**. Singura cale de revenire e restaurarea unui backup `.budgetbackup` făcut manual înainte (Gestionare → Backup și restaurare); pierzi ce ai adăugat după el.
+- **Nu reveni la v0.9.0 după update**: versiunea veche nu deschide datele noi. Dacă s-a întâmplat, reinstalează v0.10.0 din AltStore (Update, nu Delete): datele rămân neatinse pe telefon.
+- Un backup făcut în v0.10.0 și restaurat într-o versiune mai veche pierde aliasurile (numele vechi recunoscute).
+
+Fără permisiuni noi.
+
+- **Intern**: câmp nou `Product.aliases` (SchemaV2, ADR-0004), migrare lightweight cu test de migrare și de backup.
+
 ## v0.9.0 — M7: Polish
 Aplicația e mai rapidă cu multe tranzacții și mai ușor de folosit: accesibilitate, căutare mai rapidă și limba engleză.
 

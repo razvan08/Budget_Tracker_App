@@ -46,7 +46,7 @@ Sursa: `https://razvan08.github.io/Budget_Tracker_App/source.json`
 ## Reguli care protejează datele
 - Nu șterge aplicația ca să o reinstalezi. Folosește mereu *Update*.
 - Nu schimba Apple ID-ul în AltStore și nu instala aplicația cu alt tool (SideStore, Sideloadly). Ai obține o aplicație „nouă”, cu container gol.
-- Înainte de un release care conține o migrare de schemă, orchestratorul te avertizează. Atunci fă un backup manual din Setări → Backup.
+- Înainte de un release care conține o migrare de schemă, orchestratorul te avertizează. Atunci fă un backup manual din Gestionare → Backup și restaurare (parolă + folder setate, apoi „Fă backup acum”).
 
 ## Depanare
 | Problemă | Soluție |

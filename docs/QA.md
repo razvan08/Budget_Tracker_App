@@ -46,3 +46,12 @@ Ghid: `docs/SHORTCUTS_SETUP.md`.
 - [ ] Telefon în engleză: aplicația și widget-urile apar în engleză; sumele rămân în format „1.234,56 lei”; numele rămâne „Buget”.
 - [ ] Telefon în engleză: textele permisiunilor (cameră, Face ID) apar în engleză.
 - [ ] Telefon în română: aplicația și widget-urile arată neschimbate față de v0.8.0.
+
+## v0.10.0 — M7: Redenumire și unire produse
+Înainte de update: fă backup criptat din Gestionare → Backup și restaurare: setează parola (min. 8 caractere) și folderul, apoi „Fă backup acum” și verifică să apară „Backup creat”; notează numărul de tranzacții, bonuri și produse.
+- [ ] După update din AltStore, aplicația pornește, iar tranzacțiile, bonurile, produsele și sumele sunt aceleași ca înainte de update (migrarea V1→V2).
+- [ ] Redenumire: pe un produs, ⋯ → „Redenumește” schimbă numele; pagina produsului arată „Recunoscut și ca: …” cu numele vechi.
+- [ ] Unire: două produse → „Unește…” (din listă sau din pagina produsului) → confirmarea arată câte prețuri și linii se mută; după unire, produsul sursă dispare, iar prețurile apar la țintă.
+- [ ] Bon nou cu produsul redenumit: linia se potrivește cu produsul existent după alias, fără produs duplicat în Produse și prețuri.
+- [ ] Restore din backup-ul de la primul punct: Gestionare → Backup și restaurare → alege fișierul `.budgetbackup`, confirmă (aplicația face înainte o copie de siguranță); după restaurare, numărul de tranzacții, bonuri și produse revine la cel notat, dacă nu ai adăugat date între timp.
+- [ ] (opțional, risc) Downgrade: instalează v0.9.0 peste datele V2 → apare ecranul de eroare la deschidere; reinstalează v0.10.0 (Update) → datele apar neschimbate.

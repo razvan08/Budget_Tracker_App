@@ -114,6 +114,6 @@ file:App/Persistence/Schema/SchemaV2.swift
 - (−) Unirea șterge rânduri `Product`. Nu există undo în aplicație, doar ultimele 2 snapshot-uri `premerge` și backup-ul.
 - (−) Până la 7 copii ale store-ului în `Snapshots/` (2 fixate + 2 `premerge` + 3 `other`).
 - (+) Rollback-ul migrării (`v1.0.0`) nu mai poate fi pierdut prin uniri sau importuri; rămâne până la următoarea migrare.
-- (!) **Date de pe telefon:** migrarea V1→V2 e lightweight și nu modifică datele existente. Dacă se instalează din nou v0.9 peste un store V2, acesta nu se deschide (versiune necunoscută în plan). Datele rămân pe disc. Recuperarea se face prin restaurarea snapshot-ului `v1.0.0` sau importul backup-ului. Downgrade-ul nu e suportat oficial.
+- (!) **Date de pe telefon:** migrarea V1→V2 e lightweight și nu modifică datele existente. Dacă se instalează din nou v0.9 peste un store V2, acesta nu se deschide (versiune necunoscută în plan). Datele rămân pe disc. Pe v0.9 nici restaurarea din backup nu e accesibilă (ecranul de eroare oferă doar „Reîncearcă”). Recuperarea oficială este reinstalarea v0.10.0+ (Update în AltStore, nu Delete). Downgrade-ul nu e suportat oficial.
 - (!) Pe `Product.pricePoints` e `cascade`: o reasignare incompletă la unire ar șterge prețuri. Verificarea „sursa e goală” și testul dedicat sunt obligatorii.
 - (!) Netestat local: comportamentul SwiftData la lightweight cu `[String]` nou pe o entitate cu relații se verifică doar în CI (iOS 26).
