@@ -166,27 +166,42 @@ protocol MonthNavigating: AnyObject, Observable {
 extension SpendingModel: MonthNavigating {}
 
 /// Selector de lună (înapoi/înainte, fără luni din viitor), lipit sus.
+/// Butoanele au zonă de atingere de minimum 44×44 pt (iconița singură e ~17 pt și pe iOS 26 atingerile
+/// ratau butonul sau erau înghițite de bara de navigare / scroll-edge).
 struct SpendingMonthSelector<Model: MonthNavigating>: View {
     var model: Model
 
     var body: some View {
         HStack {
-            Button { model.shiftMonth(by: -1) } label: { Image(systemName: "chevron.left") }
-                .accessibilityLabel(String(localized: "Luna anterioară"))
+            arrowButton(
+                symbol: "chevron.left", label: String(localized: "Luna anterioară"), delta: -1, enabled: true)
             Spacer()
             Text(model.monthTitle)
                 .font(.headline)
                 .foregroundStyle(.white)
             Spacer()
-            Button { model.shiftMonth(by: 1) } label: { Image(systemName: "chevron.right") }
-                .disabled(!model.canGoForward)
-                .accessibilityLabel(String(localized: "Luna următoare"))
+            arrowButton(
+                symbol: "chevron.right", label: String(localized: "Luna următoare"), delta: 1,
+                enabled: model.canGoForward)
         }
-        .padding(.horizontal, Spacing.l)
-        .padding(.vertical, Spacing.s)
+        .padding(.horizontal, Spacing.s)
+        .padding(.vertical, Spacing.xs)
         .glassEffect(.regular, in: .capsule)
         .padding(.horizontal, Spacing.l)
         .haptic(.selection, trigger: model.period.key)
+    }
+
+    private func arrowButton(symbol: String, label: String, delta: Int, enabled: Bool) -> some View {
+        Button { model.shiftMonth(by: delta) } label: {
+            Image(systemName: symbol)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.white.opacity(enabled ? 1 : 0.35))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel(label)
     }
 }
 
