@@ -7,6 +7,7 @@ struct SubscriptionsView: View {
     @Environment(\.modelContext) private var context
     @State private var model = SubscriptionsModel()
     @State private var pendingDelete: RecurringRuleItem?
+    @State private var autoLog = RecurringAutoLogger.isEnabled()
 
     /// Culoare stabilă când cheia comerciantului nu e un UUID valid.
     private static let fallbackColorID = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
@@ -50,6 +51,7 @@ struct SubscriptionsView: View {
                 Text(error).foregroundStyle(Neon.red).listRowBackground(Color.clear)
             }
             costSection
+            autoLogSection
             calendarSection
             confirmedSection
             suggestionsSection
@@ -68,6 +70,24 @@ struct SubscriptionsView: View {
             .accessibilityElement(children: .combine)
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
+        }
+    }
+
+    private var autoLogSection: some View {
+        Section {
+            Toggle(isOn: $autoLog) {
+                Label("Înregistrează automat abonamentele", systemImage: "bell.badge")
+                    .foregroundStyle(.white)
+            }
+            .listRowBackground(rowBackground)
+            .onChange(of: autoLog) { _, value in
+                guard value != RecurringAutoLogger.isEnabled() else { return }
+                RecurringAutoLogger.setEnabled(value)
+                RecurringAutoLogRunner.run(context: context, now: .now)
+                model.reload(context: context)
+            }
+        } footer: {
+            Text("În ziua plății primești o notificare și cheltuiala apare în așteptare. Pentru abonamentele trase direct de pe card.")
         }
     }
 

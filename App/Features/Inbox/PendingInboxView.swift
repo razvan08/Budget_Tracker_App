@@ -165,12 +165,24 @@ private struct PendingRow: View {
         let reason = reasonText
         let date = transaction.date.formatted(
             .dateTime.day().month(.abbreviated).hour().minute().locale(Locale(identifier: "ro_RO")))
+        let isSubscription = PendingRowInfo.isSubscription(transaction)
+        let note = PendingRowInfo.note(transaction)
         let meta = [date, transaction.cardLabel].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
 
         HStack(spacing: Spacing.m) {
             MerchantAvatar(name: name, color: Neon.amber)
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                Text(name).font(.headline).foregroundStyle(.white).lineLimit(2)
+                HStack(spacing: Spacing.s) {
+                    Text(name).font(.headline).foregroundStyle(.white).lineLimit(2)
+                    if isSubscription {
+                        Text("Abonament")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(Neon.cyan)
+                            .padding(.horizontal, Spacing.s)
+                            .padding(.vertical, Spacing.xs)
+                            .glassEffect(.regular.tint(Neon.cyan.opacity(0.25)), in: .capsule)
+                    }
+                }
                 Text(amount)
                     .font(.system(.subheadline, design: .rounded).weight(.semibold))
                     .monospacedDigit()
@@ -179,6 +191,9 @@ private struct PendingRow: View {
                 Text(reason)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Neon.amber)
+                if let note {
+                    Text(note).font(.caption).foregroundStyle(.white.opacity(0.75)).lineLimit(3)
+                }
             }
             Spacer(minLength: Spacing.s)
             Image(systemName: "chevron.right")
@@ -190,7 +205,9 @@ private struct PendingRow: View {
         .glassEffect(.regular, in: .rect(cornerRadius: Radius.chip + 6))
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(amount), \(meta), \(reason)")
+        .accessibilityLabel(
+            [isSubscription ? String(localized: "Abonament") : nil, name, amount, meta, reason, note]
+                .compactMap { $0 }.joined(separator: ", "))
         .accessibilityHint(String(localized: "Atinge pentru a alege categoria"))
     }
 
@@ -216,6 +233,18 @@ private struct PendingRow: View {
         // Un rând pending cu categorie înseamnă sugestie (AICategorizer sau intent).
         if let name = transaction.category?.name { return String(localized: "Sugestie: \(name)") }
         return String(localized: "Fără categorie")
+    }
+}
+
+/// Logică pură pentru rândul din inbox (testabilă).
+enum PendingRowInfo {
+    static func isSubscription(_ tx: BudgetTransaction) -> Bool { tx.source == .recurring }
+
+    /// Nota se afișează separat doar când suma e citită; la sumă necitită nota e deja în linia sumei.
+    static func note(_ tx: BudgetTransaction) -> String? {
+        guard tx.amountMinor != 0, let note = tx.note?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !note.isEmpty else { return nil }
+        return note
     }
 }
 

@@ -77,12 +77,8 @@ final class SubscriptionsModel {
     func reload(context: ModelContext, now: Date = .now, calendar: Calendar = .current) {
         do {
             let store = RecurringStore(context: context)
-            var rollError: String?
-            do {
-                try store.rollForward(now: now, calendar: calendar)
-            } catch {
-                rollError = String(localized: "Nu am putut actualiza datele abonamentelor. Încearcă din nou.")
-            }
+            // Comutator pornit: materializează scadențele (ADR-0005); oprit: runner-ul face `rollForward`.
+            RecurringAutoLogRunner.run(context: context, now: now)
             let currency = BudgetStore.baseCurrency
             let rules = try store.rules().filter { $0.isConfirmed && $0.merchantID != nil }
             let detected = RecurrenceDetector.detect(
@@ -99,7 +95,7 @@ final class SubscriptionsModel {
                 RecurrenceDetector.upcoming(projectable, from: window.from, to: window.to, calendar: calendar),
                 calendar: calendar)
             monthlyCost = RecurrenceDetector.monthlyCost(projectable, currency: currency)
-            errorMessage = rollError
+            errorMessage = nil
         } catch {
             errorMessage = String(localized: "Nu am putut încărca abonamentele. Încearcă din nou.")
         }
