@@ -58,6 +58,10 @@ struct ManualEntryStore {
             }
             tx.date = draft.date
             try apply(draft, to: tx)
+            // Corecția sumei unui abonament auto-înregistrat: următoarele scadențe folosesc noua sumă (ADR-0005).
+            if amountChanged, tx.source == .recurring {
+                RecurringAutoLogger.updateExpectedAmount(merchant: tx.merchant, to: draft.amount)
+            }
             // Editarea manuală a unei tranzacții „De verificat” = verificare. `note` (inclusiv textul
             // brut al sumei necitibile) rămâne așa cum l-a lăsat draftul; nu se șterge automat.
             if tx.status == .pending, tx.amountMinor > 0, tx.category != nil {

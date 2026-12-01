@@ -5388,6 +5388,17 @@
           }
         }
       }
+    },
+    "Posibilă dublură cu abonamentul" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Possible duplicate of the subscription"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
