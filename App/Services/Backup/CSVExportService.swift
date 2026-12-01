@@ -43,6 +43,7 @@ enum CSVExportService {
         case .manual: String(localized: "Manual")
         case .receipt: String(localized: "Bon")
         case .importFile: String(localized: "Import")
+        case .recurring: String(localized: "Abonament")
         case nil: raw
         }
     }
