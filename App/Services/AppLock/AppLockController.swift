@@ -133,7 +133,9 @@ final class AppLockController {
     @discardableResult
     func setEnabled(_ on: Bool) async -> Bool {
         if on == isEnabled { return true }
-        guard !isAuthenticating else { return false }
+        // Inițiat de utilizator (comutator în Setări): o evaluare în curs, posibil atârnată, se anulează
+        // și este înlocuită, ca în `evaluate(userInitiated: true)`; comutatorul nu rămâne blocat.
+        if isAuthenticating { authenticator.cancel() }
         isAuthenticating = true
         generation += 1
         let mine = generation
@@ -156,7 +158,8 @@ final class AppLockController {
         default:
             ok = false
         }
-        guard ok else { return false }
+        // Înlocuit între timp de o evaluare/comutare mai nouă: aceea decide starea.
+        guard ok, generation == mine else { return false }
 
         persistEnabled(on)
         isLocked = false
