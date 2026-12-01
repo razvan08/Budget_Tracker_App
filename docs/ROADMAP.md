@@ -65,6 +65,6 @@ Ordinea convenită: întâi taskurile fără risc pentru date, produsele (migrar
 Prioritățile utilizatorului (2026-12-01): întâi bug-urile găsite pe telefon (patch v0.10.1), apoi abonamentele trase automat de pe card.
 - [x] Fix: tap pe notificare închide aplicația (crash la deschidere din notificare) (#59)
 - [x] Fix: săgeata „luna anterioară” din Pe categorii / Tendințe nu reacționează (#59)
-- [ ] Release v0.10.1 (patch, fără migrare)
+- [x] Release v0.10.1 (patch, fără migrare) (#60)
 - [ ] Abonamente înregistrate automat: la data scadentă, regulile confirmate creează o tranzacție `pending` + notificare „Confirmă” (fără dublură cu plata Apple Pay a aceluiași comerciant)
 - [ ] Filtre salvate în Tranzacții + export CSV pe filtru

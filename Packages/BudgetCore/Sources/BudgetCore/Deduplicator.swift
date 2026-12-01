@@ -2,7 +2,7 @@ import Foundation
 
 /// Proveniența unei tranzacții.
 public enum TransactionSource: String, Sendable, Codable, CaseIterable {
-    case applePay, manual, receipt, `import`
+    case applePay, manual, receipt, `import`, recurring
 }
 
 /// Datele minime necesare pentru a decide dacă două tranzacții sunt aceeași.

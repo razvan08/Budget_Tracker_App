@@ -21,6 +21,7 @@ typealias StoredCategorizationRule = SchemaV2.CategorizationRule
 enum TransactionSource: String, Sendable, CaseIterable {
     case applePay, manual, receipt
     case importFile = "import"
+    case recurring
 }
 
 enum TransactionStatus: String, Sendable, CaseIterable { case pending, confirmed }
