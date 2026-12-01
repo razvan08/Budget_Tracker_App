@@ -58,6 +58,6 @@ Ghid: `docs/SHORTCUTS_SETUP.md`.
 
 ## v0.10.1 — M8: fix-uri din folosire
 - [ ] Cu aplicația închisă complet (swipe-up din app switcher), atinge o notificare de tranzacție → aplicația se deschide pe Tranzacții (inbox sau editor), fără să se închidă.
-- [ ] „Confirmă” din notificare → tranzacția devine confirmată, notificarea dispare. „Schimbă categoria” → inbox/editor. Alertă de buget → Acasă.
+- [ ] „Confirmă” din notificare → tranzacția devine confirmată, notificarea dispare (dacă tranzacția nu poate fi confirmată direct, de ex. fără categorie, se deschide inbox-ul și notificarea rămâne). „Schimbă categoria” → inbox/editor. Alertă de buget → Acasă.
 - [ ] Repetă primul punct cu blocarea Face ID pornită.
 - [ ] Pe categorii, Tendințe și nivelul de produse: săgeata stângă merge în lunile anterioare, inclusiv peste an (ianuarie → decembrie); săgeata dreaptă e estompată în luna curentă.
