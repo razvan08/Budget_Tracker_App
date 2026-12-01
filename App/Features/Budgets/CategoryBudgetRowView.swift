@@ -24,7 +24,9 @@ struct CategoryBudgetRowView: View {
                 Text(row.remainingText)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(row.level == .ok ? Color.white.opacity(0.85) : row.level.color)
-                projection
+                if let projectionText = row.projectionText {
+                    projection(projectionText)
+                }
             }
         }
         .contentShape(Rectangle())
@@ -42,9 +44,9 @@ struct CategoryBudgetRowView: View {
         }
     }
 
-    private var projection: some View {
+    private func projection(_ text: String) -> some View {
         let color: Color = row.projectionExceedsLimit ? Neon.amber : Color.white.opacity(0.75)
-        return Text(row.projectionText)
+        return Text(text)
             .font(.footnote)
             .foregroundStyle(color)
     }

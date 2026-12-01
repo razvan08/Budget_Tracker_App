@@ -130,4 +130,25 @@ struct CategoryBudgetStoreTests {
         #expect(funStatus?.spent.minorUnits == 7_000)
         #expect(funStatus?.monthKey == "2026-03")
     }
+
+    @Test func recurringMerchantSpendIsNotExtrapolated() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let home = addCategory(ctx, "Locuință")
+        let merchant = BudgetMerchant(canonicalName: "Chirie Demo")
+        ctx.insert(merchant)
+        let rule = BudgetRecurringRule(expectedAmountMinor: 100_000, isConfirmed: true)
+        ctx.insert(rule)
+        rule.merchant = merchant
+        let tx = BudgetTransaction(amountMinor: 100_000, date: date(2026, 3, 1))
+        ctx.insert(tx)
+        tx.category = home
+        tx.merchant = merchant
+        try ctx.save()
+        try store.setRecurring(Money(minorUnits: 150_000), categoryID: home.id)
+        let result = try store.statuses(today: date(2026, 3, 10), calendar: Self.calendar)
+        #expect(result.first?.projectedMonthEnd?.minorUnits == 100_000)
+        let early = try store.statuses(today: date(2026, 3, 3), calendar: Self.calendar)
+        #expect(early.first?.projectedMonthEnd == nil)
+    }
 }

@@ -107,12 +107,12 @@ import Testing
         #expect(p.minorUnits == 60_000)
     }
 
-    @Test func noProjectionBeforeFiveDaysOrWithoutBudget() {
+    @Test func noProjectionBeforeSevenDaysOrWithoutBudget() {
         let records = [Self.rec(750, 6, 2)]
-        let early = Self.run(records, budget: Money(minorUnits: 100_000), dayOfMonth: 4)
+        let early = Self.run(records, budget: Money(minorUnits: 100_000), dayOfMonth: 6)
         #expect(!early.contains { $0.id.hasPrefix("projected") })
-        let atFive = Self.run(records, budget: Money(minorUnits: 100_000), dayOfMonth: 5)
-        #expect(atFive.contains { $0.id.hasPrefix("projected") })
+        let atSeven = Self.run(records, budget: Money(minorUnits: 100_000), dayOfMonth: 7)
+        #expect(atSeven.contains { $0.id.hasPrefix("projected") })
         #expect(!Self.run(records).contains { $0.id.hasPrefix("projected") })
     }
 

@@ -129,4 +129,30 @@ struct BudgetStoreTests {
         let entries = try store.spendEntries(in: MonthPeriod(containing: day, calendar: Self.calendar))
         #expect(entries == [SpendEntry(amount: Money(minorUnits: 5_000, currency: .ron), date: day)])
     }
+
+    @Test func entriesOfMerchantWithConfirmedRuleAreRecurring() throws {
+        let (container, ctx, store) = try makeStack()
+        defer { withExtendedLifetime(container) {} }
+        let day = date(2026, 6, 10)
+        let fixed = BudgetMerchant(canonicalName: "Abonament Demo")
+        let draft = BudgetMerchant(canonicalName: "Magazin Test")
+        let plain = BudgetMerchant(canonicalName: "Brutăria Demo")
+        for m in [fixed, draft, plain] { ctx.insert(m) }
+        let confirmedRule = BudgetRecurringRule(expectedAmountMinor: 4_000, isConfirmed: true)
+        let draftRule = BudgetRecurringRule(expectedAmountMinor: 900, isConfirmed: false)
+        ctx.insert(confirmedRule)
+        ctx.insert(draftRule)
+        confirmedRule.merchant = fixed
+        draftRule.merchant = draft
+        for (minor, merchant) in [(4_000, fixed), (900, draft), (500, plain)] as [(Int64, BudgetMerchant)] {
+            let tx = BudgetTransaction(amountMinor: minor, date: day)
+            ctx.insert(tx)
+            tx.merchant = merchant
+        }
+        addTx(ctx, minor: 100, on: day)
+        try ctx.save()
+        let entries = try store.spendEntries(in: MonthPeriod(containing: day, calendar: Self.calendar))
+        #expect(entries.filter(\.isRecurring).map(\.amount.minorUnits) == [4_000])
+        #expect(entries.count == 4)
+    }
 }
