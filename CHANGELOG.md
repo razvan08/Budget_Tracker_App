@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.10.0 — M7: Redenumire și unire produse
+Poți da produselor un nume mai bun și le poți uni când apar duplicate. Bonurile scanate după asta se potrivesc corect.
+
+**Conține migrare de date (schema V1→V2). Fă un backup din Gestionare → Backup și restaurare înainte de update.**
+
+- **Redenumire produs** (Gestionare → Produse și prețuri → atinge produsul → butonul ⋯ → „Redenumește”):
+  - numele vechi rămâne recunoscut, deci bonurile noi nu creează un duplicat;
+  - pagina produsului arată „Recunoscut și ca: …”.
+- **Unire produse** (Gestionare → Produse și prețuri):
+  - glisează un produs spre stânga sau ține apăsat pe el → „Unește…”; sau din pagina produsului, ⋯ → „Unește cu…”;
+  - alegi produsele, apoi vezi câte prețuri și linii de bon se mută și confirmi;
+  - prețurile și liniile de bon trec pe produsul țintă, iar produsele sursă se șterg. Se face automat o copie de siguranță înainte;
+  - dacă numele nou există deja la alt produs, aplicația îți propune să le unești.
+- **Unirea nu are „anulare”**. Dacă ai greșit, restaurează din backup-ul făcut înainte de update sau înainte de unire.
+- **Nu reveni la v0.9.0 după update**: versiunea veche nu deschide datele noi.
+
+Fără permisiuni noi.
+
+- **Intern**: câmp nou `Product.aliases` (SchemaV2, ADR-0004), migrare lightweight cu test de migrare și de backup.
+
 ## v0.9.0 — M7: Polish
 Aplicația e mai rapidă cu multe tranzacții și mai ușor de folosit: accesibilitate, căutare mai rapidă și limba engleză.
 
