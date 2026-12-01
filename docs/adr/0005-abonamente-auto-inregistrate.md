@@ -34,6 +34,7 @@
   - Ora este **10:00** locală, în ziua `nextDate`, doar pentru următoarea ocurență a fiecărei reguli. Plafonul este de 50 de cereri (limita iOS: 64).
   - Identificator: `recurring.<occId>`. `userInfo`: `txID = occId`, `ruleID`, `due`.
   - Titlu: „\<Comerciant\> · \<sumă\> azi”; corp: „Confirmă sau modifică suma”. Categoriile sunt cele existente: `TRANSACTION_PENDING` (Confirmă / Schimbă categoria) dacă se poate determina categoria (`merchant.defaultCategory`, apoi `RulesEngine`), altfel `TRANSACTION_LOGGED`.
+  - Confidențialitate: aceleași categorii înseamnă același `hiddenPreviewsBodyPlaceholder` ca la plățile Apple Pay („Plată nouă” / „Plată de verificat”). Cu previzualizările ascunse (setarea iOS „Când e deblocat”, recomandată în onboarding), comerciantul și suma nu apar pe ecranul blocat. `userInfo` conține doar id-uri și data, fără sume sau nume.
   - Resync-ul (șterge `recurring.*`, reprogramează) rulează la foreground, la orice schimbare a unei reguli și la finalul `LogTransactionIntent`.
   - La „Confirmă” / „Schimbă categoria”: dacă `txID` nu există, întâi se materializează `(ruleID, due)` (no-op dacă cursorul a trecut deja), apoi urmează fluxul existent.
   - Pentru o ocurență de azi materializată după 10:00, fără notificare livrată, se postează imediat o notificare cu același identificator.
