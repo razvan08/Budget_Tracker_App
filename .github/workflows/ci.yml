@@ -86,7 +86,8 @@ jobs:
     if: >
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'pull_request' && needs.changes.outputs.ios == 'true')
-    runs-on: macos-26
+    # 2026-12-01: GitHub are lipsă de capacitate pe runner-ele macOS arm64 (job-uri nealocate); Intel cu Xcode 26 produce același build.
+    runs-on: macos-15-intel
     timeout-minutes: 40
     env:
       DERIVED_DATA: ${{ github.workspace }}/build/DerivedData
@@ -95,7 +96,7 @@ jobs:
       - uses: maxim-lobanov/setup-xcode@v1
         id: xcode
         with:
-          xcode-version: latest-stable
+          xcode-version: '^26'
 
       - name: Pick & pre-boot simulator (în paralel cu build-ul)
         id: sim

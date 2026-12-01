@@ -230,18 +230,35 @@ public struct SavedFilterList: Sendable, Hashable {
         return (try? encoder.encode(Envelope(version: Self.currentVersion, items: items))) ?? Data("{\"items\":[],\"version\":1}".utf8)
     }
 
-    /// Decodare tolerantă: JSON corupt sau versiune necunoscută → listă goală; elementele invalide,
-    /// cele cu nume duplicat și cele peste limită sunt ignorate.
-    public static func decode(_ data: Data) -> SavedFilterList {
+    /// Rezultatul decodării datelor persistate (pentru a nu suprascrie date necunoscute).
+    public enum DecodeOutcome: Sendable, Hashable {
+        /// Date valide, versiune cunoscută (elementele invalide/duplicate/peste limită sunt ignorate).
+        case ok(SavedFilterList)
+        /// Fără date (lipsă sau `Data` gol): se poate scrie liber.
+        case empty
+        /// Date nevide care nu se pot decoda sau cu versiune necunoscută: NU se suprascriu.
+        case unsupported
+    }
+
+    /// Ca `decode`, dar distinge datele goale de cele necunoscute/corupte.
+    public static func decodeResult(_ data: Data) -> DecodeOutcome {
+        if data.isEmpty { return .empty }
         guard let env = try? JSONDecoder().decode(DecodedEnvelope.self, from: data),
-              env.version == currentVersion else { return SavedFilterList() }
+              env.version == currentVersion else { return .unsupported }
         var list = SavedFilterList()
         var seenIDs = Set<UUID>()
         for case let item? in env.items.map(\.value) {
             guard seenIDs.insert(item.id).inserted else { continue }
             _ = try? list.add(name: item.name, filter: item.filter, id: item.id, createdAt: item.createdAt)
         }
-        return list
+        return .ok(list)
+    }
+
+    /// Decodare tolerantă: JSON corupt sau versiune necunoscută → listă goală; elementele invalide,
+    /// cele cu nume duplicat și cele peste limită sunt ignorate.
+    public static func decode(_ data: Data) -> SavedFilterList {
+        if case .ok(let list) = decodeResult(data) { return list }
+        return SavedFilterList()
     }
 }
 

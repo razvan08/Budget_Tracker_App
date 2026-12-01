@@ -5439,6 +5439,206 @@
           }
         }
       }
+    },
+    "Filtrele salvate provin dintr-o versiune mai nouă a aplicației și nu pot fi modificate." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved filters come from a newer version of the app and cannot be modified."
+          }
+        }
+      }
+    },
+    "Numele filtrului nu poate fi gol." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The filter name cannot be empty."
+          }
+        }
+      }
+    },
+    "Există deja un filtru cu acest nume." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A filter with this name already exists."
+          }
+        }
+      }
+    },
+    "Poți salva cel mult %lld de filtre. Șterge unul ca să adaugi altul." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can save at most %lld filters. Delete one to add another."
+          }
+        }
+      }
+    },
+    "Filtrul nu mai există." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The filter no longer exists."
+          }
+        }
+      }
+    },
+    "Filtrele salvate provin dintr-o versiune mai nouă și nu pot fi modificate." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved filters come from a newer version and cannot be modified."
+          }
+        }
+      }
+    },
+    "Filtru salvat: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved filter: %@"
+          }
+        }
+      }
+    },
+    "Mai multe acțiuni" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More actions"
+          }
+        }
+      }
+    },
+    "Salvează filtrul" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save filter"
+          }
+        }
+      }
+    },
+    "Exportă CSV" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export CSV"
+          }
+        }
+      }
+    },
+    "Nume filtru" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter name"
+          }
+        }
+      }
+    },
+    "Nu am putut salva filtrul" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save the filter"
+          }
+        }
+      }
+    },
+    "Ștergi filtrul salvat?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the saved filter?"
+          }
+        }
+      }
+    },
+    "Exportă" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export"
+          }
+        }
+      }
+    },
+    "Fișierul CSV nu este criptat: conține tranzacțiile filtrate în text simplu. Păstrează-l într-un loc sigur." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The CSV file is not encrypted: it contains the filtered transactions in plain text. Keep it somewhere safe."
+          }
+        }
+      }
+    },
+    "Nu am putut exporta CSV" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not export CSV"
+          }
+        }
+      }
+    },
+    "Exportul nu a reușit. Încearcă din nou." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The export failed. Please try again."
+          }
+        }
+      }
+    },
+    "Redenumește filtrul" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename filter"
+          }
+        }
+      }
+    },
+    "Nu am putut șterge filtrul" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not delete the filter"
+          }
+        }
+      }
+    },
+    "Filtrele nu au putut fi scrise pe dispozitiv. Încearcă din nou." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The filters could not be written to the device. Please try again."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

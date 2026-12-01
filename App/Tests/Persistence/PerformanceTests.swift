@@ -11,7 +11,13 @@ import Testing
 struct PerformanceTests {
     private static let transactionCount = 10_000
     private static let merchantCount = 300
-    private static let limit: Duration = .seconds(4)  // prinde N+1 / scanări complete, nu variații de runner
+    /// Prinde N+1 / scanări complete, nu variații de runner. Simulatorul pe runner-ele macOS Intel
+    /// (folosite cât GitHub nu are capacitate pe arm64) e ~1,5× mai lent; o regresie reală (N+1) e de ordinul 10×.
+    #if arch(x86_64)
+    private static let limit: Duration = .seconds(7)
+    #else
+    private static let limit: Duration = .seconds(4)
+    #endif
 
     private static let utc: Calendar = {
         var calendar = Calendar(identifier: .gregorian)

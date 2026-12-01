@@ -168,6 +168,30 @@ import Foundation
         #expect(l.items.count == 20)
     }
 
+    // MARK: decodeResult
+
+    @Test func decodeResultEmpty() {
+        #expect(SavedFilterList.decodeResult(Data()) == .empty)
+    }
+
+    @Test func decodeResultOkRoundTrip() throws {
+        var l = SavedFilterList()
+        try l.add(name: "Mâncare", filter: TransactionFilter(categoryIDs: [catA]), id: id(1), createdAt: t0)
+        #expect(SavedFilterList.decodeResult(l.encoded()) == .ok(l))
+        #expect(SavedFilterList.decodeResult(Data("{\"version\":1,\"items\":[]}".utf8)) == .ok(SavedFilterList()))
+    }
+
+    @Test func decodeResultUnsupported() {
+        #expect(SavedFilterList.decodeResult(Data("{\"version\":2,\"items\":[]}".utf8)) == .unsupported)
+        #expect(SavedFilterList.decodeResult(Data("nu e json".utf8)) == .unsupported)
+        #expect(SavedFilterList.decodeResult(Data("{\"items\":[]}".utf8)) == .unsupported)
+        #expect(SavedFilterList.decodeResult(Data("[]".utf8)) == .unsupported)
+    }
+
+    @Test func decodeStaysTolerant() {
+        #expect(SavedFilterList.decode(Data("{\"version\":2,\"items\":[]}".utf8)).items.isEmpty)
+    }
+
     // MARK: nume fișier
 
     var utc: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }

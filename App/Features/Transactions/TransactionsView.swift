@@ -2,6 +2,7 @@ import Combine
 import BudgetCore
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Lista tranzacțiilor: căutare, filtre, grupare pe zile, editare și ștergere.
 struct TransactionsView: View {
@@ -27,8 +28,28 @@ struct TransactionsView: View {
     @State private var deleteTick = 0
     @State private var router = AppRouter.shared
     @State private var showInbox = false
+    @State private var savedStore = SavedFiltersStore()
+    @State private var namePrompt: NamePrompt?
+    @State private var nameDraft = ""
+    @State private var nameError: SavedFiltersStoreError?
+    @State private var filterDeleteError: SavedFiltersStoreError?
+    @State private var pendingDeleteFilter: SavedFilter?
+    @State private var savedTick = 0
+    @State private var confirmExport = false
+    @State private var exportDocument = CSVFileDocument()
+    @State private var exportFileName = ""
+    @State private var showExporter = false
+    @State private var exportFailed = false
     @Namespace private var zoomNamespace
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Ce face alerta cu câmp de nume: salvare filtru nou sau redenumire.
+    private enum NamePrompt: Equatable {
+        case save
+        case rename(UUID)
+    }
+
+    private var activeSavedFilter: SavedFilter? { savedStore.match(for: filter) }
 
     private var calendar: Calendar {
         var c = Calendar.current
@@ -58,6 +79,13 @@ struct TransactionsView: View {
                 VStack(spacing: 0) {
                     ApplePayPromptCard()
                     PendingInboxBanner()
+                    SavedFilterChipsRow(
+                        items: savedStore.items,
+                        activeID: activeSavedFilter?.id,
+                        isReadOnly: savedStore.isReadOnly,
+                        onApply: { applySaved($0) },
+                        onRename: { startRename($0) },
+                        onDelete: { pendingDeleteFilter = $0 })
                 }
             }
             .navigationTitle("Tranzacții")
@@ -72,6 +100,21 @@ struct TransactionsView: View {
                             : "line.3.horizontal.decrease.circle")
                     }
                     .accessibilityLabel(String(localized: "Filtre"))
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        if filter.isActive && activeSavedFilter == nil {
+                            Button { startSave() } label: {
+                                Label("Salvează filtrul", systemImage: "bookmark")
+                            }
+                            .disabled(savedStore.isReadOnly)
+                        }
+                        Button { confirmExport = true } label: {
+                            Label("Exportă CSV", systemImage: "square.and.arrow.up")
+                        }
+                        .disabled(sections.isEmpty)
+                    } label: { Image(systemName: "ellipsis.circle") }
+                    .accessibilityLabel(String(localized: "Mai multe acțiuni"))
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showScan = true } label: { Image(systemName: "doc.viewfinder") }
@@ -92,6 +135,7 @@ struct TransactionsView: View {
                 TransactionFilterSheet(filter: $filter)
                     .presentationDetents([.medium, .large])
             }
+            .modifier(savedFiltersPresentation)
             .alert("Nu am putut șterge tranzacția", isPresented: $deleteFailed) {
                 Button("Închide", role: .cancel) {}
             } message: {
@@ -99,9 +143,7 @@ struct TransactionsView: View {
             }
             .confirmationDialog(
                 "Ștergi această cheltuială?",
-                isPresented: Binding(
-                    get: { pendingDelete != nil },
-                    set: { if !$0 { pendingDelete = nil } }),
+                isPresented: isDeleteConfirmShown,
                 titleVisibility: .visible
             ) {
                 Button("Șterge", role: .destructive) {
@@ -121,7 +163,8 @@ struct TransactionsView: View {
                 guard let id else { return }
                 router.editTransactionID = nil
                 let descriptor = FetchDescriptor<BudgetTransaction>(predicate: #Predicate { $0.id == id })
-                if let tx = (try? context.fetch(descriptor))?.first { editing = tx }
+                let fetched: [BudgetTransaction]? = try? context.fetch(descriptor)
+                if let tx = fetched?.first { editing = tx }
             }
             .onAppear { reload() }
             // `didSave` poate veni din orice context/thread (intent, notificări): livrare pe main.
@@ -131,6 +174,7 @@ struct TransactionsView: View {
                 reload()
             }
             .haptic(.warning, trigger: deleteTick)
+            .haptic(.success, trigger: savedTick)
         }
     }
 
@@ -222,6 +266,92 @@ struct TransactionsView: View {
         if calendar.isDateInYesterday(day) { return String(localized: "Ieri") }
         return day.formatted(
             .dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "ro_RO")))
+    }
+
+    private var isDeleteConfirmShown: Binding<Bool> {
+        Binding<Bool>(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })
+    }
+
+    private var isNamePromptShown: Binding<Bool> {
+        Binding<Bool>(get: { namePrompt != nil }, set: { if !$0 { namePrompt = nil } })
+    }
+
+    private var savedFiltersPresentation: SavedFiltersPresentation {
+        SavedFiltersPresentation(
+            namePromptTitle: namePromptTitle,
+            isNamePromptShown: isNamePromptShown,
+            nameDraft: $nameDraft,
+            onCommitName: { commitName() },
+            nameError: $nameError,
+            deleteError: $filterDeleteError,
+            pendingDelete: $pendingDeleteFilter,
+            onConfirmDelete: { deleteSaved($0) },
+            confirmExport: $confirmExport,
+            onExport: { exportCSV() },
+            showExporter: $showExporter,
+            exportDocument: exportDocument,
+            exportFileName: exportFileName,
+            exportFailed: $exportFailed)
+    }
+
+    private var namePromptTitle: LocalizedStringKey {
+        if case .rename = namePrompt { return "Redenumește filtrul" }
+        return "Salvează filtrul"
+    }
+
+    private func applySaved(_ item: SavedFilter) {
+        withAnimation(reduceMotion ? nil : Motion.snappy) { filter = item.filter }
+    }
+
+    private func startSave() {
+        nameDraft = ""
+        namePrompt = .save
+    }
+
+    private func startRename(_ item: SavedFilter) {
+        nameDraft = item.name
+        namePrompt = .rename(item.id)
+    }
+
+    private func commitName() {
+        guard let prompt = namePrompt else { return }
+        namePrompt = nil
+        do {
+            switch prompt {
+            case .save: try savedStore.save(name: nameDraft, filter: filter)
+            case .rename(let id): try savedStore.rename(id: id, to: nameDraft)
+            }
+            savedTick += 1
+        } catch let error as SavedFiltersStoreError {
+            nameError = error
+        } catch {
+            nameError = .readOnly
+        }
+    }
+
+    private func deleteSaved(_ item: SavedFilter) {
+        do {
+            try savedStore.delete(id: item.id)
+        } catch let error as SavedFiltersStoreError {
+            filterDeleteError = error
+        } catch {
+            filterDeleteError = .writeFailed
+        }
+    }
+
+    /// Exportă exact tranzacțiile care corespund filtrului curent; numele fișierului poartă numele filtrului salvat activ.
+    private func exportCSV() {
+        let now = Date()
+        let cal = calendar
+        do {
+            let data = try CSVExportService.export(context: context, matching: filter, now: now, calendar: cal)
+            let fileName = CSVExportName.make(filterName: activeSavedFilter?.name, now: now, calendar: cal)
+            exportFileName = fileName.hasSuffix(".csv") ? String(fileName.dropLast(4)) : fileName
+            exportDocument = CSVFileDocument(data: data)
+            showExporter = true
+        } catch {
+            exportFailed = true
+        }
     }
 
     private func delete(_ tx: BudgetTransaction) {
