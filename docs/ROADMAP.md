@@ -60,3 +60,11 @@ Ordinea convenită: întâi taskurile fără risc pentru date, produsele (migrar
 - [x] Release v0.9.0 (M7 polish, fără migrare)
 - [x] Redenumire/unire produse (alias persistent pentru potrivire → schemă nouă + migrare, necesită aprobare). Mutat din M6; release separat (v0.10.0), cu backup înainte. (#55, #56, #57)
 - [ ] Release v0.10.0 (migrare V1→V2)
+
+## M8 — Probleme din folosire + abonamente · `in-progress`
+Prioritățile utilizatorului (2026-12-01): întâi bug-urile găsite pe telefon (patch v0.10.1), apoi abonamentele trase automat de pe card.
+- [ ] Fix: tap pe notificare închide aplicația (crash la deschidere din notificare)
+- [ ] Fix: săgeata „luna anterioară” din Pe categorii / Tendințe nu reacționează
+- [ ] Release v0.10.1 (patch, fără migrare)
+- [ ] Abonamente înregistrate automat: la data scadentă, regulile confirmate creează o tranzacție `pending` + notificare „Confirmă” (fără dublură cu plata Apple Pay a aceluiași comerciant)
+- [ ] Filtre salvate în Tranzacții + export CSV pe filtru
