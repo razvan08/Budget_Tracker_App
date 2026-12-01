@@ -55,3 +55,9 @@ Ghid: `docs/SHORTCUTS_SETUP.md`.
 - [ ] Bon nou cu produsul redenumit: linia se potrivește cu produsul existent după alias, fără produs duplicat în Produse și prețuri.
 - [ ] Restore din backup-ul de la primul punct: Gestionare → Backup și restaurare → alege fișierul `.budgetbackup`, confirmă (aplicația face înainte o copie de siguranță); după restaurare, numărul de tranzacții, bonuri și produse revine la cel notat, dacă nu ai adăugat date între timp.
 - [ ] (opțional, risc) Downgrade: instalează v0.9.0 peste datele V2 → apare ecranul de eroare la deschidere; reinstalează v0.10.0 (Update) → datele apar neschimbate.
+
+## v0.10.1 — M8: fix-uri din folosire
+- [ ] Cu aplicația închisă complet (swipe-up din app switcher), atinge o notificare de tranzacție → aplicația se deschide pe Tranzacții (inbox sau editor), fără să se închidă.
+- [ ] „Confirmă” din notificare → tranzacția devine confirmată, notificarea dispare (dacă tranzacția nu poate fi confirmată direct, de ex. fără categorie, se deschide inbox-ul și notificarea rămâne). „Schimbă categoria” → inbox/editor. Alertă de buget → Acasă.
+- [ ] Repetă primul punct cu blocarea Face ID pornită.
+- [ ] Pe categorii, Tendințe și nivelul de produse: săgeata stângă merge în lunile anterioare, inclusiv peste an (ianuarie → decembrie); săgeata dreaptă e estompată în luna curentă.
