@@ -57,7 +57,7 @@ public enum MonthlyInsights {
     /// Pragul absolut minim pentru schimbarea totalului (unități majore).
     public static let minTotalDeltaMajor: Int64 = 100
     /// Zile scurse minime (inclusiv ziua curentă) pentru proiecția de buget.
-    public static let minDaysForProjection = 5
+    public static let minDaysForProjection = BudgetMath.projectionMinimumDays
     /// Zile scurse minime (inclusiv ziua curentă) pentru comparația cu luna trecută.
     public static let minDaysForComparison = 5
     /// Zile scurse minime pentru insight-ul de weekend.
@@ -124,12 +124,17 @@ public enum MonthlyInsights {
         // Proiecția de buget.
         if let budget = budgetLimit, budget.currency == currency, budget.minorUnits > 0,
            daysElapsed >= minDaysForProjection {
-            let projected = BudgetMath.projectedMonthEnd(
-                spent: Money(minorUnits: spent, currency: currency), asOf: date, period: period)
-            if projected > budget {
-                out.append(Insight(kind: .projectedOverBudget(projected: projected, limit: budget), score: 100))
-            } else if projected.minorUnits > 0 {
-                out.append(Insight(kind: .projectedUnderBudget(projected: projected, limit: budget), score: 40))
+            let fixed = monthRecords.filter(\.isRecurring).reduce(into: Int64(0)) { acc, r in
+                acc = saturatingAdd(acc, r.amount.minorUnits)
+            }
+            if let projected = BudgetMath.projectedMonthEnd(
+                spent: Money(minorUnits: spent, currency: currency),
+                fixedSpent: Money(minorUnits: fixed, currency: currency), asOf: date, period: period) {
+                if projected > budget {
+                    out.append(Insight(kind: .projectedOverBudget(projected: projected, limit: budget), score: 100))
+                } else if projected.minorUnits > 0 {
+                    out.append(Insight(kind: .projectedUnderBudget(projected: projected, limit: budget), score: 40))
+                }
             }
         }
 

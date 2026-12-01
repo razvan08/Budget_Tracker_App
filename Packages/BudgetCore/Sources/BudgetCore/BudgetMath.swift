@@ -95,12 +95,26 @@ public enum BudgetMath {
         return Money(minorUnits: left.minorUnits / days, currency: left.currency)
     }
 
-    /// Proiecția la sfârșit de lună: cheltuit / zile scurse * zile totale, rotunjit bancar.
+    /// Zile minime scurse din lună (inclusiv ziua curentă) înainte să se afișeze o proiecție.
+    /// Înainte de acest prag extrapolarea e zgomot (ex. o chirie din ziua 1 înmulțită cu 31).
+    public static let projectionMinimumDays = 7
+
+    /// Proiecția la sfârșit de lună: `fixe + variabile / zile scurse * zile totale`, rotunjit bancar.
+    /// - `fixedSpent`: partea din `spent` care vine din cheltuieli fixe (recurente); nu se extrapolează.
+    /// - `nil` dacă au trecut mai puțin de `projectionMinimumDays` zile din lună.
+    /// - Pentru o lună încheiată (`asOf >= period.end`) proiecția = `spent` (fără extrapolare).
     /// Calculat în `Decimal`, rezultatul saturat la limitele `Int64`.
-    public static func projectedMonthEnd(spent: Money, asOf: Date, period: MonthPeriod) -> Money {
-        let elapsed = Decimal(period.daysElapsed(asOf: asOf))
+    public static func projectedMonthEnd(
+        spent: Money, fixedSpent: Money? = nil, asOf: Date, period: MonthPeriod
+    ) -> Money? {
+        if asOf >= period.end { return spent }
+        let days = period.daysElapsed(asOf: asOf)
+        guard days >= projectionMinimumDays else { return nil }
+        let fixedMinor = min(max(0, fixedSpent?.minorUnits ?? 0), max(0, spent.minorUnits))
+        let (variableMinor, overflow) = spent.minorUnits.subtractingReportingOverflow(fixedMinor)
+        let variable = overflow ? Int64.max : variableMinor
         let total = Decimal(max(period.numberOfDays(), 1))
-        var quotient = Decimal(spent.minorUnits) * total / elapsed
+        var quotient = Decimal(variable) * total / Decimal(days) + Decimal(fixedMinor)
         var rounded = Decimal()
         NSDecimalRound(&rounded, &quotient, 0, .bankers)
         return Money(minorUnits: clampToInt64(rounded), currency: spent.currency)

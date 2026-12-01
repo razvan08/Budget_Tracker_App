@@ -8,8 +8,14 @@ public struct SpendRecord: Sendable, Hashable {
     public var categoryID: UUID?
     public var merchantID: UUID?
     public var merchantName: String?
+    /// Cheltuială fixă (comerciant cu regulă recurentă): nu se extrapolează în proiecție.
+    public var isRecurring: Bool
 
-    public init(amount: Money, date: Date, categoryID: UUID?, merchantID: UUID?, merchantName: String?) {
+    public init(
+        amount: Money, date: Date, categoryID: UUID?, merchantID: UUID?, merchantName: String?,
+        isRecurring: Bool = false
+    ) {
+        self.isRecurring = isRecurring
         self.amount = amount
         self.date = date
         self.categoryID = categoryID

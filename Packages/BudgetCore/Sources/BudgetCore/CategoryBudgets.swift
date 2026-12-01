@@ -31,12 +31,13 @@ public struct CategoryBudgetStatus: Sendable, Equatable, Identifiable {
     /// limit − spent (poate fi negativ), saturat.
     public var remaining: Money
     public var crossedThresholds: [Int]
-    public var projectedMonthEnd: Money
+    /// `nil` dacă au trecut mai puțin de `BudgetMath.projectionMinimumDays` zile din lună.
+    public var projectedMonthEnd: Money?
     public var id: UUID { budgetID }
 
     public init(
         budgetID: UUID, categoryID: UUID, monthKey: String, spent: Money, limit: Money, progress: Decimal,
-        remaining: Money, crossedThresholds: [Int], projectedMonthEnd: Money
+        remaining: Money, crossedThresholds: [Int], projectedMonthEnd: Money?
     ) {
         self.budgetID = budgetID
         self.categoryID = categoryID
@@ -106,6 +107,7 @@ public enum CategoryBudgets {
 
         // Cheltuielile din perioadă, o singură dată pe înregistrare: lanțul de strămoși al categoriei.
         var totals: [UUID: Int64] = [:]
+        var fixedTotals: [UUID: Int64] = [:]
         let wanted = Set(budgets.map(\.categoryID))
         for record in records
         where record.amount.currency == currency && record.date >= period.start && record.date < period.end {
@@ -114,6 +116,10 @@ public enum CategoryBudgets {
                 let value = record.amount.minorUnits
                 let (sum, overflow) = totals[node.id, default: 0].addingReportingOverflow(value)
                 totals[node.id] = overflow ? (value > 0 ? Int64.max : Int64.min) : sum
+                if record.isRecurring {
+                    let (fsum, foverflow) = fixedTotals[node.id, default: 0].addingReportingOverflow(value)
+                    fixedTotals[node.id] = foverflow ? (value > 0 ? Int64.max : Int64.min) : fsum
+                }
             }
         }
 
@@ -129,7 +135,9 @@ public enum CategoryBudgets {
                 crossedThresholds: BudgetMath.crossedThresholds(
                     spent: spent, limit: limit, thresholds: budget.alertThresholds) ?? [],
                 projectedMonthEnd: BudgetMath.projectedMonthEnd(
-                    spent: Money(minorUnits: max(0, total), currency: currency), asOf: today, period: period))
+                    spent: Money(minorUnits: max(0, total), currency: currency),
+                    fixedSpent: Money(minorUnits: fixedTotals[budget.categoryID] ?? 0, currency: currency),
+                    asOf: today, period: period))
         }
         return result.sorted {
             if $0.progress != $1.progress { return $0.progress > $1.progress }
