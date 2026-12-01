@@ -15,25 +15,38 @@ enum CSVExportService {
             let end = interval.end
             descriptor.predicate = #Predicate<BudgetTransaction> { $0.date >= start && $0.date <= end }
         }
-        return try context.fetch(descriptor).map { tx in
-            var category: String?
-            var subcategory: String?
-            if let own = tx.category {
-                if let parent = own.parent {
-                    category = parent.name
-                    subcategory = own.name
-                } else {
-                    category = own.name
-                }
+        return try context.fetch(descriptor).map(csvRow)
+    }
+
+    /// Doar tranzacțiile care corespund `filter` (aceeași filtrare ca în ecranul Tranzacții, din BudgetCore),
+    /// sortate crescător după dată (apoi `createdAt`).
+    static func rows(from context: ModelContext, matching filter: TransactionFilter,
+                     now: Date = Date(), calendar: Calendar = .current) throws -> [CSVTransactionRow] {
+        let descriptor = FetchDescriptor<BudgetTransaction>(
+            sortBy: [SortDescriptor(\BudgetTransaction.date), SortDescriptor(\BudgetTransaction.createdAt)])
+        let all = try context.fetch(descriptor)
+        let matching = Set(filter.apply(to: all.map(\.row), now: now, calendar: calendar).map(\.id))
+        return all.filter { matching.contains($0.id) }.map(csvRow)
+    }
+
+    private static func csvRow(_ tx: BudgetTransaction) -> CSVTransactionRow {
+        var category: String?
+        var subcategory: String?
+        if let own = tx.category {
+            if let parent = own.parent {
+                category = parent.name
+                subcategory = own.name
+            } else {
+                category = own.name
             }
-            return CSVTransactionRow(
-                date: tx.date,
-                amount: Money(minorUnits: tx.amountMinor, currency: Currency(rawValue: tx.currency)),
-                merchant: tx.merchant?.canonicalName ?? tx.rawMerchant,
-                category: category, subcategory: subcategory, note: tx.note,
-                source: sourceLabel(tx.sourceRaw), status: statusLabel(tx.statusRaw),
-                tags: tx.tags.map { $0.name }.sorted())
         }
+        return CSVTransactionRow(
+            date: tx.date,
+            amount: Money(minorUnits: tx.amountMinor, currency: Currency(rawValue: tx.currency)),
+            merchant: tx.merchant?.canonicalName ?? tx.rawMerchant,
+            category: category, subcategory: subcategory, note: tx.note,
+            source: sourceLabel(tx.sourceRaw), status: statusLabel(tx.statusRaw),
+            tags: tx.tags.map { $0.name }.sorted())
     }
 
     /// Etichete în română pentru valorile raw din store; necunoscut ⇒ valoarea raw.
@@ -59,5 +72,12 @@ enum CSVExportService {
     static func export(context: ModelContext, interval: DateInterval? = nil,
                        timeZone: TimeZone = .current) throws -> Data {
         CSVExporter.export(try rows(from: context, interval: interval), timeZone: timeZone)
+    }
+
+    /// Export pe filtru (vezi `rows(from:matching:now:calendar:)`).
+    static func export(context: ModelContext, matching filter: TransactionFilter,
+                       now: Date = Date(), calendar: Calendar = .current,
+                       timeZone: TimeZone = .current) throws -> Data {
+        CSVExporter.export(try rows(from: context, matching: filter, now: now, calendar: calendar), timeZone: timeZone)
     }
 }
