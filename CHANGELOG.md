@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.11.0 — M8: Abonamente automate și filtre salvate
+- **Abonamente înregistrate automat** (pentru abonamentele trase direct de pe card, care nu declanșează automatizarea din Shortcuts):
+  - în ziua plății primești o notificare „<Comerciant> · <sumă> azi”, iar cheltuiala apare în „De verificat” cu eticheta „Abonament”;
+  - o confirmi din notificare sau din aplicație; dacă suma a fost alta, o editezi, iar data viitoare se așteaptă suma nouă;
+  - dacă vine și o plată Apple Pay de la același comerciant (±3 zile, sumă apropiată), nu apare dublură: plata completează abonamentul;
+  - se aplică doar abonamentelor confirmate în ecranul Abonamente și doar de la instalarea acestei versiuni (nu se adaugă plăți vechi);
+  - se poate opri din Abonamente → „Înregistrează automat abonamentele”.
+- **Filtre salvate** în Tranzacții: aplici un filtru, apoi meniul „…” → „Salvează filtrul”. Filtrele apar ca butoane sub căutare; apăsare lungă pentru Redenumește / Șterge.
+- **Export CSV pe filtru**: meniul „…” → „Exportă CSV” exportă doar tranzacțiile afișate. Fișierul nu e criptat; aplicația te avertizează înainte.
+
+Fără permisiuni noi. Fără migrare de date față de v0.10.1.
+
 ## v0.10.1 — M8: fix-uri din folosire
 - **Notificări**: atingerea unei notificări deschide aplicația, nu o mai închide.
 - **Pe categorii și Tendințe**: săgeata „luna anterioară” funcționează. Ambele săgeți au zonă de atingere mai mare.

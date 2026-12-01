@@ -61,3 +61,11 @@ Ghid: `docs/SHORTCUTS_SETUP.md`.
 - [ ] „Confirmă” din notificare → tranzacția devine confirmată, notificarea dispare (dacă tranzacția nu poate fi confirmată direct, de ex. fără categorie, se deschide inbox-ul și notificarea rămâne). „Schimbă categoria” → inbox/editor. Alertă de buget → Acasă.
 - [ ] Repetă primul punct cu blocarea Face ID pornită.
 - [ ] Pe categorii, Tendințe și nivelul de produse: săgeata stângă merge în lunile anterioare, inclusiv peste an (ianuarie → decembrie); săgeata dreaptă e estompată în luna curentă.
+
+## v0.11.0 — M8: Abonamente automate și filtre salvate
+- [ ] Un abonament confirmat cu scadența azi: la deschiderea aplicației apare o singură dată în „De verificat”, cu eticheta „Abonament”; vine notificarea (la 10:00 sau imediat, dacă e deja trecut de 10:00).
+- [ ] „Confirmă” din notificarea de abonament → tranzacția devine confirmată.
+- [ ] Plată Apple Pay la același comerciant, cu sumă apropiată, după ce a apărut abonamentul → nu apare a doua tranzacție.
+- [ ] Abonamente → oprește „Înregistrează automat abonamentele” → nu mai apar tranzacții sau notificări de abonament.
+- [ ] Tranzacții: salvează un filtru, închide și redeschide aplicația → filtrul e încă acolo; redenumire și ștergere din apăsare lungă.
+- [ ] „Exportă CSV” cu un filtru activ → apare avertismentul, iar fișierul conține doar tranzacțiile filtrate.
