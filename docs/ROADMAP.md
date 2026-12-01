@@ -51,7 +51,7 @@ Statusuri: `todo` · `in-progress` · `done` · `blocked(<motiv>)`. Orchestrator
 - [x] Widgets: mic, mediu și ecran blocat, pe snapshot-ul din App Group (ADR-0003) (#43, #45). Live Activity a fost amânată în M7
 - [x] Insights lunare on-device: constatări deterministe + text Foundation Models cu fallback pe șabloane, card în Trends (#46, #47)
 
-## M7 — Polish · `done`
+## M7 — Polish · `in-progress`
 Ordinea convenită: întâi taskurile fără risc pentru date, produsele (migrare) la final, în release separat.
 - [x] Conversia fixture-urilor istorice cu mărci reale la nume inventate (fișierele marcate „fixture istoric”) (#49)
 - [x] Animații, accesibilitate, performanță (10k tranzacții) (#50, #51, #52)
@@ -59,4 +59,4 @@ Ordinea convenită: întâi taskurile fără risc pentru date, produsele (migrar
 - [x] ~~Live Activity~~ — renunțat (decizia utilizatorului: widget-urile de pe ecranul blocat acoperă „Rămas azi”; un Live Activity permanent cu sume ar fi prea expus)
 - [x] Release v0.9.0 (M7 polish, fără migrare)
 - [x] Redenumire/unire produse (alias persistent pentru potrivire → schemă nouă + migrare, necesită aprobare). Mutat din M6; release separat (v0.10.0), cu backup înainte. (#55, #56, #57)
-- [x] Release v0.10.0 (migrare V1→V2)
+- [ ] Release v0.10.0 (migrare V1→V2)
