@@ -10,6 +10,8 @@ struct ProductDetailView: View {
     @State private var showRename = false
     @State private var mergeModel: ProductMergeModel?
     @State private var mergeTick = 0
+    @State private var deleteTick = 0
+    @State private var errorTick = 0
     var title: String
 
     init(productID: UUID, title: String) {
@@ -31,6 +33,9 @@ struct ProductDetailView: View {
                     Button("Redenumește", systemImage: "pencil") { showRename = true }
                     Button("Unește cu…", systemImage: "arrow.triangle.merge") {
                         mergeModel = ProductMergeModel(targetID: model.productID, targetTitle: displayTitle)
+                    }
+                    Button("Șterge produsul", systemImage: "trash", role: .destructive) {
+                        model.requestDelete(context: context)
                     }
                 } label: {
                     Image(systemName: "ellipsis.circle")
@@ -77,7 +82,36 @@ struct ProductDetailView: View {
         } message: {
             Text(model.renameError ?? "")
         }
+        .confirmationDialog(
+            String(localized: "Ștergi produsul?"),
+            isPresented: Binding(
+                get: { model.pendingDeletion != nil }, set: { if !$0 { model.pendingDeletion = nil } }),
+            titleVisibility: .visible,
+            presenting: model.pendingDeletion
+        ) { _ in
+            Button("Șterge", role: .destructive) {
+                if model.delete(context: context) {
+                    deleteTick += 1
+                    dismiss()
+                } else {
+                    errorTick += 1
+                }
+            }
+            Button("Anulează", role: .cancel) {}
+        } message: { request in
+            Text(request.message)
+        }
+        .alert(
+            String(localized: "Eroare"),
+            isPresented: Binding(get: { model.deleteError != nil }, set: { if !$0 { model.deleteError = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.deleteError ?? "")
+        }
         .haptic(.success, trigger: mergeTick)
+        .haptic(.success, trigger: deleteTick)
+        .haptic(.warning, trigger: errorTick)
     }
 
     private var displayTitle: String { model.title ?? title }

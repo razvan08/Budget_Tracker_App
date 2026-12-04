@@ -176,4 +176,105 @@ struct ReceiptModelMappingTests {
         #expect(merged.items.count == 2)
         #expect(ReceiptModelMapping.merge([]).items.isEmpty)
     }
+
+    // MARK: - Cantitate
+
+    @Test(arguments: [
+        ("1", "1"), ("2 BUC", "2"), ("1.000", "1"), ("0,452", "0.452"), ("0.452 kg", "0.452"),
+        ("1 BUC x 12,50", "1"), ("1.000 BUC x 12,50", "1"), ("3,000 BUC x 4,00", "3"),
+        ("1.000,5", "1000.5"), ("fara numar", "1"), ("0", "1"), ("", "1"),
+    ])
+    func parseQuantityTakesFirstNumericToken(text: String, expected: String) {
+        #expect(ReceiptModelMapping.parseQuantity(text) == Decimal(string: expected))
+    }
+
+    @Test func parseQuantityNilIsOne() {
+        #expect(ReceiptModelMapping.parseQuantity(nil) == 1)
+    }
+
+    @Test func unitPriceExtractedWhenConsistent() {
+        let total = Money(minorUnits: 2500)
+        let ok = ReceiptModelMapping.parseQuantityAndPrice("2 BUC x 12,50", lineTotal: total)
+        #expect(ok.quantity == 2)
+        #expect(ok.unitPrice?.minorUnits == 1250)
+        let tolerance = ReceiptModelMapping.parseQuantityAndPrice("0,452 kg x 5,53", lineTotal: Money(minorUnits: 250))
+        #expect(tolerance.unitPrice?.minorUnits == 553)  // 0,452 x 5,53 = 2,49956 ≈ 2,50
+        let mismatch = ReceiptModelMapping.parseQuantityAndPrice("2 BUC x 9,99", lineTotal: total)
+        #expect(mismatch.quantity == 2)
+        #expect(mismatch.unitPrice == nil)
+        #expect(ReceiptModelMapping.parseQuantityAndPrice("2", lineTotal: total).unitPrice == nil)
+    }
+
+    @Test func priceInQuantityFieldIsReset() {
+        // Modelul a pus prețul liniei în câmpul cantitate: altfel prețul unitar ar fi 1 leu.
+        let raw = ExtractedReceipt(
+            merchant: "X", date: nil, total: "12,50", items: [item("BRANZA TEST", "12,50", qty: "12,50")])
+        let line = draft(raw).lines[0]
+        #expect(line.quantity == 1)
+        #expect(line.unit == .piece)
+    }
+
+    @Test func quantityLineWithPriceUsesFirstToken() {
+        let raw = ExtractedReceipt(
+            merchant: "X", date: nil, total: "12,50",
+            items: [item("LAPTE TEST", "12,50", qty: "1.000 BUC x 12,50")])
+        let line = draft(raw).lines[0]
+        #expect(line.quantity == 1)
+        #expect(line.unitPrice?.minorUnits == 1250)
+        #expect(line.unit == .piece)
+    }
+
+    @Test func multiQuantityKeepsUnitPrice() {
+        let raw = ExtractedReceipt(
+            merchant: "X", date: nil, total: "25,00", items: [item("IAURT TEST", "25,00", qty: "2 BUC x 12,50")])
+        let line = draft(raw).lines[0]
+        #expect(line.quantity == 2)
+        #expect(line.unitPrice?.minorUnits == 1250)
+    }
+
+    @Test func consistentQuantityTimesPriceSkipsGuard() {
+        // 3 × 1,00 = 3,00: cantitatea egală cu totalul e legitimă când prețul unitar o confirmă.
+        let raw = ExtractedReceipt(
+            merchant: "X", date: nil, total: "3,00", items: [item("CHIFLA TEST", "3,00", qty: "3 BUC x 1,00")])
+        let line = draft(raw).lines[0]
+        #expect(line.quantity == 3)
+        #expect(line.unitPrice?.minorUnits == 100)
+    }
+
+    @Test func weighedQuantityIsKg() {
+        let raw = ExtractedReceipt(
+            merchant: "X", date: nil, total: "2,50", items: [item("MERE TEST", "2,50", qty: "0,452")])
+        let line = draft(raw).lines[0]
+        #expect(line.quantity == Decimal(string: "0.452"))
+        #expect(line.unit == .kg)
+    }
+
+    @Test func unitFollowsFinalQuantityAfterGuard() {
+        // 12,5 (= totalul) nu e cantitate reală: se resetează la 1, deci bucată, nu kg.
+        let raw = ExtractedReceipt(
+            merchant: "X", date: nil, total: "12,50", items: [item("CASCAVAL TEST", "12,50", qty: "12.5")])
+        let line = draft(raw).lines[0]
+        #expect(line.quantity == 1)
+        #expect(line.unit == .piece)
+    }
+
+    @Test(arguments: [
+        // (cantitate, total în bani, așteptat)
+        ("12.5", 1250, "1"),  // (a) egală cu totalul
+        ("45.99", 4599, "1"),  // (a)
+        ("1", 1250, "1"),
+        ("2", 1000, "2"),  // normal
+        ("0.452", 250, "0.452"),  // cântar legitim
+        ("100", 5000, "1"),  // (c) întreg > 99
+        ("99", 5000, "99"),  // (c) limita: 99 rămâne
+        ("150", 100, "1"),  // (b) 0,01 lei / buc
+        ("20", 90, "1"),  // (b) 0,045 lei / buc
+        ("20", 100, "20"),  // 0,05 lei / buc: exact pragul, rămâne
+        ("0", 500, "1"),
+    ])
+    func plausibleQuantityGuard(quantity: String, totalMinor: Int, expected: String) {
+        let result = ReceiptModelMapping.plausibleQuantity(
+            Decimal(string: quantity)!, lineTotal: Money(minorUnits: Int64(totalMinor)))
+        #expect(result == Decimal(string: expected))
+    }
 }

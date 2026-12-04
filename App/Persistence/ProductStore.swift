@@ -272,4 +272,40 @@ extension ProductStore {
             throw error
         }
     }
+
+    /// Impactul ștergerii, pentru ecranul de confirmare: prețuri care se șterg (cascade) și
+    /// linii de bon care rămân, dar pierd legătura cu produsul (nullify).
+    func deleteImpact(_ productID: UUID) throws -> (pricePoints: Int, receiptLines: Int) {
+        guard let product = try fetchProduct(productID) else { throw ProductStoreError.notFound }
+        return (product.pricePoints.count, product.receiptItems.count)
+    }
+
+    /// Ștergere atomică a unui produs. Snapshot de siguranță înainte de orice scriere; eșec → nimic scris.
+    /// PricePoint-urile produsului se șterg (cascade); liniile de bon și bonurile rămân (`product` devine nil).
+    func delete(_ productID: UUID) throws {
+        guard let product = try fetchProduct(productID) else { throw ProductStoreError.notFound }
+        let expectedLines = product.receiptItems.count
+
+        do {
+            if context.hasChanges { try context.save() }
+            try premergeSnapshot()
+        } catch {
+            throw ProductStoreError.snapshotFailed
+        }
+
+        do {
+            let linesBefore = try context.fetchCount(FetchDescriptor<BudgetReceiptItem>())
+            context.delete(product)
+            try context.save()
+            // Verificare explicită: produsul a dispărut, liniile de bon au rămas toate.
+            let linesAfter = try context.fetchCount(FetchDescriptor<BudgetReceiptItem>())
+            guard try fetchProduct(productID) == nil,
+                  linesAfter == linesBefore, expectedLines <= linesAfter else {
+                throw ProductStoreError.integrityCheckFailed
+            }
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
 }
