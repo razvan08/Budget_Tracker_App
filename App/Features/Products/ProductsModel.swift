@@ -32,6 +32,7 @@ struct ProductDeletionRequest: Identifiable, Equatable {
 }
 
 /// Logica comună de ștergere (lista și detaliul); calculul și scrierea rămân în `ProductStore`.
+@MainActor
 enum ProductDeletion {
     static func request(id: UUID, title: String, context: ModelContext) throws -> ProductDeletionRequest {
         let impact = try ProductStore(context: context).deleteImpact(id)
