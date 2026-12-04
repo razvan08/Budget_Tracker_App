@@ -16,6 +16,15 @@
       "category": "utilities",
       "versions": [
         {
+          "version": "0.11.2",
+          "buildVersion": "87",
+          "date": "2026-12-04T10:56:58Z",
+          "localizedDescription": "Release v0.11.2",
+          "downloadURL": "https://github.com/razvan08/Budget_Tracker_App/releases/download/v0.11.2/Budget.ipa",
+          "size": 3145253,
+          "minOSVersion": "26.0"
+        },
+        {
           "version": "0.11.1",
           "buildVersion": "84",
           "date": "2026-12-01T21:33:06Z",
