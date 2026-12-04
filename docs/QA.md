@@ -76,3 +76,8 @@ Ghid: `docs/SHORTCUTS_SETUP.md`.
 - [ ] Acasă → Pe categorii → atinge o categorie → se deschide direct pagina ei; „Înapoi” revine la listă.
 - [ ] Blocare Face ID pornită, aplicația închisă → atinge o notificare → apare Face ID sau butonul „Deblochează” funcționează.
 - [ ] La fel cu aplicația în fundal.
+
+## v0.11.2 — M8: fix-uri din folosire
+- [ ] Produse și prețuri → swipe pe un produs → Șterge → confirmare cu numărul de prețuri → produsul dispare; bonul lui rămâne în Tranzacții.
+- [ ] Pagina unui produs → meniu → Șterge produsul → revine la listă.
+- [ ] Scanează un bon cu un rând „2 BUC x …”: la verificare apare „≈ … lei / buc”; după salvare, în Produse prețul pe bucată e corect (nu 1 leu).
