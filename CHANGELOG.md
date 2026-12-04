@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.11.2 — M8: fix-uri din folosire
+- **Produse și prețuri**: un produs se poate șterge (swipe, meniul contextual sau meniul din pagina produsului), cu confirmare. Prețurile lui se șterg; bonurile și liniile lor rămân.
+- **Bonuri scanate**: prețurile pe bucată nu mai ies 1 leu. Cantitatea se citește corect, iar în ecranul de verificare apare „≈ X lei / buc” când cantitatea e diferită de 1, ca să o poți corecta înainte de salvare. Prețurile greșite salvate înainte nu se corectează singure; șterge produsul afectat.
+- **Apple Pay online**: plățile online nu declanșează automatizarea din Scurtături (limitare iOS, doar plățile contactless). Ghidul explică limitarea și pașii de depanare; adaugă aceste plăți din **+**.
+
+Fără permisiuni noi. Fără migrare de date față de v0.11.1.
+
 ## v0.11.1 — M8: fix-uri din folosire
 - **Proiecție final de lună** (Acasă și Bugete pe categorii): nu mai afișează cifre uriașe la început de lună.
   - apare abia din ziua 7 (până atunci scrie „Din ziua 7”);

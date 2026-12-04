@@ -71,5 +71,5 @@ Prioritățile utilizatorului (2026-12-01): întâi bug-urile găsite pe telefon
 - [x] Release v0.11.0 (fără migrare)
 - [x] Fix: proiecție final de lună (din ziua 7, abonamentele neextrapolate), navigare „Pe categorii”, blocat pe lacăt după tap pe notificare (#67)
 - [x] Release v0.11.1 (patch, fără migrare) (#68)
-- [ ] Fix: ștergere produs din „Produse și prețuri”; prețuri unitare de 1 leu după scanare (cantitate greșită de la model); documentată limitarea iOS: plățile Apple Pay online nu declanșează automatizarea
-- [ ] Release v0.11.2 (patch, fără migrare)
+- [x] Fix: ștergere produs din „Produse și prețuri”; prețuri unitare de 1 leu după scanare (cantitate greșită de la model); documentată limitarea iOS: plățile Apple Pay online nu declanșează automatizarea (#69)
+- [x] Release v0.11.2 (patch, fără migrare)
