@@ -1,6 +1,6 @@
 # Apple Pay → Buget (Scurtături)
 
-După configurare, fiecare plată făcută cu Apple Pay cu cardurile alese se înregistrează singură în aplicația Buget. Acțiunea rulează în fundal, fără să deschidă aplicația, și afișează un dialog scurt, de exemplu:
+După configurare, fiecare plată contactless (cu telefonul sau ceasul la terminal) făcută cu Apple Pay cu cardurile alese se înregistrează singură în aplicația Buget. Acțiunea rulează în fundal, fără să deschidă aplicația, și afișează un dialog scurt, de exemplu:
 
 - „45,99 lei · Lidl → Supermarket” — plata e înregistrată și categorisită.
 - „De verificat: …” — plata e înregistrată, dar îi lipsește categoria sau suma nu s-a putut citi. Vezi [Depanare](#depanare).
@@ -59,7 +59,19 @@ Automatizarea a rulat de două ori. A doua rulare e ignorată dacă vine în mai
 **Automatizarea a fost lăsată pe ecran, dar acum eșuează.**
 Contul gratuit Apple expiră aplicațiile sideloaded după 7 zile. AltServer le reîmprospătează automat, dar dacă aplicația a expirat, acțiunea nu mai poate rula. Automatizarea rămâne configurată. Deschide **AltStore** pe telefon → **My Apps** → **Refresh** (numele pot varia), apoi încearcă din nou.
 
+**O plată contactless nu a fost înregistrată.**
+Automatizarea rulează doar la plățile contactless. Verifică, în ordinea de mai jos:
+1. Nu selecta categorii sau filtre în automatizare; lasă toate opțiunile. Un filtru pe categorie (de exemplu „Mâncare și băuturi”) poate împiedica rularea.
+2. În **Scurtături** → **Automatizare**, verifică să fie pornită și să aibă cardul corect selectat.
+3. Pentru diagnostic, activează **Notifică la rulare** (*Notify When Run*). Dacă la plată nu apare nimic, automatizarea nu a pornit.
+4. Pe unele telefoane a ajutat dezactivarea rezumatului de notificări pentru Wallet: **Setări** → **Notificări** → **Wallet** → dezactivează **Rezumat programat** (*Scheduled Summary*). Raportare anecdotică, nu e garantat.
+5. Verifică în AltStore că aplicația Buget nu a expirat (vezi intrarea de mai sus).
+6. Dacă plata apare în Wallet mult după ce ai plătit, banca a trimis-o târziu, iar automatizarea poate expira înainte să ruleze.
+
+Pentru plățile care au rămas neînregistrate, adaugă-le manual din **+**.
+
 ## Limitări
+- **Plățile online** cu Apple Pay (în site-uri și aplicații), cu cardul fizic sau cu alt portofel nu sunt înregistrate automat. Este o limitare iOS: automatizarea „Tranzacție” se declanșează doar la plățile contactless. Adaugă aceste plăți manual din **+**.
 - **Rambursările** nu sunt înregistrate automat încă.
 - **Siri** nu înțelege româna. Dacă folosești comenzi vocale pentru acțiune, frazele sunt în engleză.
 - Automatizarea rulează doar pentru cardurile pe care le alegi la configurare. Un card nou trebuie adăugat manual în automatizare.

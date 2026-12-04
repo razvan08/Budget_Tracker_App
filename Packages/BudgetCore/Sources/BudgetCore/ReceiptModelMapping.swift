@@ -53,12 +53,18 @@ public enum ReceiptModelMapping {
                 }
                 continue
             }
-            let quantity = parseQuantity(item.quantity)
+            let parsed = parseQuantityAndPrice(item.quantity, lineTotal: amount.money, currency)
+            // „Q x P” consistent cu totalul confirmă cantitatea (ex. „3 BUC x 1,00” = 3,00): fără gardă.
+            let quantity = parsed.unitPrice != nil
+                ? parsed.quantity : plausibleQuantity(parsed.quantity, lineTotal: amount.money)
+            // Prețul unitar extras din „Q x P” se păstrează doar dacă cantitatea a rămas cea citită.
+            let unitPrice = quantity == parsed.quantity ? parsed.unitPrice : nil
+            // Unitatea se decide după cantitatea FINALĂ (după gardă).
             let isWhole = ReceiptLineParser.isWhole(quantity)
             lines.append(
                 ReceiptLine(
                     rawName: name, quantity: quantity, unit: isWhole ? .piece : .kg,
-                    unitPrice: nil, lineTotal: amount.money, discount: nil, vatCode: nil))
+                    unitPrice: unitPrice, lineTotal: amount.money, discount: nil, vatCode: nil))
         }
         let total = signedAmount(extracted.total, currency)?.money
         let merchant = extracted.merchant.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -121,11 +127,67 @@ public enum ReceiptModelMapping {
         return (money, negative)
     }
 
+    /// Cantitatea din text: doar PRIMUL token numeric („1.000 BUC x 12,50” → 1, „0,452” → 0.452).
+    /// Fără text sau fără număr valid (> 0, < 100000) → 1.
     static func parseQuantity(_ text: String?) -> Decimal {
-        guard let text else { return 1 }
-        let cleaned = text.replacingOccurrences(of: ",", with: ".").filter { $0.isASCII && ($0.isNumber || $0 == ".") }
-        guard let value = Decimal(string: cleaned), value > 0, value < 100_000 else { return 1 }
-        return value
+        guard let text, let token = firstNumericToken(text) else { return 1 }
+        return token.value > 0 && token.value < 100_000 ? token.value : 1
+    }
+
+    /// Cantitatea (primul token numeric) și, dacă textul are forma `Q [unitate] x P` și
+    /// `Q × P` ≈ `lineTotal` (toleranță 2 bani), prețul unitar P; altfel P se ignoră.
+    static func parseQuantityAndPrice(
+        _ text: String?, lineTotal: Money, _ currency: Currency = .ron
+    ) -> (quantity: Decimal, unitPrice: Money?) {
+        let quantity = parseQuantity(text)
+        guard let text, let first = firstNumericToken(text) else { return (quantity, nil) }
+        let rest = text[first.end...]
+        guard let marker = rest.firstIndex(where: { "xX×*".contains($0) }),
+            let priceToken = firstNumericToken(String(rest[rest.index(after: marker)...])),
+            let price = ReceiptLineParser.money(priceToken.text, currency)
+        else { return (quantity, nil) }
+        let expected = Decimal(price.minorUnits) * quantity
+        let diff = expected - Decimal(lineTotal.minorUnits)
+        return (quantity, (diff < 0 ? -diff : diff) <= 2 ? price : nil)
+    }
+
+    /// Gardă de plauzibilitate pentru cantitatea venită de la model; o resetează la 1 când:
+    /// - (a) e egală numeric cu totalul liniei (modelul a pus prețul în câmpul cantitate) și ≠ 1;
+    /// - (b) prețul unitar rezultat (`lineTotal / cantitate`) ar fi sub 0,05 lei (5 bani);
+    /// - (c) e număr întreg > 99 (cod de produs / sumă citită ca cantitate; la cântar valorile
+    ///   zecimale rămân, pentru că „0,452 kg” e legitim).
+    public static func plausibleQuantity(_ quantity: Decimal, lineTotal: Money) -> Decimal {
+        guard quantity > 0, quantity != 1 else { return 1 }
+        let minor = Decimal(lineTotal.minorUnits)
+        if minor / 100 == quantity { return 1 }
+        if minor > 0, minor / quantity < 5 { return 1 }
+        if ReceiptLineParser.isWhole(quantity), quantity > 99 { return 1 }
+        return quantity
+    }
+
+    /// Primul număr din text (cifre cu separatori `.`/`,`) și poziția unde se termină.
+    /// Un singur separator = zecimal („1.000” = 1, „0,452” = 0.452); doi diferiți = ultimul e zecimal;
+    /// același separator repetat = separator de mii.
+    private static func firstNumericToken(_ text: String)
+        -> (value: Decimal, text: String, end: String.Index)?
+    {
+        guard let start = text.firstIndex(where: { $0.isASCII && $0.isNumber }) else { return nil }
+        var end = start
+        while end < text.endIndex, text[end].isASCII, text[end].isNumber || text[end] == "." || text[end] == "," {
+            end = text.index(after: end)
+        }
+        var raw = String(text[start..<end])
+        while let last = raw.last, last == "." || last == "," { raw.removeLast(); end = text.index(before: end) }
+        var normalized = raw
+        if let lastSep = raw.lastIndex(where: { $0 == "." || $0 == "," }) {
+            let sep = raw[lastSep]
+            let intPart = String(raw[..<lastSep].filter { $0 != "." && $0 != "," })
+            let fraction = String(raw[raw.index(after: lastSep)...])
+            let repeated = raw[..<lastSep].contains(sep)
+            normalized = repeated ? String(raw.filter { $0 != "." && $0 != "," }) : intPart + "." + fraction
+        }
+        guard let value = Decimal(string: normalized, locale: Locale(identifier: "en_US_POSIX")) else { return nil }
+        return (value, raw, end)
     }
 
     /// Data ISO (`yyyy-MM-dd`, ignoră ora); respinge date invalide și date mai mari decât `now` + 1 zi.

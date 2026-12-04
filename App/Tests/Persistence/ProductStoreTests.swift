@@ -285,6 +285,64 @@ struct ProductStoreTests {
         #expect(target.aliases.isEmpty)
     }
 
+    @Test func deleteRemovesProductAndPricesKeepsReceiptLines() throws {
+        let calls = Counter()
+        let (container, ctx, store) = try makeStack(snapshot: { calls.value += 1 })
+        defer { withExtendedLifetime(container) {} }
+        let doomed = addProduct(ctx, name: "Lapte Demo")
+        let other = addProduct(ctx, name: "Iaurt Alfa")
+        addPrice(ctx, product: doomed, merchant: nil, minor: 800, date: day(1))
+        addPrice(ctx, product: doomed, merchant: nil, minor: 850, date: day(2))
+        addPrice(ctx, product: other, merchant: nil, minor: 500, date: day(3))
+        addLine(ctx, product: doomed, minor: 800)
+        addLine(ctx, product: other, minor: 500)
+        try ctx.save()
+        let doomedID = doomed.id
+        let itemsBefore = try ctx.fetch(FetchDescriptor<BudgetReceiptItem>()).count
+
+        let impact = try store.deleteImpact(doomedID)
+        #expect(impact.pricePoints == 2)
+        #expect(impact.receiptLines == 1)
+
+        try store.delete(doomedID)
+        #expect(calls.value == 1)
+        let products = try ctx.fetch(FetchDescriptor<BudgetProduct>())
+        #expect(products.map(\.id) == [other.id])
+        let points = try ctx.fetch(FetchDescriptor<BudgetPricePoint>())
+        #expect(points.count == 1)
+        #expect(points.allSatisfy { $0.product?.id == other.id })
+        let items = try ctx.fetch(FetchDescriptor<BudgetReceiptItem>())
+        #expect(items.count == itemsBefore)
+        #expect(items.filter { $0.product == nil }.count == 1)
+        #expect(other.pricePoints.count == 1)
+        #expect(other.receiptItems.count == 1)
+    }
+
+    @Test func deleteWithFailedSnapshotWritesNothing() throws {
+        let (container, ctx, store) = try makeStack(snapshot: { throw SnapshotBoom() })
+        defer { withExtendedLifetime(container) {} }
+        let product = addProduct(ctx, name: "Lapte Demo")
+        addPrice(ctx, product: product, merchant: nil, minor: 850, date: day(2))
+        addLine(ctx, product: product, minor: 850)
+        try ctx.save()
+
+        #expect(throws: ProductStoreError.snapshotFailed) {
+            try store.delete(product.id)
+        }
+        #expect(try ctx.fetch(FetchDescriptor<BudgetProduct>()).count == 1)
+        #expect(try ctx.fetch(FetchDescriptor<BudgetPricePoint>()).count == 1)
+        #expect(product.receiptItems.count == 1)
+    }
+
+    @Test func deleteUnknownProductThrowsNotFoundBeforeSnapshot() throws {
+        let calls = Counter()
+        let (container, _, store) = try makeStack(snapshot: { calls.value += 1 })
+        defer { withExtendedLifetime(container) {} }
+        #expect(throws: ProductStoreError.notFound) { try store.delete(UUID()) }
+        #expect(throws: ProductStoreError.notFound) { _ = try store.deleteImpact(UUID()) }
+        #expect(calls.value == 0)
+    }
+
     @Test func mergeIntoSelfIsRefusedBeforeSnapshot() throws {
         let calls = Counter()
         let (container, ctx, store) = try makeStack(snapshot: { calls.value += 1 })

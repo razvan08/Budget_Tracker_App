@@ -5659,6 +5659,106 @@
           }
         }
       }
+    },
+    "Ștergi produsul?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this product?"
+          }
+        }
+      }
+    },
+    "Șterge produsul" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete product"
+          }
+        }
+      }
+    },
+    "Se șterg %lld prețuri. Cele %lld linii de bon rămân, fără legătură cu produsul." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld prices will be deleted. The %lld receipt lines stay, no longer linked to the product."
+          }
+        }
+      }
+    },
+    "Produsul nu mai există." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This product no longer exists."
+          }
+        }
+      }
+    },
+    "Nu am putut șterge produsul în siguranță. Nu s-a modificat nimic." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not delete the product safely. Nothing was changed."
+          }
+        }
+      }
+    },
+    "Nu am putut șterge produsul. Încearcă din nou." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not delete the product. Please try again."
+          }
+        }
+      }
+    },
+    "≈ %@ / buc" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %@ / pc"
+          }
+        }
+      }
+    },
+    "≈ %@ / kg" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "≈ %@ / kg"
+          }
+        }
+      }
+    },
+    "Preț unitar aproximativ %@ pe bucată" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approximate unit price %@ per piece"
+          }
+        }
+      }
+    },
+    "Preț unitar aproximativ %@ pe kilogram" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approximate unit price %@ per kilogram"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -88,7 +88,7 @@ struct ReceiptReviewView: View {
     private var linesSection: some View {
         Section {
             ForEach($model.lines) { $line in
-                ReceiptLineEditor(line: $line)
+                ReceiptLineEditor(line: $line, currency: model.currency)
             }
             .onDelete { offsets in model.removeLines(at: offsets) }
             Button { model.addLine() } label: { Label("Adaugă linie", systemImage: "plus.circle") }

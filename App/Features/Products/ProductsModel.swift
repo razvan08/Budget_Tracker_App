@@ -17,12 +17,53 @@ enum ProductFormat {
     }
 }
 
+/// Cerere de ștergere a unui produs, cu impactul calculat înainte de confirmare.
+struct ProductDeletionRequest: Identifiable, Equatable {
+    let id: UUID
+    let title: String
+    let pricePoints: Int
+    let receiptLines: Int
+
+    var message: String {
+        String(
+            localized:
+                "Se șterg \(pricePoints) prețuri. Cele \(receiptLines) linii de bon rămân, fără legătură cu produsul.")
+    }
+}
+
+/// Logica comună de ștergere (lista și detaliul); calculul și scrierea rămân în `ProductStore`.
+enum ProductDeletion {
+    static func request(id: UUID, title: String, context: ModelContext) throws -> ProductDeletionRequest {
+        let impact = try ProductStore(context: context).deleteImpact(id)
+        return ProductDeletionRequest(
+            id: id, title: title, pricePoints: impact.pricePoints, receiptLines: impact.receiptLines)
+    }
+
+    static func delete(_ id: UUID, context: ModelContext) throws {
+        try ProductStore(context: context).delete(id)
+    }
+
+    static func message(for error: Error) -> String {
+        switch error as? ProductStoreError {
+        case .notFound?:
+            return String(localized: "Produsul nu mai există.")
+        case .snapshotFailed?, .integrityCheckFailed?:
+            return String(localized: "Nu am putut șterge produsul în siguranță. Nu s-a modificat nimic.")
+        default:
+            return String(localized: "Nu am putut șterge produsul. Încearcă din nou.")
+        }
+    }
+}
+
 /// Lista de produse + căutare. Datele vin din `ProductStore`.
 @MainActor @Observable
 final class ProductsModel {
     private(set) var items: [ProductListItem] = []
     private(set) var loadError: String?
     var query: String = ""
+    /// Ștergerea în așteptarea confirmării.
+    var pendingDeletion: ProductDeletionRequest?
+    var deleteError: String?
 
     var visibleItems: [ProductListItem] { Self.filter(items, query: query) }
 
@@ -33,6 +74,29 @@ final class ProductsModel {
         } catch {
             items = []
             loadError = String(localized: "Nu am putut încărca produsele. Încearcă din nou.")
+        }
+    }
+
+    /// Calculează impactul și cere confirmarea; la eroare setează `deleteError`.
+    func requestDelete(_ item: ProductListItem, context: ModelContext) {
+        do {
+            pendingDeletion = try ProductDeletion.request(id: item.id, title: item.title, context: context)
+        } catch {
+            deleteError = ProductDeletion.message(for: error)
+        }
+    }
+
+    /// `true` dacă produsul a fost șters; lista se reîncarcă în ambele cazuri.
+    @discardableResult
+    func delete(_ id: UUID, context: ModelContext) -> Bool {
+        pendingDeletion = nil
+        defer { load(context: context) }
+        do {
+            try ProductDeletion.delete(id, context: context)
+            return true
+        } catch {
+            deleteError = ProductDeletion.message(for: error)
+            return false
         }
     }
 
@@ -113,6 +177,31 @@ final class ProductDetailModel {
             }
         } catch {
             renameError = Self.renameFailure
+            return false
+        }
+    }
+
+    /// Ștergerea în așteptarea confirmării și eroarea ultimei încercări.
+    var pendingDeletion: ProductDeletionRequest?
+    var deleteError: String?
+
+    func requestDelete(context: ModelContext) {
+        do {
+            pendingDeletion = try ProductDeletion.request(
+                id: productID, title: title ?? "", context: context)
+        } catch {
+            deleteError = ProductDeletion.message(for: error)
+        }
+    }
+
+    /// `true` dacă produsul a fost șters (ecranul trebuie închis).
+    func delete(context: ModelContext) -> Bool {
+        pendingDeletion = nil
+        do {
+            try ProductDeletion.delete(productID, context: context)
+            return true
+        } catch {
+            deleteError = ProductDeletion.message(for: error)
             return false
         }
     }

@@ -8,6 +8,8 @@ struct ProductsView: View {
     @State private var model = ProductsModel()
     @State private var mergeModel: ProductMergeModel?
     @State private var mergeTick = 0
+    @State private var deleteTick = 0
+    @State private var errorTick = 0
 
     var body: some View {
         ZStack {
@@ -24,7 +26,31 @@ struct ProductsView: View {
                 model.load(context: context)
             }
         }
+        .confirmationDialog(
+            String(localized: "Ștergi produsul?"),
+            isPresented: Binding(
+                get: { model.pendingDeletion != nil }, set: { if !$0 { model.pendingDeletion = nil } }),
+            titleVisibility: .visible,
+            presenting: model.pendingDeletion
+        ) { request in
+            Button("Șterge", role: .destructive) {
+                if model.delete(request.id, context: context) { deleteTick += 1 } else { errorTick += 1 }
+            }
+            Button("Anulează", role: .cancel) {}
+        } message: { request in
+            Text(request.message)
+        }
+        .alert(
+            String(localized: "Eroare"),
+            isPresented: Binding(get: { model.deleteError != nil }, set: { if !$0 { model.deleteError = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.deleteError ?? "")
+        }
         .haptic(.success, trigger: mergeTick)
+        .haptic(.success, trigger: deleteTick)
+        .haptic(.warning, trigger: errorTick)
     }
 
     @ViewBuilder
@@ -60,8 +86,14 @@ struct ProductsView: View {
                 ProductRowView(item: item)
             }
             .listRowBackground(Color.white.opacity(0.08))
-            .swipeActions(edge: .trailing) { mergeButton(item).tint(Neon.magenta) }
-            .contextMenu { mergeButton(item) }
+            .swipeActions(edge: .trailing) {
+                deleteButton(item)
+                mergeButton(item).tint(Neon.magenta)
+            }
+            .contextMenu {
+                mergeButton(item)
+                deleteButton(item)
+            }
         }
         .scrollContentBackground(.hidden)
     }
@@ -71,6 +103,14 @@ extension ProductsView {
     fileprivate func mergeButton(_ item: ProductListItem) -> some View {
         Button("Unește…", systemImage: "arrow.triangle.merge") {
             mergeModel = ProductMergeModel(targetID: item.id, targetTitle: item.title)
+        }
+    }
+}
+
+extension ProductsView {
+    fileprivate func deleteButton(_ item: ProductListItem) -> some View {
+        Button("Șterge", systemImage: "trash", role: .destructive) {
+            model.requestDelete(item, context: context)
         }
     }
 }

@@ -67,7 +67,7 @@ struct ParsedReceipt {
 struct ParsedItem {
     @Guide(description: "Product line text exactly as printed")
     var rawName: String
-    @Guide(description: "Quantity as printed, if present")
+    @Guide(description: "Only the number of units or the weight, e.g. 1, 2 or 0,452 from \"2 BUC x 4,50\". Never a price. Empty if not printed")
     var quantity: String?
     @Guide(description: "Line total as printed; negative for discounts, e.g. -2,00")
     var lineTotal: String
@@ -92,6 +92,8 @@ struct FoundationModelReceiptExtractor: ReceiptModelExtracting {
         Do not output lines such as TVA, SUBTOTAL, TOTAL, NUMERAR, CARD, REST, BON FISCAL, CIF, or NR. BON; \
         they are not items.
         A discount line (REDUCERE) is an item with a negative line total, placed right after its product.
+        The quantity is the count or weight before "x" (e.g. "1.000 BUC x 7,99" has quantity 1.000); \
+        it is never the price or the line total.
         """
 
     func extract(ocrText: String) async -> ExtractedReceipt? {

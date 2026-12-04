@@ -1,8 +1,10 @@
+import BudgetCore
 import SwiftUI
 
 /// Rând editabil pentru o linie de bon: nume, cantitate, total linie.
 struct ReceiptLineEditor: View {
     @Binding var line: EditableReceiptLine
+    var currency: Currency = .ron
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -16,9 +18,28 @@ struct ReceiptLineEditor: View {
                 if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
                 totalField
             }
+            unitPriceCaption
         }
         .foregroundStyle(.white)
         .padding(.vertical, Spacing.xs)
+    }
+
+    @ViewBuilder
+    private var unitPriceCaption: some View {
+        if let implied = line.impliedUnitPrice(currency: currency) {
+            let amount = MoneyFormatter.format(implied.price)
+            let text = implied.isWhole
+                ? String(localized: "≈ \(amount) / buc")
+                : String(localized: "≈ \(amount) / kg")
+            let spoken = implied.isWhole
+                ? String(localized: "Preț unitar aproximativ \(amount) pe bucată")
+                : String(localized: "Preț unitar aproximativ \(amount) pe kilogram")
+            Text(text)
+                .font(.caption)
+                .monospacedDigit()
+                .foregroundStyle(.white.opacity(0.7))
+                .accessibilityLabel(Text(spoken))
+        }
     }
 
     private var nameField: some View {

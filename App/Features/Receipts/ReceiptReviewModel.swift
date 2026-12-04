@@ -12,6 +12,20 @@ struct EditableReceiptLine: Identifiable, Equatable {
     /// Linia originală: păstrează unitatea, reducerea, TVA-ul și prețul unitar când nu s-au editat.
     var original: ReceiptLine?
 
+    /// Prețul unitar implicit (total / cantitate), doar când cantitatea ≠ 1 și totalul e valid.
+    /// Pune la vedere o cantitate greșită înainte de salvare.
+    func impliedUnitPrice(currency: Currency) -> (price: Money, isWhole: Bool)? {
+        let quantity = ReceiptReviewModel.quantity(from: quantityText)
+        guard quantity != 1,
+            let total = AmountParser.parse(totalText, defaultCurrency: currency), total.minorUnits > 0
+        else { return nil }
+        let price = Money(decimal: total.decimal / quantity, currency: currency)
+        var source = quantity
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &source, 0, .plain)
+        return (price, rounded == quantity)
+    }
+
     static func == (lhs: EditableReceiptLine, rhs: EditableReceiptLine) -> Bool {
         lhs.id == rhs.id && lhs.name == rhs.name
             && lhs.quantityText == rhs.quantityText && lhs.totalText == rhs.totalText
@@ -35,7 +49,7 @@ final class ReceiptReviewModel {
     let source: ReceiptSource
     private let ocrText: String
     private let firstPage: SendableImage?
-    private let currency: Currency
+    let currency: Currency
     private let calendar: Calendar
     private let store: ReceiptStore
     private let imageStore: ReceiptImageStore
@@ -144,7 +158,7 @@ final class ReceiptReviewModel {
         return result
     }
 
-    private static func quantity(from text: String) -> Decimal {
+    nonisolated static func quantity(from text: String) -> Decimal {
         let normalized = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
         guard let value = Decimal(string: normalized), value > 0 else { return 1 }
         return value
